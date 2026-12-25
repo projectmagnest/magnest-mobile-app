@@ -126,6 +126,7 @@ fun SettingsScreen(
     uiState.adding?.let {
         AddAddressDialog(it, viewModel::onNewAddressChanged, viewModel::onNewAddressConfirmed, viewModel::onAddingDismissed)
     }
+    if (uiState.asksChangeServer) ChangeServerDialog(viewModel::onChangeServerConfirmed, viewModel::onChangeServerDismissed)
 }
 
 @Composable

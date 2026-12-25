@@ -80,8 +80,8 @@ was passed over is in `Connected.skipped`. *Why:* an address of another server w
 (MOB-CONN-5, 6).
 <!-- origin: project -->
 
-**PRJ-SRV-14** — "Change server" ends the session first (the server has to hear of it while the app still knows it), then forgets the session, then
-the server, and cannot be cancelled. *Why:* the host leaves the settings as soon as the session has ended, which cancels their ViewModel.
+**PRJ-SRV-14** — "Change server" asks the user. Then it ends the session (the server has to hear of it while the app still knows it), forgets
+the session and last the server, and cannot be cancelled any more. *Why:* the host leaves the settings as soon as the session has ended, which cancels their ViewModel.
 <!-- origin: project -->
 
 **PRJ-SRV-07** — Talking to a server that is not trusted yet uses a client from `ServerHttpClientFactory.createUntrusted`: no token, no

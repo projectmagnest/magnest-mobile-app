@@ -82,6 +82,33 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `changing the server asks first`() = runMainTest {
+        val vm = viewModel()
+        vm.onChangeServerConfirmed()
+        vm.onChangeServer()
+        assertEquals(true, vm.uiState.value.asksChangeServer)
+        vm.onChangeServerDismissed()
+        assertEquals(false, vm.uiState.value.asksChangeServer)
+        assertEquals(emptyList(), interactor.calls)
+
+        vm.onChangeServer()
+        vm.onChangeServerConfirmed()
+        vm.onChangeServerConfirmed()
+
+        assertEquals(listOf("change server"), interactor.calls)
+        assertEquals(false, vm.uiState.value.asksChangeServer)
+        assertEquals(true, vm.uiState.value.isChangingServer)
+    }
+
+    @Test
+    fun `nothing is asked while signing out`() = runMainTest {
+        val vm = viewModel()
+        vm.onSignOut()
+        vm.onChangeServer()
+        assertEquals(false, vm.uiState.value.asksChangeServer)
+    }
+
+    @Test
     fun `the menu offers only what is possible`() = runMainTest {
         val vm = viewModel()
         vm.onAddressMenu(home)

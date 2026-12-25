@@ -35,6 +35,7 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
         val menuFor: String? = null,
         val adding: AddAddressUxState? = null,
         val asksHomeNetwork: Boolean = false,
+        val asksChangeServer: Boolean = false,
         val leaving: Leaving? = null,
     ) : ViewModelState
 
@@ -58,6 +59,7 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
                 AddressMenuUxState(it, canMoveUp = index > 0, canMoveDown = index < addresses.lastIndex, canRemove = addresses.size > 1)
             },
             adding = state.adding,
+            asksChangeServer = state.asksChangeServer,
             isSigningOut = state.leaving == Leaving.SignOut,
             isChangingServer = state.leaving == Leaving.ChangeServer,
         )
@@ -134,7 +136,15 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
 
     override fun onSignOut() = leave(Leaving.SignOut) { interactor.signOut() }
 
-    override fun onChangeServer() = leave(Leaving.ChangeServer) { interactor.changeServer() }
+    override fun onChangeServer() = mState.upd { if (leaving == null) copy(asksChangeServer = true) else this }
+
+    override fun onChangeServerDismissed() = mState.upd { copy(asksChangeServer = false) }
+
+    override fun onChangeServerConfirmed() {
+        if (!mState.value.asksChangeServer) return
+        onChangeServerDismissed()
+        leave(Leaving.ChangeServer) { interactor.changeServer() }
+    }
 
     /** The host leads to the connect screen as soon as the session has ended. */
     private fun leave(leaving: Leaving, action: suspend () -> Unit) {

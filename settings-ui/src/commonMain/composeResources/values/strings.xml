@@ -45,4 +45,7 @@
     <string name="settings_account">Account</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_change_server">Change server</string>
+    <string name="settings_change_title">Change server?</string>
+    <string name="settings_change_message">This signs you out and removes all addresses and the images kept on this phone. Your library on the server stays as it is.</string>
+    <string name="settings_change_cancel">Cancel</string>
 </resources>

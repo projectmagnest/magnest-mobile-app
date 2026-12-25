@@ -75,7 +75,7 @@ address, a `.local` name, or a name without a dot.
 | 33 | "Move up", "Move down", "Remove" | The first address that answers is in use. The only address has no menu | `DefaultServerManagerTest`, `SettingsViewModelTest` |
 | 34 | Another device answers at an address | "Another server answers here" in the settings; the next address is used | `DefaultServerManagerTest`, `DefaultSettingsInteractorTest` |
 | 35 | All addresses work only at home | The hint in the settings; "Not now" hides it for this server for good | `DefaultSettingsInteractorTest` |
-| 36 | "Change server" | The connect screen with an empty field; the library is gone from the phone | `DefaultSettingsInteractorTest` |
+| 36 | "Change server" | A question first; then the connect screen with an empty field, and the library is gone from the phone | `SettingsViewModelTest`, `DefaultSettingsInteractorTest` |
 | 37 | The app starts, a user is signed in, or their session ended by itself | "Connecting to" and the host, then the library, also when the server is out of reach | `LaunchViewModelTest`, `DefaultLaunchInteractorTest` |
 | 38 | The app starts, nobody is signed in | "Getting ready", then the connect screen | `DefaultLaunchInteractorTest` |
 | 39 | Coming back to the app while it is open | No artwork | by hand |
@@ -86,7 +86,7 @@ Every message leaves the typed address in the field.
 - Up to Android 16 there is no question about the home network. Taking the permission away in the settings ends the app; that is Android.
 - The browser that shows the sign-in page needs its own permission for the home network and may ask for it.
 - An address that gave no answer has no remark in the settings, and the ones after the address in use are not tried at all.
-- "Change server" does not ask first: it would only ask if saves were waiting, and there is no queue yet.
+- "Change server" always asks first, because every address would have to be typed again. "Sign out" does not: the addresses stay.
 - Before the artwork Android shows its own short splash with the logo. An app cannot turn it off.
 - Up to Android 11, "back" on the library closes the app; opening it again is a new start with the artwork.
 - Signing out without a connection takes a few seconds and says nothing; the entry in Settings › Devices then stays on the server.

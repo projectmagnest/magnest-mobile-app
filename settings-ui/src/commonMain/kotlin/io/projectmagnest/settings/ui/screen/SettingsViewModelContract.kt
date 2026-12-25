@@ -29,6 +29,7 @@ data class SettingsUxState(
     val showsHomeHint: Boolean = false,
     val menu: AddressMenuUxState? = null,
     val adding: AddAddressUxState? = null,
+    val asksChangeServer: Boolean = false,
     val isSigningOut: Boolean = false,
     val isChangingServer: Boolean = false,
 )
@@ -61,5 +62,9 @@ interface SettingsViewModelContract {
 
     fun onHintDismissed()
     fun onSignOut()
+
+    /** Asks first: it removes every address and the kept library. */
     fun onChangeServer()
+    fun onChangeServerConfirmed()
+    fun onChangeServerDismissed()
 }
