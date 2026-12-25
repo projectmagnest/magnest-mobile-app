@@ -1,0 +1,71 @@
+package {{ROOT_PACKAGE}}.network.log
+
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.test.Test
+
+class HttpLogMaskingTest {
+
+    @Test
+    fun `a bearer header keeps its scheme and a short prefix only`() {
+        val masked = HttpLogMasking.mask("Authorization: Bearer fake-access-123456789")
+
+        assertEquals("Authorization: Bearer fake…(masked)", masked)
+    }
+
+    @Test
+    fun `a short secret shows nothing of itself`() {
+        assertEquals("Authorization: Bearer …(masked)", HttpLogMasking.mask("Authorization: Bearer abcd"))
+    }
+
+    @Test
+    fun `secret json fields are masked wherever they appear in a body`() {
+        val body = """{"email":"user@example.test","password":"hunter22","data":{"accessToken":"abcdef123","refreshToken":"zyxw987"}}"""
+
+        val masked = HttpLogMasking.mask(body)
+
+        assertFalse(masked.contains("hunter22"), masked)
+        assertFalse(masked.contains("abcdef123"), masked)
+        assertFalse(masked.contains("zyxw987"), masked)
+        assertTrue(masked.contains("\"email\":\"user@example.test\""), "non-secret fields stay readable")
+    }
+
+    @Test
+    fun `field names match case insensitively and tolerate spaces around the colon`() {
+        val masked = HttpLogMasking.mask("""{"PASSWORD" : "hunter22"}""")
+
+        assertFalse(masked.contains("hunter22"), masked)
+    }
+
+    @Test
+    fun `a line without secrets is returned unchanged`() {
+        val line = "--> GET https://api.example.test/v1/items?page=2"
+
+        assertEquals(line, HttpLogMasking.mask(line))
+    }
+
+    @Test
+    fun `a cookie header is masked as a whole`() {
+        val masked = HttpLogMasking.mask("Cookie: session=abcdef; theme=light")
+
+        assertFalse(masked.contains("abcdef"), masked)
+    }
+
+    @Test
+    fun `every header line of a whole message is masked and the rest stays`() {
+        val message = "--> GET https://api.example.test/v1/items\nAccept: application/json\n" +
+            "Authorization: Bearer fake-access-123\n--> END GET"
+
+        val masked = HttpLogMasking.mask(message)
+
+        assertEquals(message.replace("fake-access-123", "fake…(masked)"), masked)
+    }
+
+    @Test
+    fun `a secret in a url is masked`() {
+        val masked = HttpLogMasking.mask("--> GET https://api.example.test/v1/files?page=2&access_token=abcdef-123456789&size=9 HTTP/1.1")
+
+        assertEquals("--> GET https://api.example.test/v1/files?page=2&access_token=abcd…(masked)&size=9 HTTP/1.1", masked)
+    }
+}

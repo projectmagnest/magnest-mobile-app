@@ -1,0 +1,174 @@
+# Network — the HTTP stack (component: network)
+
+Recommended guidance (SHOULD) from `.arch-spec/spec/specs/recommended/network.md` (`NET-*`), building on the Core service
+rules in the data-and-errors reference (DATA-10 … DATA-24). Module `:network`, package `{{ROOT_PACKAGE}}.network`: Ktor, with the
+OkHttp engine on Android and `NSURLSession` on iOS.
+
+Contents: 1. What lives where · 2. The server · 3. Switching the server · 4. Clients and seams · 5. Writing a service ·
+6. Logging · 7. Testing · 8. Changing it
+
+---
+
+## 1. What lives where
+
+| Need | Use |
+|---|---|
+| call an endpoint | inject `ApiClient`, `api.call(request, onFailure) { response -> rung }` |
+| the path of a request | `endpoint("v1", "items", id)`: one argument per segment, each encoded |
+| decode a body | `response.decode<T>(api.json)` |
+| envelope / error | `ApiResponse<T>`, `apiError(json)`, `apiErrorCode(json)`, `HttpStatus` |
+| the current server | inject `ServerProvider`, read `current` at the moment you need it |
+| send a header to the server | contribute a `ServerHeader` |
+| look at error responses | contribute an `ApiObserver` |
+| empty a cache on a server switch | contribute a `ServerCache` |
+| a client for another concern | `ServerHttpClientFactory.create(where, …)`, wrapped in your module's class |
+
+## 2. The server
+
+**NET-01** — The address is a runtime value: `ServerProvider.current`, a flow of `Server?`, empty while none is chosen. The app
+binds exactly one provider, in `:shared`: `FixedServerProvider` (`ServerBindings.kt`, one address per build type), or its own
+class over a stored setting. Nothing keeps a copy of the address. *Why:* `:network` binds none, so a missing decision is a build
+error; code that treats the address as a constant cannot be switched later.
+<!-- origin: arch-spec NET-01 -->
+
+A fixed address is set through the installer, so the answer is recorded:
+
+```
+python3 .arch-spec/spec/installer/render.py --target . set BASE_URL_DEBUG=https://api.example.test/
+python3 .arch-spec/spec/installer/render.py --target . rerender BASE_URL_DEBUG BASE_URL_RELEASE
+```
+
+When the user types the address, delete `ServerBindings.kt` and contribute your own:
+
+```kotlin
+@Inject
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+class StoredServerProvider internal constructor(store: ServerStore, …) : ServerProvider {
+    override val current: StateFlow<Server?> = …   // null until read, and while none is chosen
+    override suspend fun awaitLoaded() { … }       // the session waits for it at startup
+}
+```
+
+Check typed text with `Server.isValidBaseUrl(text)` before you create a `Server`. Plain `http://` is refused by both platforms
+until the app allows it (Android network security config, iOS `Info.plist`).
+
+## 3. Switching the server
+
+**KMP-04** — A request belongs to the server that was current when it started: after a switch it is cancelled and its caller gets
+`onFailure(ServerSwitchedException)`. Tokens are stored per server id. A cache stores `Server.id` with its data and compares it on
+read, or is a `ServerCache` that is emptied at the switch; what survives a restart does the first. *Why:* a late answer shows one
+account's data in another, and no test with one server ever sees it.
+<!-- origin: arch-spec KMP-04 -->
+
+- One server under several addresses (at home, over a VPN): give every `Server` the same `id`. Moving between them is no switch.
+- A screen that is open during a switch reloads because it collects `ServerProvider.current`, or because the app re-roots.
+
+## 4. Clients and seams
+
+**NET-02** — Feature endpoints go through `ApiClient` only. Another concern gets its client from `ServerHttpClientFactory` and
+wraps it in its own class (ADR-0008). Nobody binds a bare `HttpClient` or calls `HttpClient(…)`. *Why:* the address, credentials,
+observers and logging apply uniformly only if every call uses the one client.
+<!-- origin: arch-spec NET-02 -->
+
+**NET-03** — One `Json` (`ignoreUnknownKeys`, `explicitNulls = false`), provided by `NetworkBindings`; a service reaches it as
+the `json` of its `ApiClient`. *Why:* a second unqualified `Json` is a duplicate binding (DI-12); two configurations drift.
+<!-- origin: arch-spec NET-03 -->
+
+**NET-04** — Optional modules plug in through sets that may be empty: `ServerHeader`, `ApiObserver`, `ServerCache`. A `ServerHeader`
+goes to requests for the current server's origin (scheme, host, port) and to nothing else, on every hop of a redirect. *Why:*
+this module builds and runs without a session (MOD-03), and a call site that must remember the origin check forgets it once.
+<!-- origin: arch-spec NET-04 -->
+
+```kotlin
+@Inject
+@ContributesIntoSet(AppScope::class)
+class TenantHeader internal constructor(private val tenants: TenantStore) : ServerHeader {
+    override val name = "X-Tenant"
+    override suspend fun value(server: Server): String? = tenants.idFor(server.id)   // from memory; null sends nothing
+}
+```
+
+**NET-05** — Logging is installed by the factory, in debug builds only, below everything that changes a request. Clients that move
+files log headers only. *Why:* the log shows the headers really sent; release never buffers or logs bodies.
+<!-- origin: arch-spec NET-05 -->
+
+**NET-06** — An `ApiObserver` only looks: it reads the code with `apiErrorCode(json)` and never retries. Error bodies are in memory
+before it runs. *Why:* a stream read here would be empty for the service that classifies the same response (DATA-14).
+<!-- origin: arch-spec NET-06 -->
+
+## 5. Writing a service
+
+**NET-07** — Each request is one `api.call(…)`; the service writes only the request and its ladder, and parses the error body at
+most once, into a local. *Why:* main-safety, the narrow catch, cancellation and the binding to one server are implemented once
+(DATA-08, DATA-13, KMP-04).
+<!-- origin: arch-spec NET-07 -->
+
+```kotlin
+/** Ladder: 200 → Success · 401 → SessionExpired · 403 → Refused(code) · 404 → Unavailable · everything else → Transient. */
+@Inject
+@ContributesBinding(AppScope::class)
+class KtorItemsService internal constructor(private val api: ApiClient) : ItemsService {
+    private val logTag = logTag()
+
+    override suspend fun item(id: String): ItemResult = api.call(
+        request = { endpoint("v1", "items", id) },
+        onFailure = { ItemResult.Transient(it) },          // no server, no connection, timeout, undecodable body, switch
+    ) { r ->
+        when (r.status.value) {
+            HttpStatus.OK -> ItemResult.Success(r.decode<ApiResponse<ItemDto>>(api.json).data.toDomain())
+            HttpStatus.UNAUTHORIZED -> ItemResult.SessionExpired
+            HttpStatus.FORBIDDEN -> ItemResult.Refused(r.apiErrorCode(api.json))
+            HttpStatus.NOT_FOUND -> ItemResult.Unavailable
+            else -> ItemResult.Transient(null).also { Reporter.error("GET item → ${r.status}", where = logTag) }
+        }
+    }
+}
+```
+
+A body: `method = HttpMethod.Post; contentType(ContentType.Application.Json); setBody(dto)`. A query: `parameter("q", text)`.
+Code that needs the `HttpClient` (a generated client) runs inside `api.exchange(onFailure) { server -> … }` and is created there.
+
+NET-08 (a mark that keeps background calls from refreshing the session) is not in this version: there is no token refresh.
+<!-- origin: arch-spec NET-08 -->
+
+**NET-09** — This module exposes raw wire codes (`String?`) only; each feature maps them to its own vocabulary and declares its own
+payload DTOs. The envelope is an example: replace it in `dto/ApiEnvelope.kt` and `ApiError.kt`, for instance with RFC 9457
+`problem+json`. *Why:* a shared module that knows feature codes becomes the module every feature edits (DATA-24).
+<!-- origin: arch-spec NET-09 -->
+
+## 6. Logging
+
+**NET-10** — Every HTTP log message is masked (`HttpLogMasking`: secret JSON fields, URL parameters, credential headers) before it
+is split and reported. Add your backend's secret names to `HttpLogMasking.SECRET_FIELDS`. *Why:* reporters may forward debug output
+(KERNEL-05); masking first means a split cannot hide half a secret.
+<!-- origin: arch-spec NET-10 -->
+
+**NET-11** — Long messages go through `HttpLogChunker` under the `HttpLogPolicy` read per message from
+`HttpLogSettingsRepository`: one entry with a "truncated" hint by default, numbered parts up to `HttpLogLimit` when
+`printFullBodies` is on. *Why:* Android's log drops what does not fit one entry (in bytes) and drops bursts; per-message reads
+make a toggle apply to the next request.
+<!-- origin: arch-spec NET-11 -->
+
+**NET-12** — The policy is kept in the platform's plain preferences, survives sign-out and a server switch, and falls back to the
+defaults on unknown values. *Why:* a device-local diagnostic switch, not a secret (KERNEL-17).
+<!-- origin: arch-spec NET-12 -->
+
+A diagnostics screen toggles it with `setPrintFullBodies` / `setLimit` and disables the controls while
+`HttpLogSettingsRepository.isAvailable` is false (release).
+
+## 7. Testing
+
+- Services: the real `ApiClient` over Ktor's `MockEngine`, in `commonTest`. Copy `support/NetworkTestEnv.kt` from this module's tests.
+  Cover every rung, a 2xx without a usable body, a dropped connection (throw `IOException` in the handler) and cancellation. Use
+  the exact JSON your backend returns.
+- Your own `ServerHeader`: the request to the server has it, a request to another host does not.
+- Pure helpers (`HttpLogChunker`, `HttpLogMasking`, `Server`): table tests.
+
+Run: `./gradlew :network:testAndroidHostTest`, and `:network:compileTestKotlinIosSimulatorArm64` for iOS.
+
+## 8. Changing it
+
+- New global behaviour = a new contribution to one of the seams, never an edit of `ServerHttpClientFactory`.
+- No Compose and no edge to a UI module here: a share extension uses this module without the UI (KMP-03).
+- Reading the server's address anywhere else than from `ServerProvider` is a bug, a constant in a test included.

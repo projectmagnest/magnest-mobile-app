@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The window theme only: everything inside the window is drawn by {{THEME_PREFIX}}Theme (Compose). A pure
+      framework parent keeps AppCompat / Material Components out of the app. It follows THEME_MODE, so the window behind
+      the first frame has the app's brightness. With light-dark it is the light one: for a dark first frame too, switch
+      the parent to a DayNight theme (android:Theme.DeviceDefault.DayNight, API 29+) in values-v29/themes.xml.
+    -->
+    <style name="Theme.{{THEME_PREFIX}}" parent="{{WINDOW_THEME_PARENT}}" />
+</resources>

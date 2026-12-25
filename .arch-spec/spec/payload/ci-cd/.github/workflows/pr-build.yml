@@ -1,0 +1,114 @@
+name: PR Build
+
+# Pipeline 1 — every pull request into the default branch. Needs no secrets.
+#   android        shared tests on the JVM, a debug build (a manifest-merge or resource error fails here and not after
+#                  the merge), formatting, module rules, Android Lint
+#   ios-compile    the shared code compiles for iOS; Kotlin/Native does this on Linux, without a Mac or Xcode
+#   ios-simulator  the shared tests on an iOS simulator; needs a macOS runner, so it is OFF until the repository
+#                  variable IOS_SIMULATOR_TESTS is set to true
+on:
+  pull_request:
+    branches: ["{{DEFAULT_BRANCH}}"]
+
+# A new push to the same PR makes the running check obsolete.
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Tests, debug build, code quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK {{JDK_CI}}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "{{JDK_CI}}"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests + debug build
+        run: ./gradlew testAndroidHostTest :androidApp:testDebugUnitTest :build-logic:convention:test :androidApp:assembleDebug --console=plain
+
+      # Formatting (ktlint), module dependency rules and Android Lint — the conventions configure all three.
+      - name: Format, module graph, lint
+        run: ./gradlew spotlessCheck checkModuleGraph :androidApp:lintDebug --console=plain
+
+      - name: Upload lint reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-reports
+          path: "**/build/reports/lint-results-*.*"
+          if-no-files-found: ignore
+
+      # The skills and the code must not drift apart. These scripts ship with the ai-layer component; a
+      # project without them simply skips the step.
+      - name: Skills lint + reference check
+        run: |
+          set -euo pipefail
+          ran=0
+          if [ -f tools/skills/lint.sh ]; then bash tools/skills/lint.sh; ran=1; fi
+          if [ -f tools/skills/check-refs.sh ]; then bash tools/skills/check-refs.sh; ran=1; fi
+          if [ -f .arch-spec/spec/installer/gates/no-placeholders-left.sh ]; then
+            bash .arch-spec/spec/installer/gates/no-placeholders-left.sh .; ran=1
+          fi
+          [ "$ran" = 1 ] || echo "::notice::No skills tooling in this repository — skipped."
+
+  ios-compile:
+    name: iOS compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK {{JDK_CI}}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "{{JDK_CI}}"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # The Kotlin/Native compiler is a large download of its own, outside Gradle's cache.
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Compile the shared code and its tests for iOS
+        run: ./gradlew compileKotlinIosArm64 compileKotlinIosSimulatorArm64 compileTestKotlinIosSimulatorArm64 --console=plain
+
+  ios-simulator:
+    name: Shared tests on the iOS simulator
+    if: vars.IOS_SIMULATOR_TESTS == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK {{JDK_CI}}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "{{JDK_CI}}"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Shared tests on the simulator
+        run: ./gradlew iosSimulatorArm64Test --console=plain

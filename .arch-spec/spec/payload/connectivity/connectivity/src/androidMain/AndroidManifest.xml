@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Being told about network changes (ConnectivityManager callbacks). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The health probe. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+</manifest>
