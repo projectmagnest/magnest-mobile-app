@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.sp
 import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
-/** Colour variants of [MagnestButton]; each maps to theme roles, never to literal colours. */
-enum class MagnestButtonVariant { Primary, Secondary, Negative, Outline }
+/** Colour variants of [MagnestButton]; each maps to theme roles, never to literal colours. [Quiet] is text only. */
+enum class MagnestButtonVariant { Primary, Secondary, Negative, Outline, Quiet }
 
-/** [Medium] is the default for screen actions; [Large] for prominent, isolated actions. */
-enum class MagnestButtonSize { Medium, Large }
+/** [Small] sits inside a message; [Medium] is the default for screen actions; [Large] for prominent, isolated actions. */
+enum class MagnestButtonSize { Small, Medium, Large }
 
 /**
  * [Centered]: icon and label centred together. [IconStart]: icon pinned to the leading edge, label centred in
@@ -61,9 +61,10 @@ private fun MagnestButtonVariant.colors(): ButtonColors {
     val colors = MagnestTheme.colors
     return when (this) {
         MagnestButtonVariant.Primary -> ButtonColors(colors.primary, colors.onPrimary, outline = null)
-        MagnestButtonVariant.Secondary -> ButtonColors(colors.neutralContainer, colors.onNeutralContainer, outline = null)
+        MagnestButtonVariant.Secondary -> ButtonColors(colors.neutralContainer, colors.onNeutralContainer, outline = colors.outlineStrong)
         MagnestButtonVariant.Negative -> ButtonColors(colors.error, colors.onError, outline = null)
         MagnestButtonVariant.Outline -> ButtonColors(colors.surface, colors.primary, outline = colors.primary)
+        MagnestButtonVariant.Quiet -> ButtonColors(Color.Transparent, colors.primary, outline = null)
     }
 }
 
@@ -95,10 +96,14 @@ fun MagnestButton(
 ) {
     val dimens = MagnestTheme.dimens
     val buttonColors = variant.colors()
-    val shape = RoundedCornerShape(dimens.radiusSmall)
+    val shape = RoundedCornerShape(dimens.radiusMedium)
     val interactionSource = remember { MutableInteractionSource() }
     val clickable = enabled && !loading
-    val minHeight = if (size == MagnestButtonSize.Large) dimens.buttonHeightLarge else dimens.buttonHeight
+    val minHeight = when (size) {
+        MagnestButtonSize.Small -> dimens.buttonHeightSmall
+        MagnestButtonSize.Medium -> dimens.buttonHeight
+        MagnestButtonSize.Large -> dimens.buttonHeightLarge
+    }
 
     Box(
         modifier = modifier
@@ -136,11 +141,7 @@ private fun ButtonContent(
     size: MagnestButtonSize,
 ) {
     val dimens = MagnestTheme.dimens
-    val baseStyle = if (size == MagnestButtonSize.Large) {
-        MagnestTheme.typography.labelLarge
-    } else {
-        MagnestTheme.typography.titleSmall
-    }
+    val baseStyle = if (size == MagnestButtonSize.Small) MagnestTheme.typography.titleSmall else MagnestTheme.typography.labelLarge
     // Two label lines must fit the minimum height: keep the line height at the font size.
     val style = baseStyle.copy(lineHeight = baseStyle.fontSize * 1.25f)
     val autoSize = remember(style.fontSize) {
@@ -165,8 +166,9 @@ private fun ButtonContent(
     }
 
     when (contentLayout) {
+        // A small button is as wide as its label unless the caller says otherwise.
         MagnestButtonContentLayout.Centered -> Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (size == MagnestButtonSize.Small) Modifier else Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

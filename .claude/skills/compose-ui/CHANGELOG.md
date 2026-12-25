@@ -6,3 +6,9 @@ rule: `- <ID>: <what changed> (<why>)`.
 
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
+
+## 2026-12-25 — amend, capture
+- DS-09: override, three bundled font families (the design arrived)
+- UI-26: override, page messages are inline banners that push the content down (the design's mockups)
+- uikit inventory: MagnestInlineBanner, MagnestLogo, the Quiet button variant and the Small button size
+- tokens: the dark set holds the values of the product's design tokens

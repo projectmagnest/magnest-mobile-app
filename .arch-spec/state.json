@@ -5,14 +5,14 @@
     "BASE_URL_DEBUG": "-",
     "BASE_URL_RELEASE": "-",
     "CI_BOT_PUSH": "none",
-    "COLOR_ERROR": "-",
-    "COLOR_PRIMARY": "-",
-    "COLOR_SUCCESS": "-",
-    "COLOR_WARNING": "-",
+    "COLOR_ERROR": "#FF7A7A",
+    "COLOR_PRIMARY": "#2BC4D4",
+    "COLOR_SUCCESS": "#3DD68C",
+    "COLOR_WARNING": "#F5B544",
     "DEFAULT_BRANCH": "main",
     "EXTRA_LOCALES": "",
     "FIGMA_URL": "-",
-    "FONT_FAMILY": "-",
+    "FONT_FAMILY": "Inter",
     "HEALTH_PATH": "api/v1/server/info",
     "KEYSTORE_FILE": "-",
     "MIN_SDK": "29",
@@ -74,25 +74,10 @@
         "FIGMA_URL"
       ]
     },
-    "design.palette": {
-      "how": "R set COLOR_PRIMARY=#RRGGBB [COLOR_ERROR=\u2026 COLOR_SUCCESS=\u2026 COLOR_WARNING=\u2026], then R rerender COLOR_PRIMARY COLOR_ERROR COLOR_SUCCESS COLOR_WARNING",
-      "placeholder_used_for": [
-        "COLOR_PRIMARY",
-        "COLOR_ERROR",
-        "COLOR_SUCCESS",
-        "COLOR_WARNING"
-      ]
-    },
     "design.referenceDevice": {
       "how": "R set REFERENCE_DEVICE_DP=<w>x<h>, then R rerender REFERENCE_DEVICE_DP",
       "placeholder_used_for": [
         "REFERENCE_DEVICE_DP"
-      ]
-    },
-    "design.typography": {
-      "how": "drop the font files into lib-ui/src/commonMain/composeResources/font/, wire them in Type.kt (see installer/components/architecture.md), then R set FONT_FAMILY=<name>",
-      "placeholder_used_for": [
-        "FONT_FAMILY"
       ]
     },
     "network.baseUrl": {

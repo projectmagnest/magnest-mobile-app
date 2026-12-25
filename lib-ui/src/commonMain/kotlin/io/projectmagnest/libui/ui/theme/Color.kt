@@ -12,15 +12,15 @@ import androidx.compose.ui.graphics.luminance
 /**
  * Raw physical palette. Never referenced from UI — screens read the semantic roles on [MagnestColors].
  *
- * The four brand/status colours come from the install answers (`COLOR_PRIMARY`, `COLOR_ERROR`,
- * `COLOR_SUCCESS`, `COLOR_WARNING`); everything else is a neutral scale. When the real design arrives, edit
- * the values here (or re-render the palette from new answers) — call sites do not change.
+ * The dark values are the design's tokens (`design/tokens.json` in the product documentation; the token name is in the
+ * comment). The app is dark only; the light neutrals below belong to the template's light set and have no design yet.
  */
 private object Palette {
-    val Brand = hexColor("#3D5AFE")
-    val Error = hexColor("#D32F2F")
-    val Success = hexColor("#2E7D32")
-    val Warning = hexColor("#ED6C02")
+    val Brand = hexColor("#2BC4D4") // primary
+    val OnBrand = hexColor("#04232A") // on-primary
+    val Error = hexColor("#FF7A7A") // danger
+    val Success = hexColor("#3DD68C") // success
+    val Warning = hexColor("#F5B544") // warning
 
     val White = Color(0xFFFFFFFF)
     val Ink = Color(0xFF1C1C1E)
@@ -31,14 +31,17 @@ private object Palette {
     val Hairline = Color(0xFFD8D8DC)
     val HairlineStrong = Color(0xFFA0A0A6)
 
-    val Night = Color(0xFF121214)
-    val NightSurface = Color(0xFF1E1E21)
-    val NightSurfaceVariant = Color(0xFF2C2C30)
-    val NightInk = Color(0xFFEDEDF0)
-    val NightInkSecondary = Color(0xFFC7C7CC)
-    val NightHairline = Color(0xFF3A3A3F)
-    val NightHairlineStrong = Color(0xFF636366)
+    val Night = hexColor("#0B0F1A") // bg
+    val NightSurface = hexColor("#121827") // surface
+    val NightSurfaceVariant = hexColor("#1A2236") // surface-2
+    val NightInk = hexColor("#E9EDF5") // text
+    val NightInkSecondary = hexColor("#97A3BD") // text-muted
+    val NightHairline = hexColor("#2A3550") // border
+    val NightHairlineStrong = hexColor("#56658A") // border-control
 }
+
+/** The design's `-soft` tokens: the full colour at 15%, used as a background with the full colour or text on it. */
+private const val SOFT_ALPHA = 0x26 / 255f
 
 /**
  * Parses a `#RRGGBB` string into an opaque [Color]. The palette is rendered from install answers as strings
@@ -53,13 +56,12 @@ internal fun hexColor(hex: String): Color {
 internal fun contentColorOn(background: Color): Color =
     if (background.luminance() > 0.5f) Palette.Ink else Palette.White
 
-/** The soft tint of a status colour used behind it ("container"), for light or dark surfaces. */
+/** The soft tint of a status colour used behind it ("container"). On dark it is translucent, as the design's `-soft` tokens. */
 internal fun containerOf(color: Color, dark: Boolean): Color =
-    if (dark) lerp(color, Palette.Night, 0.7f) else lerp(color, Palette.White, 0.88f)
+    if (dark) color.copy(alpha = SOFT_ALPHA) else lerp(color, Palette.White, 0.88f)
 
-/** Text/icon colour placed on [containerOf] — the base colour pushed toward the surface's ink. */
-internal fun onContainerOf(color: Color, dark: Boolean): Color =
-    if (dark) lerp(color, Palette.NightInk, 0.5f) else lerp(color, Palette.Ink, 0.45f)
+/** Text/icon colour placed on [containerOf]: the full colour on dark, pushed toward the ink on light. */
+internal fun onContainerOf(color: Color, dark: Boolean): Color = if (dark) color else lerp(color, Palette.Ink, 0.45f)
 
 /**
  * Semantic colour roles of the design system. Mirrors the Material 3 slots the app uses and adds the roles
@@ -116,7 +118,7 @@ data class MagnestColors(
 /** The light colour set — used unless the theme mode is `dark-only`. */
 fun lightMagnestColors(): MagnestColors = statusColors(dark = false).copy(
     primary = Palette.Brand,
-    onPrimary = contentColorOn(Palette.Brand),
+    onPrimary = Palette.OnBrand,
     neutral = Palette.Grey,
     onNeutral = Palette.White,
     neutralContainer = Palette.GreyLight,
@@ -141,8 +143,8 @@ fun lightMagnestColors(): MagnestColors = statusColors(dark = false).copy(
 /** The dark colour set. Same role names; used when the theme mode is `dark-only` or `light-dark`. */
 fun darkMagnestColors(): MagnestColors = statusColors(dark = true).copy(
     primary = Palette.Brand,
-    onPrimary = contentColorOn(Palette.Brand),
-    neutral = Palette.Grey,
+    onPrimary = Palette.OnBrand,
+    neutral = Palette.NightInkSecondary,
     onNeutral = Palette.Night,
     neutralContainer = Palette.NightSurfaceVariant,
     onNeutralContainer = Palette.NightInk,
@@ -153,10 +155,10 @@ fun darkMagnestColors(): MagnestColors = statusColors(dark = true).copy(
     surfaceVariant = Palette.NightSurfaceVariant,
     onSurfaceVariant = Palette.NightInkSecondary,
     textSecondary = Palette.NightInkSecondary,
-    textTertiary = Palette.Grey,
+    textTertiary = Palette.NightInkSecondary,
     outline = Palette.NightHairline,
     outlineStrong = Palette.NightHairlineStrong,
-    inputFill = Palette.NightSurfaceVariant,
+    inputFill = Palette.Night,
     inputBorder = Palette.NightHairlineStrong,
     inputBorderFocus = Palette.Brand,
     scrim = Color.Black.copy(alpha = 0.6f),
@@ -181,7 +183,7 @@ private fun statusColors(dark: Boolean): MagnestColors {
         errorContainer = containerOf(Palette.Error, dark),
         onErrorContainer = onContainerOf(Palette.Error, dark),
         errorBorder = Palette.Error,
-        errorText = if (dark) lerp(Palette.Error, Palette.White, 0.3f) else Palette.Error,
+        errorText = Palette.Error,
         success = Palette.Success,
         onSuccess = contentColorOn(Palette.Success),
         successContainer = containerOf(Palette.Success, dark),
@@ -191,7 +193,7 @@ private fun statusColors(dark: Boolean): MagnestColors {
         warningContainer = containerOf(Palette.Warning, dark),
         onWarningContainer = onContainerOf(Palette.Warning, dark),
         info = Palette.Brand,
-        onInfo = contentColorOn(Palette.Brand),
+        onInfo = Palette.OnBrand,
         infoContainer = containerOf(Palette.Brand, dark),
         onInfoContainer = onContainerOf(Palette.Brand, dark),
         scrim = placeholder,

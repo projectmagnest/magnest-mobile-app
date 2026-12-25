@@ -47,7 +47,7 @@ private const val DISABLED_ALPHA = 0.6f
  * height, the inner padding and the error border width, which the Material component fixes.
  *
  * States, all from tokens: rest (`inputFill`, 1dp `inputBorder`), focused (`inputBorderFocus`), error
- * (2dp `errorBorder`, message in `errorText`), disabled (dimmed, wins over error — a field the user cannot act
+ * (`errorBorder`, message in `errorText`), disabled (dimmed, wins over error — a field the user cannot act
  * on should not shout).
  *
  * @param trailingIcon optional glyph inside the box; clickable only when [onTrailingIconClick] is given (and
@@ -75,7 +75,7 @@ fun MagnestTextField(
     val colors = MagnestTheme.colors
     val dimens = MagnestTheme.dimens
     val typography = MagnestTheme.typography
-    val shape = RoundedCornerShape(dimens.radiusSmall)
+    val shape = RoundedCornerShape(dimens.radiusMedium)
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
 
@@ -86,14 +86,13 @@ fun MagnestTextField(
         enabled && focused -> colors.inputBorderFocus
         else -> colors.inputBorder
     }
-    val borderWidth = if (showError) dimens.borderWidthEmphasis else dimens.borderWidth
 
     Column(modifier = modifier) {
         if (label != null) {
             Text(
                 text = label,
                 style = typography.labelMedium,
-                color = colors.textSecondary,
+                color = colors.onSurface,
                 modifier = Modifier.padding(bottom = dimens.spaceTiny),
             )
         }
@@ -118,7 +117,7 @@ fun MagnestTextField(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(fill, shape)
-                        .border(borderWidth, borderColor, shape)
+                        .border(dimens.borderWidth, borderColor, shape)
                         .padding(horizontal = dimens.spaceMedium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -153,7 +152,7 @@ fun MagnestTextField(
         if (showError && errorText != null) {
             Text(
                 text = errorText,
-                style = typography.bodySmall,
+                style = typography.bodyMedium,
                 color = colors.errorText,
                 modifier = Modifier.padding(top = dimens.spaceTiny),
             )

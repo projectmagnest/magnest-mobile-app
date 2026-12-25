@@ -48,4 +48,17 @@ class ColorsTest {
             assertEquals(emptySet(), roles.filterValues { it == Color.Unspecified.toString() }.keys)
         }
     }
+
+    @Test
+    fun `the dark set holds the values of the design tokens`() {
+        val dark = darkMagnestColors()
+
+        assertEquals(hexColor("#0B0F1A"), dark.background)
+        assertEquals(hexColor("#121827"), dark.surface)
+        assertEquals(hexColor("#E9EDF5"), dark.onSurface)
+        assertEquals(hexColor("#2BC4D4"), dark.primary)
+        assertEquals(hexColor("#04232A"), dark.onPrimary)
+        assertEquals(Color(0x26F5B544), dark.warningContainer)
+        assertEquals(hexColor("#FF7A7A"), dark.errorText)
+    }
 }

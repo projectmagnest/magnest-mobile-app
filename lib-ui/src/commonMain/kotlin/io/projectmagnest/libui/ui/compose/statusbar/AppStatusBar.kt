@@ -68,7 +68,7 @@ fun AppStatusBar(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = config.title,
-                    style = MagnestTheme.typography.titleMedium,
+                    style = MagnestTheme.typography.titleLarge,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
