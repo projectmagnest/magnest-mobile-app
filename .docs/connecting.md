@@ -14,7 +14,9 @@ updated with the code.
 | A bad certificate is never ignored | There is no button or setting for it |
 
 The user enters the address they open Magnest at in a browser. The app checks it, opens the server's page, and the user signs in and
-confirms there. The app then shows the server, the user and the address. "Sign out" also ends the access on the server.
+confirms there. The app then shows the server, the user and the address. "Sign out" also ends the access on the server. In the settings
+the user adds more addresses of the same server, orders and removes them; the first that answers is used. "Change server" also removes the
+addresses and what was loaded.
 
 **Identity**: a key pair of the server. The app remembers the public key from the first connection. **Home address**: a private IP
 address, a `.local` name, or a name without a dot.
@@ -63,12 +65,21 @@ address, a `.local` name, or a name without a dot.
 | 27 | "Turn on Tailscale", Tailscale is signed out or its VPN is not allowed | Tailscale opens itself. Back in Magnest, or after 15 seconds: "Tailscale needs you." with "Open Tailscale" | `DefaultTailscaleTest` |
 | 28 | Tailscale is not installed | The message says so, with "Get Tailscale" | `HostMessagesTest` |
 | 29 | "Details" | Every address with the reason it did not work. The screen closes by itself when the server is reached | `DefaultReachInteractorTest`, `ReachViewModelTest` |
+| 30 | "Add an address": the same server answers there | It is the last in the list, without a new sign-in | `DefaultSettingsInteractorTest`, `DefaultServerManagerTest` |
+| 31 | "Add an address": another Magnest server; nothing answers; already in the list | A message for each; the typed address stays | `DefaultSettingsInteractorTest`, `SettingsViewModelTest` |
+| 32 | "Add an address": a home address, and the home network is not allowed | The explanation first; back without access: "Magnest may not use your home network, …" | `SettingsViewModelTest` |
+| 33 | "Move up", "Move down", "Remove" | The first address that answers is in use. The only address has no menu | `DefaultServerManagerTest`, `SettingsViewModelTest` |
+| 34 | Another device answers at an address | "Another server answers here" in the settings; the next address is used | `DefaultServerManagerTest`, `DefaultSettingsInteractorTest` |
+| 35 | All addresses work only at home | The hint in the settings; "Not now" hides it for this server for good | `DefaultSettingsInteractorTest` |
+| 36 | "Change server" | The connect screen with an empty field; the library is gone from the phone | `DefaultSettingsInteractorTest` |
 
 Every message leaves the typed address in the field.
 
 **Deliberately invisible — do not file as bugs**
 - Up to Android 16 there is no question about the home network. Taking the permission away in the settings ends the app; that is Android.
 - The browser that shows the sign-in page needs its own permission for the home network and may ask for it.
+- An address that gave no answer has no remark in the settings, and the ones after the address in use are not tried at all.
+- "Change server" does not ask first: it would only ask if saves were waiting, and there is no queue yet.
 - Signing out without a connection takes a few seconds and says nothing; the entry in Settings › Devices then stays on the server.
 - The browser keeps its own sign-in, so after signing out of the app the page may ask only for the confirmation.
 - Android's system log shows the return address with the one-time code. It is used up by then and useless without the app's verifier.

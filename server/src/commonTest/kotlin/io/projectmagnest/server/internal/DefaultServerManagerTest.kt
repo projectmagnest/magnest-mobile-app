@@ -363,4 +363,50 @@ class DefaultServerManagerTest {
             assertEquals(listOf<AddressFailure>(AddressFailure.NoAnswer, AddressFailure.NoAnswer), failures())
         }
     }
+
+    @Test
+    fun `addresses are moved and removed but the last one stays`() = runTest {
+        val env = connectedEnv()
+
+        env.manager.move(home, by = 1)
+        settle()
+        assertEquals(listOf(away, home), env.manager.addresses.value)
+        assertEquals(away, env.usedAddress(), "the first that answers")
+        env.manager.move(home, by = 5)
+        env.manager.move(home, by = -5)
+        assertEquals(listOf(home, away), env.manager.addresses.value)
+
+        env.manager.remove(home)
+        env.manager.remove(away)
+        settle()
+        assertEquals(listOf(away), env.manager.addresses.value)
+        assertEquals(away, env.usedAddress())
+        assertEquals(listOf(away), env(env.disk).also { settle() }.manager.addresses.value, "also after a restart")
+    }
+
+    @Test
+    fun `an address of another server is not added and nothing is tried again`() = runTest {
+        val env = connectedEnv()
+        val drops = env.drops
+
+        assertFalse(env.manager.add(address("https://photos.example/"), OTHER_KEY))
+        assertTrue(env.manager.add(away, MY_KEY), "already there")
+        settle()
+
+        assertEquals(listOf(home, away), env.manager.addresses.value)
+        assertEquals(drops, env.drops)
+    }
+
+    /** MOB-CONN-6. */
+    @Test
+    fun `a connection knows which addresses were skipped and why`() = runTest {
+        val env = connectedEnv()
+        env.network.hosts[homeHost] = Host.Magnest(key = OTHER_KEY)
+        env.manager.tryAgain()
+        settle()
+
+        val connection = assertIs<ServerConnection.Connected>(env.manager.connection.value)
+        assertEquals(away, connection.address)
+        assertEquals(listOf(AddressAttempt(home, AddressFailure.OtherServer)), connection.skipped)
+    }
 }

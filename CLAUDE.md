@@ -48,7 +48,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:core-testing` `io.projectmagnest.coretesting` — runMainTest, recordReports, TestDispatcherProvider, FakeTimeSource (commonTest only)
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature
 - `:library-ui-api` / `:library-ui` / `:library` `io.projectmagnest.library.ui.api` / `.ui` / `.domain` — the start destination: the grid of the user's images, and the newest 300 kept on the phone
-- `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the account and signing out
+- `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the server's addresses, signing out and changing the server
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
 - `:connect-ui` `io.projectmagnest.connect.ui` — entering the server's address, the question about the home network, "Connected", and the browser tab for signing in
 - `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out

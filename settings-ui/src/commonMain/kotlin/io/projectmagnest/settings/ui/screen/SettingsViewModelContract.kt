@@ -1,11 +1,65 @@
 package io.projectmagnest.settings.ui.screen
 
 import kotlinx.coroutines.flow.StateFlow
+import io.projectmagnest.settings.domain.AddProblem
+import io.projectmagnest.settings.domain.SettingsAddress
 
-data class SettingsUxState(val server: String = "", val userName: String = "", val isSigningOut: Boolean = false)
+/** The dialog "Add an address". */
+data class AddAddressUxState(val address: String = "", val isBusy: Boolean = false, val problem: AddAddressProblem? = null)
+
+sealed interface AddAddressProblem {
+    data class Refused(val problem: AddProblem) : AddAddressProblem
+
+    /** The user was asked for access to the home network and did not give it. */
+    data object HomeNetworkNotAllowed : AddAddressProblem
+}
+
+/** What the menu of an address offers. */
+data class AddressMenuUxState(val address: SettingsAddress, val canMoveUp: Boolean, val canMoveDown: Boolean, val canRemove: Boolean)
+
+/**
+ * @param userName `null` hides the line.
+ * @param canEditAddresses `false` for a single address: it can be neither moved nor removed.
+ */
+data class SettingsUxState(
+    val server: String = "",
+    val userName: String? = null,
+    val addresses: List<SettingsAddress> = emptyList(),
+    val canEditAddresses: Boolean = false,
+    val showsHomeHint: Boolean = false,
+    val menu: AddressMenuUxState? = null,
+    val adding: AddAddressUxState? = null,
+    val isSigningOut: Boolean = false,
+    val isChangingServer: Boolean = false,
+)
 
 interface SettingsViewModelContract {
-    val uiState: StateFlow<SettingsUxState>
 
+    interface UiCallbacks {
+        /** Explains and asks for access to the home network. */
+        fun openHomeNetwork(address: String)
+
+        /** The dialog was closed, with or without a new address. */
+        fun onAddingDone()
+    }
+
+    val uiState: StateFlow<SettingsUxState>
+    var uiCallbacks: UiCallbacks?
+
+    fun onResumed()
+
+    fun onAddAddress()
+    fun onNewAddressChanged(address: String)
+    fun onNewAddressConfirmed()
+    fun onAddingDismissed()
+
+    fun onAddressMenu(address: SettingsAddress)
+    fun onAddressMenuDismissed()
+    fun onMoveUp()
+    fun onMoveDown()
+    fun onRemove()
+
+    fun onHintDismissed()
     fun onSignOut()
+    fun onChangeServer()
 }

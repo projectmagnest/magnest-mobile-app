@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-SRV-13, 14: changing the addresses, and changing the server (MOB-CONN-5, 6, 10)
 - PRJ-SRV-12, PRJ-CONN-01: noticing that Tailscale is off, and getting it back (MOB-CONN-7)
 - PRJ-SRV-09 to 11: when the server is looked for again, what "loaded" means, and who reloads (MOB-CONN-8)
 - AUTH-13: override, an ended session keeps the library and the host asks to sign in again (MOB-CONN-9)

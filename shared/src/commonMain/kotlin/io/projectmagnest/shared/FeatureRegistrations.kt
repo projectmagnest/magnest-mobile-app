@@ -1,5 +1,8 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.connect.ui.api.ConnectRoutes
+import io.projectmagnest.settings.ui.api.SettingsRoutes
+
 /**
  * One line per feature, so `AppNavHost` can attach its destinations on both platforms.
  *
@@ -9,8 +12,11 @@ package io.projectmagnest.shared
  */
 internal fun registerFeatures() {
     // <arch-spec:feature-registrations>
-    io.projectmagnest.connect.ui.ConnectFeatureImpl(contentRoute = START_ROUTE).addToRegistry()
+    io.projectmagnest.connect.ui.ConnectFeatureImpl(
+        contentRoute = START_ROUTE,
+        addAddressRoute = SettingsRoutes.ADD_ADDRESS,
+    ).addToRegistry()
     io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()
-    io.projectmagnest.settings.ui.SettingsFeatureImpl().addToRegistry()
+    io.projectmagnest.settings.ui.SettingsFeatureImpl(homeNetworkRoute = ConnectRoutes::homeNetwork).addToRegistry()
     // </arch-spec:feature-registrations>
 }

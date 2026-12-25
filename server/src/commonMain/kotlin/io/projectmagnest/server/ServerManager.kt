@@ -17,6 +17,18 @@ interface ServerManager {
      */
     suspend fun connect(address: ServerAddress, identityKey: String)
 
+    /**
+     * Adds [address] as the last one, for a caller that saw the server prove [identityKey] there. `false` when that is not the app's
+     * server (MOB-CONN-6).
+     */
+    suspend fun add(address: ServerAddress, identityKey: String): Boolean
+
+    /** The last address stays: without one the server could not be found again. */
+    suspend fun remove(address: ServerAddress)
+
+    /** @param by places towards the end; negative towards the start. Stops at both ends. */
+    suspend fun move(address: ServerAddress, by: Int)
+
     /** Forgets the server and all its addresses. */
     suspend fun forget()
 

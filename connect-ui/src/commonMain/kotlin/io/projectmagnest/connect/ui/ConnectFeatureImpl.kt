@@ -38,7 +38,7 @@ class ConnectFeatureImpl(
         navGraphBuilder.composable(route = ConnectRoutes.HOME_NETWORK) {
             HomeNetworkScreen(
                 onAllowed = { address -> navController.popBackStackWithResult(HomeNetworkAllowed, address) },
-                onUseAnotherAddress = { navController.popBackStack() },
+                onUseAnotherAddress = { navController.leaveForAnotherAddress() },
             )
         }
         navGraphBuilder.composable(route = ConnectRoutes.REACH) { ReachScreen(onClose = { navController.popBackStack() }) }
@@ -47,6 +47,16 @@ class ConnectFeatureImpl(
                 onOpenContent = { contentRoute?.let(navController::navigateAsRoot) },
                 onAddAddress = addAddressRoute?.let { route -> { navController.navigate(route) } },
             )
+        }
+    }
+
+    /** Back to where the address is typed. From the message above the library there is no such place yet. */
+    private fun NavHostController.leaveForAnotherAddress() {
+        val comesFromContent = previousBackStackEntry?.destination?.route == contentRoute
+        if (addAddressRoute == null || !comesFromContent) {
+            popBackStack()
+        } else {
+            navigate(addAddressRoute) { popUpTo(ConnectRoutes.HOME_NETWORK) { inclusive = true } }
         }
     }
 }

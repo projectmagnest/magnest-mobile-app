@@ -127,6 +127,38 @@ class DefaultServerManager internal constructor(
         null
     }
 
+    override suspend fun add(address: ServerAddress, identityKey: String): Boolean {
+        var isOurs = false
+        edit { server ->
+            isOurs = server.identityKey == identityKey
+            if (isOurs && address !in server.addresses) server.addresses + address else server.addresses
+        }
+        return isOurs
+    }
+
+    override suspend fun remove(address: ServerAddress) = edit { it.addresses - address }
+
+    override suspend fun move(address: ServerAddress, by: Int) = edit { server ->
+        val from = server.addresses.indexOf(address)
+        if (from < 0) return@edit server.addresses
+        val others = server.addresses - address
+        val to = (from + by).coerceIn(0, others.size)
+        others.take(to) + address + others.drop(to)
+    }
+
+    /** A new round only for a real change: it ends the proof, and with it the requests that are running. */
+    private suspend fun edit(addresses: (StoredServer) -> List<ServerAddress>) = withContext(NonCancellable) {
+        awaitLoaded()
+        val hasChanged = mutex.withLock {
+            val server = stored ?: return@withLock false
+            val new = addresses(server)
+            if (new.isEmpty() || new == server.addresses) return@withLock false
+            publish(server.copy(addresses = new).also { store.write(it) })
+            true
+        }
+        if (hasChanged) tryAgain()
+    }
+
     private suspend fun change(block: suspend () -> StoredServer?) = withContext(NonCancellable) {
         awaitLoaded()
         mutex.withLock { publish(block()) }
@@ -185,11 +217,12 @@ class DefaultServerManager internal constructor(
     }
 
     private suspend fun tryAll(server: StoredServer, link: LinkStatus): ServerConnection {
-        val attempts = server.addresses.map { address ->
+        val attempts = mutableListOf<AddressAttempt>()
+        server.addresses.forEach { address ->
             val failure = tryAddress(address, server.identityKey)
-                ?: return ServerConnection.Connected(address, address.toServer(server.identityKey))
+                ?: return ServerConnection.Connected(address, address.toServer(server.identityKey), attempts)
             val needsTailscale = failure == AddressFailure.NoAnswer && address.kind == AddressKind.TAILSCALE
-            AddressAttempt(address, if (needsTailscale && link.isTailscaleOff()) AddressFailure.TailscaleOff else failure)
+            attempts += AddressAttempt(address, if (needsTailscale && link.isTailscaleOff()) AddressFailure.TailscaleOff else failure)
         }
         return ServerConnection.Unreachable(offline = false, attempts)
     }

@@ -75,6 +75,9 @@ internal class FakeServerManager : ServerManager {
     override val addresses = MutableStateFlow(emptyList<ServerAddress>())
     var tries = 0
     override suspend fun connect(address: ServerAddress, identityKey: String) = Unit
+    override suspend fun add(address: ServerAddress, identityKey: String) = true
+    override suspend fun remove(address: ServerAddress) = Unit
+    override suspend fun move(address: ServerAddress, by: Int) = Unit
     override suspend fun forget() = Unit
     override fun tryAgain() {
         tries++

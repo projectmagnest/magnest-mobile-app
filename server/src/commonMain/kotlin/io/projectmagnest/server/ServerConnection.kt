@@ -17,8 +17,11 @@ sealed interface ServerConnection {
     /**
      * The server proved its identity at [address], in the network the phone is in now. Not a data class: every proof is one of its
      * own, and requests that rely on an older one end. The gate accepts only the one it published itself.
+     *
+     * @param skipped the addresses before this one, with the reason they did not work.
      */
-    class Connected(val address: ServerAddress, internal val server: Server) : ServerConnection
+    class Connected(val address: ServerAddress, internal val server: Server, val skipped: List<AddressAttempt> = emptyList()) :
+        ServerConnection
 
     /**
      * No address works.

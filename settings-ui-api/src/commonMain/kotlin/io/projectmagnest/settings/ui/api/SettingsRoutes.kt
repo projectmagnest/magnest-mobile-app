@@ -14,4 +14,7 @@ package io.projectmagnest.settings.ui.api
 object SettingsRoutes {
     /** The feature's entry screen. */
     const val MAIN = "settings/main"
+
+    /** The settings with "Add an address" open, on top of another screen. Closing the dialog leads back there. */
+    const val ADD_ADDRESS = "settings/add-address"
 }

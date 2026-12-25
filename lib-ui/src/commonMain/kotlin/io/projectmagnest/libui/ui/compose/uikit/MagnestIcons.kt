@@ -62,6 +62,18 @@ object MagnestIcons {
         moveTo(8f, 12f); lineTo(11f, 15f); lineTo(16f, 9f)
     }
 
+    val Plus: ImageVector = strokeIcon("Plus") {
+        moveTo(12f, 5f); lineTo(12f, 19f)
+        moveTo(5f, 12f); lineTo(19f, 12f)
+    }
+
+    /** The menu of one entry in a list. */
+    val More: ImageVector = strokeIcon("More") {
+        circle(5f, 12f, 1f)
+        circle(12f, 12f, 1f)
+        circle(19f, 12f, 1f)
+    }
+
     val Info: ImageVector = strokeIcon("Info") {
         circle(12f, 12f, 10f)
         moveTo(12f, 16f); lineTo(12f, 12f)

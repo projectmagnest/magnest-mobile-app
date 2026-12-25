@@ -132,6 +132,9 @@ class DefaultTailscaleTest {
         override val connection = MutableStateFlow<ServerConnection>(ServerConnection.Starting)
         override val addresses = MutableStateFlow(emptyList<ServerAddress>())
         override suspend fun connect(address: ServerAddress, identityKey: String) = Unit
+        override suspend fun add(address: ServerAddress, identityKey: String) = true
+        override suspend fun remove(address: ServerAddress) = Unit
+        override suspend fun move(address: ServerAddress, by: Int) = Unit
         override suspend fun forget() = Unit
         override fun tryAgain() = Unit
     }

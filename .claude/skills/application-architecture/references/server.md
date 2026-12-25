@@ -74,6 +74,16 @@ entry points of the Tailscale app are in `AndroidTailscaleApp`. Nothing waits fo
 and that starts a round. *Why:* Tailscale answers no caller, and another VPN is no Tailscale (MOB-CONN-7).
 <!-- origin: project -->
 
+**PRJ-SRV-13** — The addresses change only through `ServerManager.add`, `remove` and `move`. `add` takes the identity key the caller saw proven and
+refuses another server; the last address cannot be removed; a call that changes nothing starts no round. Why an address before the one in use
+was passed over is in `Connected.skipped`. *Why:* an address of another server would never be used, and a needless round ends running requests
+(MOB-CONN-5, 6).
+<!-- origin: project -->
+
+**PRJ-SRV-14** — "Change server" ends the session first (the server has to hear of it while the app still knows it), then forgets the session, then
+the server, and cannot be cancelled. *Why:* the host leaves the settings as soon as the session has ended, which cancels their ViewModel.
+<!-- origin: project -->
+
 **PRJ-SRV-07** — Talking to a server that is not trusted yet uses a client from `ServerHttpClientFactory.createUntrusted`: no token, no
 redirect. *Why:* the ordinary client waits for a proof that only this conversation can bring.
 <!-- origin: project -->

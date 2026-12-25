@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- uikit: the menu of a list entry, a dialog with one field; icons `Plus`, `More`
 - uikit: an inline banner without an icon shows a loader; icon `Shield`
 - PRJ-UI-03: one place decides which host message is shown (MOB-CONN-8, 9); icon `Lock`; `retryKey` of remote images
 - PRJ-UI-01: the bottom bar with the main parts (MOB-LIB-1)
