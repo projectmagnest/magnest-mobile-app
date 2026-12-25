@@ -13,3 +13,19 @@
 .externalNativeBuild
 .cxx
 local.properties
+/androidApp/release/
+
+# iOS: per-user Xcode state, and the version settings Gradle generates (BUILD-17).
+xcuserdata/
+/iosApp/build/
+/iosApp/Configuration/Version.xcconfig
+.kotlin/
+
+# Release signing: the keystore and its credentials never enter git (see keystore.properties.template).
+/keystore.properties
+/magnest-release.jks
+keystore.properties
+*.jks
+*.keystore
+
+# Note: `.arch-spec/` (installer state + baseline) is committed on purpose; upgrades need it.

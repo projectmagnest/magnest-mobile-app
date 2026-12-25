@@ -1,0 +1,87 @@
+package {{ROOT_PACKAGE}}.connectivity.internal
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import androidx.core.content.getSystemService
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+/**
+ * [ConnectivityMonitor] over two callbacks: the app's **default** network (the system's choice between Wi-Fi and cellular), and
+ * every **VPN**. The second one is needed because a VPN that routes only some addresses does not count as a network with internet,
+ * so the default network's callback need not mention it, although it decides whether a private server is reachable.
+ *
+ * The callbacks bring the state themselves. Asking `activeNetwork` inside them instead would race with the system: it may still
+ * name the network that was just lost.
+ */
+@Inject
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+class AndroidConnectivityMonitor internal constructor(private val context: Context) : ConnectivityMonitor {
+
+    override val linkStatus: Flow<LinkStatus> = callbackFlow {
+        val manager = checkNotNull(context.getSystemService<ConnectivityManager>()) { "no ConnectivityManager" }
+        val links = Links()
+        val onDefault = callback(links.defaults) { trySend(links.status()) }
+        val onVpn = callback(links.vpns) { trySend(links.status()) }
+
+        // Without any network no callback comes, so say so now. With one, its callback follows at once.
+        if (manager.activeNetwork == null) trySend(LinkStatus.NONE)
+        manager.registerDefaultNetworkCallback(onDefault)
+        manager.registerNetworkCallback(vpnRequest(), onVpn)
+        awaitClose {
+            manager.unregisterNetworkCallback(onDefault)
+            manager.unregisterNetworkCallback(onVpn)
+        }
+    }.conflate().distinctUntilChanged()
+
+    private fun callback(known: MutableMap<Network, Boolean>, changed: () -> Unit) = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            known[network] = known[network] ?: false
+            changed()
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            // "Validated" turns true when the login page of a public Wi-Fi was passed: worth another probe.
+            known[network] = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            changed()
+        }
+
+        override fun onLost(network: Network) {
+            known.remove(network)
+            changed()
+        }
+    }
+
+    /** The networks with "is validated". Both callbacks run on the system's one connectivity thread, so there is no lock. */
+    private class Links {
+        val defaults = mutableMapOf<Network, Boolean>()
+        val vpns = mutableMapOf<Network, Boolean>()
+
+        fun status(): LinkStatus {
+            // The default network can change without an `onLost` for the old one: the newest entry is the current default.
+            while (defaults.size > 1) defaults.remove(defaults.keys.first())
+            return if (defaults.isEmpty() && vpns.isEmpty()) {
+                LinkStatus.NONE
+            } else {
+                LinkStatus(connected = true, fingerprint = "default=$defaults vpn=$vpns")
+            }
+        }
+    }
+
+    /** Built when somebody listens, not with the class: the graph creates this object in host tests too, where Android is a stub. */
+    private fun vpnRequest(): NetworkRequest = NetworkRequest.Builder()
+        .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+        .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        .build()
+}

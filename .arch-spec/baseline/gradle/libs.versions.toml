@@ -1,0 +1,154 @@
+# The ONE place versions live. Module build files and convention plugins reference `libs.*` only.
+#
+# This is the last known-good toolchain set (see specs/toolchain.md). Bump deliberately and re-run the gates:
+# several entries are coupled (Kotlin ↔ Metro ↔ AGP ↔ Gradle; Compose Multiplatform ↔ compileSdk ↔ Coil).
+# Write the reason for any pin as a comment directly above the version.
+#
+# Layout: [versions] / [libraries] / [plugins] are each grouped by comment headers. Core entries come first;
+# every Recommended component adds its own block under a `# --- <component> ---` header at the end of each
+# section, so the file shows at a glance which component owns which dependency.
+
+[versions]
+# --- core toolchain ---
+# Held below the latest AGP: the Kotlin Gradle plugin of this Kotlin line supports AGP up to 9.4.1 and Gradle up to
+# 9.8.1 (BUILD-45). Move them when a Kotlin release widens that window.
+# AGP 9 compiles Kotlin itself in `:androidApp`: there is deliberately NO kotlin-android plugin alias below.
+agp = "9.4.1"
+# Metro supports a window of Kotlin versions: check its compatibility table before touching this (BUILD-46).
+kotlin = "2.5.0"
+metro = "1.6.1"
+# Held below 1.13: that release needs the compileSdk 37.1 platform (BUILD-47). Raise COMPILE_SDK, this, composeMaterial3
+# and coil together.
+composeMultiplatform = "1.12.2"
+# Material 3 has its own version line. 1.9.0 is the newest stable release that does not pull in Compose 1.13.
+composeMaterial3 = "1.9.0"
+
+# --- core androidx / kotlinx ---
+# The JetBrains builds of AndroidX libraries (group org.jetbrains.androidx): the same API for Android and iOS.
+lifecycle = "2.11.0"
+# navigation 2.10 requires compileSdk 37 — keep COMPILE_SDK in step when touching this (BUILD-35).
+navigation = "2.10.0"
+coroutines = "1.11.0"
+# Android host only. core-ktx 1.19 and later requires compileSdk 37.
+coreKtx = "1.20.0"
+activityCompose = "1.13.1"
+androidxLifecycle = "2.11.0"
+
+# --- core code quality (formatting + lint, BUILD-25 / BUILD-26) ---
+spotless = "8.12.0"
+# The ktlint release decides the formatting of every Kotlin file. Bump it on its own branch, run
+# `./gradlew spotlessApply` once and commit the reformat separately, so no feature diff carries formatting noise.
+ktlint = "1.8.0"
+# Opt-in only (not applied by any convention): extra Compose lint rules. See the build-system skill reference.
+composeLints = "1.6.1"
+
+# --- core testing ---
+junit = "4.13.2"
+androidxJunit = "1.3.0"
+espressoCore = "3.7.0"
+turbine = "1.2.1"
+
+# --- recommended components add their versions below this line ---
+# --- component: network (also used by auth-session, images) ---
+ktor = "3.6.3"
+kotlinxSerialization = "1.13.0"
+
+# --- component: media-store (androidx.startup also used by images) ---
+# Runs a component's process-start work from its own manifest, so the host's App class needs no edit.
+androidxStartup = "1.2.0"
+# --- component: images ---
+# Held below 3.7: that release pulls Compose Multiplatform 1.13, and with it the compileSdk 37.1 platform (BUILD-39,
+# BUILD-47). Move it together with `composeMultiplatform`.
+coil = "3.6.3"
+
+[libraries]
+# --- build-logic convention plugin classpath (compileOnly in build-logic/convention) ---
+android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
+kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-gradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
+compose-multiplatform-gradlePlugin = { group = "org.jetbrains.compose", name = "compose-gradle-plugin", version.ref = "composeMultiplatform" }
+spotless-gradlePlugin = { group = "com.diffplug.spotless", name = "spotless-plugin-gradle", version.ref = "spotless" }
+
+# --- DI (the Metro compiler plugin adds its own runtime) ---
+metrox-viewmodel-compose = { group = "dev.zacsweers.metro", name = "metrox-viewmodel-compose", version.ref = "metro" }
+
+# --- coroutines ---
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+
+# --- androidx, multiplatform (JetBrains builds) ---
+lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-viewmodel-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+navigation-compose = { group = "org.jetbrains.androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
+
+# --- androidx, Android only ---
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
+androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "androidxLifecycle" }
+
+# --- compose multiplatform (on Android these resolve to the matching AndroidX artifacts) ---
+compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "composeMultiplatform" }
+compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
+compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
+compose-ui-tooling = { group = "org.jetbrains.compose.ui", name = "ui-tooling", version.ref = "composeMultiplatform" }
+compose-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-tooling-preview", version.ref = "composeMultiplatform" }
+compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
+compose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "composeMaterial3" }
+
+# --- code quality ---
+# Declared but deliberately unused (BUILD-12 exception): the documented opt-in for extra Compose lint checks is
+# `lintChecks(libs.compose.lints)` in a Compose module, or in the compose conventions for all of them.
+compose-lints = { group = "com.slack.lint.compose", name = "compose-lint-checks", version.ref = "composeLints" }
+
+# --- testing ---
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+
+# --- recommended components add their libraries below this line ---
+# --- component: network (also used by auth-session, images) ---
+ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.ref = "ktor" }
+ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
+ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+# --- component: media-store (androidx.startup also used by images) ---
+androidx-startup-runtime = { group = "androidx.startup", name = "startup-runtime", version.ref = "androidxStartup" }
+# --- component: images ---
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-ktor = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", version.ref = "coil" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+# The Android side of a shared module; the plain com.android.library is deliberately absent (BUILD-12).
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+# Lint for the Android code of shared modules (BUILD-48).
+android-lint = { id = "com.android.lint", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
+# Not used by Core; declared (and `apply false` in the root build) so any module may apply it by alias.
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+
+# --- convention plugins (defined in build-logic; the included build supplies the version) ---
+projectmagnest-android-application = { id = "projectmagnest.android.application", version = "unspecified" }
+projectmagnest-android-application-compose = { id = "projectmagnest.android.application.compose", version = "unspecified" }
+projectmagnest-kmp-library = { id = "projectmagnest.kmp.library", version = "unspecified" }
+projectmagnest-kmp-compose = { id = "projectmagnest.kmp.compose", version = "unspecified" }
+projectmagnest-kmp-metro = { id = "projectmagnest.kmp.metro", version = "unspecified" }
+projectmagnest-kmp-shared = { id = "projectmagnest.kmp.shared", version = "unspecified" }
+projectmagnest-feature-api = { id = "projectmagnest.feature.api", version = "unspecified" }
+projectmagnest-feature-ui = { id = "projectmagnest.feature.ui", version = "unspecified" }
+projectmagnest-feature-domain = { id = "projectmagnest.feature.domain", version = "unspecified" }
+
+# --- recommended components add their plugins below this line ---

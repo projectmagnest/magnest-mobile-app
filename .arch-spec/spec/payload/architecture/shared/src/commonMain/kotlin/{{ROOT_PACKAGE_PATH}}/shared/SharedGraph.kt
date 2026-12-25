@@ -1,0 +1,49 @@
+package {{ROOT_PACKAGE}}.shared
+
+import androidx.lifecycle.ViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Multibinds
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelGraph
+import {{ROOT_PACKAGE}}.libcommon.build.AppBuild
+import {{ROOT_PACKAGE}}.libcommon.startup.StartupTask
+import {{ROOT_PACKAGE}}.libui.host.HostExtension
+import kotlin.reflect.KClass
+
+/**
+ * What the shared host reads from the app's one dependency graph. Each platform source set declares the final graph
+ * (`AndroidAppGraph`, `IosAppGraph`), because only it can supply what the platform gives, such as the Android `Context`.
+ *
+ * Nothing is bound here: every module contributes its own bindings to `AppScope`, and the graph collects them from the
+ * modules `:shared` depends on **directly**. A missing binding fails the compilation of `:shared`.
+ *
+ * The sets may be empty: a Core-only install has no host extension.
+ */
+internal interface SharedGraph : ViewModelGraph {
+
+    /** Read here, so it counts as used before the first component injects it. */
+    val build: AppBuild
+
+    /** Work that must run from app start, contributed by any module. See [StartupTask]. */
+    @Multibinds(allowEmpty = true)
+    val startupTasks: Set<StartupTask>
+
+    /** Host UI contributed by optional modules. See [HostExtension]. */
+    @Multibinds(allowEmpty = true)
+    val hostExtensions: Set<HostExtension>
+}
+
+/** Creates every screen's ViewModel from the graph; `metroViewModel()` reaches it through a CompositionLocal. */
+@Inject
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+internal class AppViewModelFactory(
+    override val viewModelProviders: Map<KClass<out ViewModel>, () -> ViewModel>,
+    override val assistedFactoryProviders: Map<KClass<out ViewModel>, () -> ViewModelAssistedFactory>,
+    override val manualAssistedFactoryProviders: Map<KClass<out ManualViewModelAssistedFactory>, () -> ManualViewModelAssistedFactory>,
+) : MetroViewModelFactory()

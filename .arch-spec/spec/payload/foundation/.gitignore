@@ -1,0 +1,31 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+/androidApp/release/
+
+# iOS: per-user Xcode state, and the version settings Gradle generates (BUILD-17).
+xcuserdata/
+/iosApp/build/
+/iosApp/Configuration/Version.xcconfig
+.kotlin/
+
+# Release signing: the keystore and its credentials never enter git (see keystore.properties.template).
+/keystore.properties
+/{{KEYSTORE_FILE}}
+keystore.properties
+*.jks
+*.keystore
+
+# Note: `.arch-spec/` (installer state + baseline) is committed on purpose; upgrades need it.

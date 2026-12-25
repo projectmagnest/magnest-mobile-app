@@ -1,0 +1,36 @@
+package io.projectmagnest.shared
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import dev.zacsweers.metro.createGraphFactory
+import io.projectmagnest.libcommon.build.AppBuild
+
+/**
+ * The shared app as the Android app sees it, and all of `:shared` that is public on Android. Creating it builds the
+ * dependency graph and runs the shared startup, so create it exactly once, in `Application.onCreate`.
+ */
+public class SharedApp(context: Context, isDebug: Boolean) {
+
+    private val graph = createGraphFactory<AndroidAppGraph.Factory>().create(context.applicationContext, AppBuild(isDebug))
+
+    init {
+        startShared(graph.startupTasks, isDebug)
+    }
+
+    /** Registers the activity hooks of optional modules. Call in the activity's `onCreate`, before `setContent`. */
+    public fun observeActivity(lifecycle: Lifecycle) {
+        graph.hostActivityObservers.forEach(lifecycle::addObserver)
+    }
+
+    /**
+     * The whole UI, theme included. Each activity that shows it has its own back stack.
+     *
+     * @param startRoute where this entry point opens, a route without arguments. A second activity (one that receives
+     *   shared content, say) passes its own route and so skips the launch screen.
+     */
+    @Composable
+    public fun Content(startRoute: String = START_ROUTE) {
+        AppRoot(graph, startRoute)
+    }
+}

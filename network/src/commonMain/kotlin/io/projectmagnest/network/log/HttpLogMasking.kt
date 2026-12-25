@@ -1,0 +1,65 @@
+package io.projectmagnest.network.log
+
+/**
+ * Masks credentials in an HTTP log message (one line or many) **before** it reaches the Reporter (KERNEL-05): external reporters may
+ * receive debug output, and a token in a breadcrumb is a token on a third party's server.
+ *
+ * Covers the example contract's secret-bearing JSON fields, the same names as URL or form parameters, and the
+ * `Authorization` / `Cookie` headers. A value
+ * keeps its first [VISIBLE_PREFIX] characters so two log lines can still be correlated ("is this the same
+ * token?") without the value being usable. Add your backend's secret field names to [SECRET_FIELDS].
+ *
+ * Pure, so the masking contract is unit-tested.
+ */
+object HttpLogMasking {
+
+    /** JSON field names whose string values are secrets. Matched case-insensitively. */
+    val SECRET_FIELDS: Set<String> = setOf(
+        "password",
+        "accessToken",
+        "refreshToken",
+        "access_token",
+        "refresh_token",
+        "token",
+        "secret",
+        "otp",
+    )
+
+    private const val VISIBLE_PREFIX = 4
+
+    /** Below this length the prefix would give away too much of the secret, so nothing of it is shown. */
+    private const val MIN_LENGTH_FOR_PREFIX = 12
+    private const val MASK = "…(masked)"
+
+    private val jsonField = Regex(
+        "\"(" + SECRET_FIELDS.joinToString("|") { Regex.escape(it) } + ")\"(\\s*:\\s*)\"([^\"]*)\"",
+        RegexOption.IGNORE_CASE,
+    )
+    private val parameter = Regex(
+        "([?&\\s](?:" + SECRET_FIELDS.joinToString("|") { Regex.escape(it) } + ")=)([^&\\s\"]+)",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Anywhere at the start of a line, also behind the arrow some log formats put before a header. */
+    private val header = Regex(
+        "^((?:-> )?(?:Authorization|Proxy-Authorization|Cookie|Set-Cookie):[ \\t]*)(.+)$",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE),
+    )
+
+    fun mask(message: String): String = message
+        .let { text -> header.replace(text) { m -> m.groupValues[1] + maskValue(m.groupValues[2]) } }
+        .let { text -> parameter.replace(text) { m -> m.groupValues[1] + maskValue(m.groupValues[2]) } }
+        .let { text ->
+            jsonField.replace(text) { m -> "\"${m.groupValues[1]}\"${m.groupValues[2]}\"${maskValue(m.groupValues[3])}\"" }
+        }
+
+    private fun maskValue(value: String): String {
+        // Keep a scheme word ("Bearer ") readable; mask what follows it.
+        val scheme = value.substringBefore(' ', missingDelimiterValue = "")
+        val hasScheme = scheme.isNotEmpty() && scheme.none { it == '=' || it == ';' }
+        val secret = if (hasScheme) value.substringAfter(' ') else value
+        val prefix = if (hasScheme) "$scheme " else ""
+        val visible = if (secret.length >= MIN_LENGTH_FOR_PREFIX) secret.take(VISIBLE_PREFIX) else ""
+        return prefix + visible + MASK
+    }
+}

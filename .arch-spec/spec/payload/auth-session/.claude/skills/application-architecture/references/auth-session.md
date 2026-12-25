@@ -1,0 +1,128 @@
+# Auth session — one token per server, sign-in seam (component: auth-session)
+
+Recommended guidance (SHOULD) from `.arch-spec/spec/specs/recommended/auth-session.md` (`AUTH-*`). Module `:auth`
+(`{{ROOT_PACKAGE}}.auth`; no UI, no Compose, KMP-03). Host side: package `session` of `:shared`.
+
+Contents: 1. Surface · 2. Signing in · 3. Storage · 4. When a session ends · 5. Host integration · 6. Testing · 7. Changing it
+
+---
+
+## 1. Surface
+
+| Type | Role |
+|---|---|
+| `AuthManager` | the only way into the session: `authState`, `signIn(server, token, userId)`, `signOut()`, `forget(serverId)` |
+| `AuthState` | `Initializing` · `Authenticated(serverId, userId)` · `Unauthenticated(serverId, reason, endReason, userId)` |
+| `SessionRevoker` | optional seam: tells the backend about a sign-out |
+| `TokenVerdict` | seam: does this answer mean "the token is no longer valid"? `ExampleTokenVerdict` follows the example envelope |
+| `SessionShell` | the notice about an ended session; no UI |
+| `SessionPolicy` | pure functions: destination, route, notice |
+
+Internal: `DefaultAuthManager`, `BearerHeader`, `RejectedTokenObserver`, `SessionStore`, `SecureStore`. Features talk to their own
+interactor, never to these (DATA-02).
+
+**AUTH-01** — One source of truth: `authState`, for the current server. It carries no token; `SessionTokens.tokenFor(server)` is for this
+module's network code only. *Why:* navigation and per-user caches derive from one flow; a state without a token cannot leak it.
+<!-- origin: arch-spec AUTH-01 -->
+
+## 2. Signing in
+
+**AUTH-17** — Sign-in is a normal feature trio of the app. Its interactor obtains the token (form, browser, pairing code) and ends in
+`authManager.signIn(server, token, userId)`; it navigates nowhere. Adding a server: sign in first, then make it the current one.
+*Why:* the host leaves the sign-in screen when the session is live; with the token stored first, the switch shows no signed-out state.
+<!-- origin: arch-spec AUTH-17 -->
+
+```kotlin
+when (val outcome = pairingService.redeem(server, code)) {
+    is PairingResult.Success -> authManager.signIn(server, outcome.token, outcome.userId)
+    …
+}
+```
+
+Replacing the shipped placeholder: register the new feature in `registerFeatures()`, set `signInRoute` in
+`shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/session/SessionHostConfig.kt`, delete `PlaceholderSignIn.kt` and its two
+strings in `session_strings.xml`.
+
+**AUTH-12** — `signOut()` is local-first: the contributed `SessionRevoker` gets a few attempts within a time limit (any answer below 500
+is done), then the token is always wiped. Without a revoker, sign-out is local only. *Why:* signing out offline must work.
+<!-- origin: arch-spec AUTH-12 -->
+
+```kotlin
+@Inject
+@ContributesIntoSet(AppScope::class)
+class DeviceTokenRevoker(private val api: ApiClient) : SessionRevoker {
+    override suspend fun revoke(): Boolean =
+        api.call(request = { delete { endpoint("devices", "current") } }, onFailure = { false }) { it.status.value < 500 }
+}
+```
+
+## 3. Storage
+
+**AUTH-02** — One encrypted entry per server id: AES-GCM under an Android Keystore key (`KeystoreSecureStore`), the Keychain on iOS
+(`KeychainSecureStore`). Unreadable → "no session". The first access of a new iOS installation empties the store. *Why:* a long-lived
+token is as good as a password; a lost key must mean "sign in again"; the Keychain outlives a deleted app.
+<!-- origin: arch-spec AUTH-02 -->
+
+**AUTH-03** — Never in a backup or a device transfer: `KeystoreSecureStore.PREFS_FILE_NAME` is excluded inside the marker blocks of
+`androidApp/src/main/res/xml/backup_rules.xml` and `androidApp/src/main/res/xml/data_extraction_rules.xml`; the Keychain entries are
+"this device only". Rename the file → update both XML files. *Why:* a restored copy cannot be decrypted.
+<!-- origin: arch-spec AUTH-03 -->
+
+**AUTH-04** — A stored token means signed in, without asking the server; `Initializing` ends when the store is read (part of
+`StartupReadiness`), and requests sent before that wait for the token. *Why:* the app opens offline; a request without the token would
+look like an ended session.
+<!-- origin: arch-spec AUTH-04 -->
+
+## 4. When a session ends
+
+**AUTH-06** — `RejectedTokenObserver` reads the token from the refused **request**; `DefaultAuthManager` ends the session only if it is still
+the live one of the same server. *Why:* a late 401 for an old token must not end a newer session, and ten refusals end it once.
+<!-- origin: arch-spec AUTH-06 -->
+
+**AUTH-07** — Only `TokenVerdict` ends a session, and only on a definitive answer: a 401 with a known code. A bare 401, 403, 5xx, timeout
+and no connection keep it. *Why:* DATA-17 — never a false sign-out; proxies and captive portals answer 401 too.
+<!-- origin: arch-spec AUTH-07 -->
+
+There is no token refresh in this version; AUTH-05, AUTH-08 … AUTH-11 and AUTH-16 are reserved.
+
+In `DefaultAuthManager` every change runs under the mutex and in NonCancellable, store first, memory second. No network call runs while
+the lock is held.
+
+## 5. Host integration
+
+**AUTH-13** — `SessionHostExtension` combines the session state with the back stack and applies `SessionPolicy.route`; re-rooting closes the
+menu and clears a screen banner. `SessionHostConfig.onEnded` chooses what an **ended** session does: `EndedSessionBehavior.GoToSignIn` re-roots,
+`EndedSessionBehavior.KeepContent` leaves the user in the cached content and gives the notice a retry action that opens sign-in. *Why:* a one-shot event
+delivered to a dead activity is lost; whether content may outlive the session is the product's decision.
+<!-- origin: arch-spec AUTH-13 -->
+
+With `EndedSessionBehavior.KeepContent`, also show a permanent way back in where the app shows the account: `authState` is
+`Unauthenticated` with `isEnded == true`, also after a restart, when there is no notice.
+
+**AUTH-14** — `SessionPolicy.noticeFor` raises a notice only when a live session of the same server ends, preferring the precise
+`SessionEndReason`; silent for sign-out and launch. Rendered in the outermost banner layer (`order = 10`), cleared by any later change.
+*Why:* explain an unexpected end without nagging on every signed-out launch.
+<!-- origin: arch-spec AUTH-14 -->
+
+**AUTH-15** — Features swallow their `SessionExpired` rung (stop loading, show nothing, no navigation). *Why:* the host is already
+reacting (DATA-18).
+<!-- origin: arch-spec AUTH-15 -->
+
+A launch screen lists its route in `SessionHostConfig.launchRoutes`; otherwise the session re-roots away from it.
+
+## 6. Testing
+
+- `AuthTestEnv` wires the real `DefaultAuthManager` over `InMemorySecureStore` and `FakeServerProvider`; a second env over the same `disk`
+  is an app restart; `disk.gate` holds the first read back.
+- `SessionHttpTest` drives the observer with real responses of a `MockEngine`: add your backend's exact bodies there.
+- Keystore cryptography needs a device: `./gradlew :auth:connectedAndroidDeviceTest`, not in the default gate (TEST-05). The Keychain has
+  no automated test; check it by hand on an iPhone when `KeychainSecureStore` changes.
+
+Run: `./gradlew :auth:testAndroidHostTest`.
+
+## 7. Changing it
+
+- **Example contract**, adapt to the backend: `ExampleTokenVerdict`, `SessionEndReason`, `BearerHeader`.
+- An iOS app extension reads the session with `KeychainConfig(accessGroup, defaultsSuite)`.
+- Never: log a token or put it into a state; end a session on a transient failure; keep the token of a server the user removed (call
+  `forget`).

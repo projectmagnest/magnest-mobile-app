@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself reads. Every string of the UI lives in a shared module's composeResources (DS-20). -->
+<resources>
+    <string name="app_name">Magnest</string>
+</resources>
