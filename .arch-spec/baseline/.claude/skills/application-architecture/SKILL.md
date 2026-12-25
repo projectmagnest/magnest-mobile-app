@@ -189,6 +189,7 @@ own line when installed.
 - [network.md](references/network.md) — ApiClient.call, the server address and switching it, ServerHeader / ApiObserver / ServerCache seams, envelope + error helpers, HTTP logging (component: network)
 - [auth-session.md](references/auth-session.md) — AuthManager.signIn (the sign-in seam), one token per server, token storage, when a 401 ends the session, session host extension (component: auth-session)
 - [images.md](references/images.md) — :files (FilesConfig, FileUrlResolver), :images (the one Coil loader, whose credentials go to the current server only; cache keys per server) (component: images)
+- [paging.md](references/paging.md) — Pager<K, P, T, F> for page numbers and cursors: single-flight, generation guard, append retry, de-dup, PagingConfig per screen, VM wiring + tests (component: paging)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill

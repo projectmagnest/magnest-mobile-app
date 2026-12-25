@@ -88,6 +88,7 @@ only token **values** change — never token names or call sites; follow the tok
 - [host-chrome.md](references/host-chrome.md) — app bar, banners, app menu via Set… effects, banner layering, insets (component: architecture)
 - [screen-layout.md](references/screen-layout.md) — anatomy of a screen, structure, previews, branded surfaces, system bars (component: architecture)
 - [images-ui.md](references/images-ui.md) — MagnestRemoteImage, MagnestAvatar (initials fallback), plain AsyncImage uses the same loader (component: images)
+- [paging-ui.md](references/paging-ui.md) — PagingScrollTrigger, pagingFooter / loading + retry footer items, refresh vs append failure on screen (component: paging)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill

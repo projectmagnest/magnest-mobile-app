@@ -43,6 +43,10 @@
     "network": {
       "spec_version": "0.3.0",
       "tier": "recommended"
+    },
+    "paging": {
+      "spec_version": "0.3.0",
+      "tier": "recommended"
     }
   },
   "deferred": {
@@ -128,7 +132,7 @@
       "source": "ai-layer/.claude/skills/application-architecture/CHANGELOG.md"
     },
     ".claude/skills/application-architecture/SKILL.md": {
-      "sha": "2ddedb2a8276bba272ae0406f27abd8a06d61e35d2c476463511388112c5d8b0",
+      "sha": "5a5112a654b26294e77059ced595ba9ed8580a66aa2d522d4532c64e059d7b71",
       "source": "ai-layer/.claude/skills/application-architecture/SKILL.md"
     },
     ".claude/skills/application-architecture/references/auth-session.md": {
@@ -167,6 +171,10 @@
       "sha": "ad418d73478158ab5dafae40ee26c4777371f1c87af9cc5b3bf3a8e1a814c106",
       "source": "network/.claude/skills/application-architecture/references/network.md"
     },
+    ".claude/skills/application-architecture/references/paging.md": {
+      "sha": "033c24f2d0e9ba505b3666fa07ee3792e8b7000b91c97262ac620e9ad6602f7b",
+      "source": "paging/.claude/skills/application-architecture/references/paging.md"
+    },
     ".claude/skills/application-architecture/references/presentation.md": {
       "sha": "ee24e9833dbb8e7d21774ace2dea3ac38de76e405f885f961ed38cccbfc4ee3c",
       "source": "architecture/.claude/skills/application-architecture/references/presentation.md"
@@ -184,7 +192,7 @@
       "source": "ai-layer/.claude/skills/compose-ui/CHANGELOG.md"
     },
     ".claude/skills/compose-ui/SKILL.md": {
-      "sha": "d12090457207fc5c71e5ddfbef93fdacac0cf7d212150bf8039ac383bee24879",
+      "sha": "e7a0b6dcf3ebaf072cf965aac596bbb80447526e37b1505b40b5337394c03447",
       "source": "ai-layer/.claude/skills/compose-ui/SKILL.md"
     },
     ".claude/skills/compose-ui/references/host-chrome.md": {
@@ -194,6 +202,10 @@
     ".claude/skills/compose-ui/references/images-ui.md": {
       "sha": "06fce1f4e77177f3b31ae61116e3589552341ec085293f5cd83519632a3c2626",
       "source": "images/.claude/skills/compose-ui/references/images-ui.md"
+    },
+    ".claude/skills/compose-ui/references/paging-ui.md": {
+      "sha": "dde5f76b690a79b1d14dde4f72fa34ec2421ebee1da96a88368ca895314fa52d",
+      "source": "paging/.claude/skills/compose-ui/references/paging-ui.md"
     },
     ".claude/skills/compose-ui/references/screen-layout.md": {
       "sha": "ca5802c51c48c65a67b73b1c149417a917b791e2b6f33c18f390981916f02b85",
@@ -288,7 +300,7 @@
       "source": "foundation/.gitignore"
     },
     "CLAUDE.md": {
-      "sha": "fc86c26d982b1d91476dc5777e3508fd7426348356899ada591761b573674677",
+      "sha": "d8adfcab5da9f57c50b928d35f778ae9213c62ae530c8877dc617b280cb0d57d",
       "source": "ai-layer/CLAUDE.md"
     },
     "androidApp/build.gradle.kts": {
@@ -779,6 +791,14 @@
       "sha": "cee8e2c10c9078d98634734de1362d11860436509af0e682f87903d1a9176e71",
       "source": "architecture/lib-common/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/logging/Reporter.kt"
     },
+    "lib-common/src/commonMain/kotlin/io/projectmagnest/libcommon/paging/Pager.kt": {
+      "sha": "28947e6e45059986b8e2af32b4f2cb1de4a0eea54f548b26a8f4f03663f23a66",
+      "source": "paging/lib-common/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/paging/Pager.kt"
+    },
+    "lib-common/src/commonMain/kotlin/io/projectmagnest/libcommon/paging/Paging.kt": {
+      "sha": "2c3c63307b4d95ee3c025c1291c2bfc1c97a644807baf2f4f2211f40ac37416c",
+      "source": "paging/lib-common/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/paging/Paging.kt"
+    },
     "lib-common/src/commonMain/kotlin/io/projectmagnest/libcommon/startup/StartupReadiness.kt": {
       "sha": "ae65d26138bf630996f663d0474d6f46e10f062fbd57df526e697390af4edf5d",
       "source": "architecture/lib-common/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/startup/StartupReadiness.kt"
@@ -802,6 +822,18 @@
     "lib-common/src/commonTest/kotlin/io/projectmagnest/libcommon/logging/ReporterTest.kt": {
       "sha": "eb69bf65d63f85fc8718ae9229a88058bf1947050e843bb4c5ad5b0e35958dfe",
       "source": "architecture/lib-common/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/logging/ReporterTest.kt"
+    },
+    "lib-common/src/commonTest/kotlin/io/projectmagnest/libcommon/paging/FakePageSource.kt": {
+      "sha": "b39470043dd209fc643d758be11b60d5c65f9f08e1580a384c48954c7d25cb39",
+      "source": "paging/lib-common/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/paging/FakePageSource.kt"
+    },
+    "lib-common/src/commonTest/kotlin/io/projectmagnest/libcommon/paging/PagerTest.kt": {
+      "sha": "33aed2a2fc1fb357e5f2c60a4ae77289eb37bc1f89c88f9588948cbe49891f46",
+      "source": "paging/lib-common/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/paging/PagerTest.kt"
+    },
+    "lib-common/src/commonTest/kotlin/io/projectmagnest/libcommon/paging/PagingConfigTest.kt": {
+      "sha": "315f6ba454eef693af2ffb29ba108ce7bd0dd958fb5faaa488b35508b2c5c118",
+      "source": "paging/lib-common/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/libcommon/paging/PagingConfigTest.kt"
     },
     "lib-common/src/commonTest/kotlin/io/projectmagnest/libcommon/startup/StartupReadinessTest.kt": {
       "sha": "c3acbaef0bb4044789bba51201f943dda3a3ac44e3b75c4ba3653277580d3837",
@@ -858,6 +890,14 @@
     "lib-ui/src/commonMain/kotlin/io/projectmagnest/libui/nav/RootNavigation.kt": {
       "sha": "05e44c8aeb53d9b7a75158e848a0eb47c12de65bd18bfed774741df636562efa",
       "source": "architecture/lib-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libui/nav/RootNavigation.kt"
+    },
+    "lib-ui/src/commonMain/kotlin/io/projectmagnest/libui/ui/compose/paging/MagnestPagingFooter.kt": {
+      "sha": "4c5f1bfaeb0bb08334e12c771dda6a4b24676c2f3c8dfb305158af92f0130916",
+      "source": "paging/lib-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libui/ui/compose/paging/{{THEME_PREFIX}}PagingFooter.kt"
+    },
+    "lib-ui/src/commonMain/kotlin/io/projectmagnest/libui/ui/compose/paging/PagingScrollTrigger.kt": {
+      "sha": "6c552cc507f5492e7b81932e69b1dfbe06231c998ced97c78c1cccbfefbe1825",
+      "source": "paging/lib-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/libui/ui/compose/paging/PagingScrollTrigger.kt"
     },
     "lib-ui/src/commonMain/kotlin/io/projectmagnest/libui/ui/compose/statusbar/AppMenuController.kt": {
       "sha": "75fd7c08238b54e78130020f5b09d60e106f3b8a94d02c8981fe0882c7fa7688",
@@ -1250,7 +1290,8 @@
     "ai-layer",
     "network",
     "auth-session",
-    "images"
+    "images",
+    "paging"
   ],
   "spec_version": "0.3.0",
   "stock": {
