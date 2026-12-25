@@ -22,6 +22,7 @@ kotlin {
             implementation(libs.navigation.compose)
             implementation(libs.metrox.viewmodel.compose)
             implementation(project(":network")) // HTTP stack; the host decides the server (ServerBindings)
+            implementation(project(":auth")) // session: AuthManager, SessionShell for the session host extension
             // </arch-spec:shared-dependencies>
         }
     }

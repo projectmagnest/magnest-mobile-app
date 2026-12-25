@@ -28,6 +28,10 @@
       "spec_version": "0.3.0",
       "tier": "core"
     },
+    "auth-session": {
+      "spec_version": "0.3.0",
+      "tier": "recommended"
+    },
     "foundation": {
       "spec_version": "0.3.0",
       "tier": "core"
@@ -120,8 +124,12 @@
       "source": "ai-layer/.claude/skills/application-architecture/CHANGELOG.md"
     },
     ".claude/skills/application-architecture/SKILL.md": {
-      "sha": "35df11564f9045f3dfe3b8641ce673050fbfac0472923cb8899fd3f19e6511b9",
+      "sha": "ced738bf37ea32bdcd14884bbeb54f4bb7397b6cf3dfaeab3c010aaed94a367e",
       "source": "ai-layer/.claude/skills/application-architecture/SKILL.md"
+    },
+    ".claude/skills/application-architecture/references/auth-session.md": {
+      "sha": "2fb94648fea94a37eeb6132d7da01385ec7f062ea24c377734526d99b3063525",
+      "source": "auth-session/.claude/skills/application-architecture/references/auth-session.md"
     },
     ".claude/skills/application-architecture/references/build-system.md": {
       "sha": "02bff543a6143c3210e4546b7a24f7bfe2f48ba1ae374f59cc7cea83c7f6e198",
@@ -268,7 +276,7 @@
       "source": "foundation/.gitignore"
     },
     "CLAUDE.md": {
-      "sha": "63165623f49361610f33be28283e1b5df5d776a1a3fa3df803bdd28198e0b412",
+      "sha": "caacdea2f259310e727582aacd661533dc8809f6b9eee846a9a061e3e8d42793",
       "source": "ai-layer/CLAUDE.md"
     },
     "androidApp/build.gradle.kts": {
@@ -304,12 +312,108 @@
       "source": "architecture/androidApp/src/main/res/values/themes.xml"
     },
     "androidApp/src/main/res/xml/backup_rules.xml": {
-      "sha": "d630f4372441206f0eae88ef50ac871d15c723859f7b7d7432f0775b030a844a",
+      "sha": "8a33f196c638d2e01f9438ff40f81aaeab173c56891558de8e1a71fb99bf200b",
       "source": "architecture/androidApp/src/main/res/xml/backup_rules.xml"
     },
     "androidApp/src/main/res/xml/data_extraction_rules.xml": {
-      "sha": "82ef0ba4197cfb34ede328d7483a57bb968f9271da46c926e63436c1c457d5c8",
+      "sha": "dca7769b53893ab7035097150cac13305fd7844e33fe2f498b8adce7bc7149f9",
       "source": "architecture/androidApp/src/main/res/xml/data_extraction_rules.xml"
+    },
+    "auth/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "auth-session/auth/.gitignore"
+    },
+    "auth/build.gradle.kts": {
+      "sha": "892dbdd517171917f7f4e2b125a8035c3b593b8d10321405c23947bf3d7d5ca3",
+      "source": "auth-session/auth/build.gradle.kts"
+    },
+    "auth/src/androidDeviceTest/kotlin/io/projectmagnest/auth/store/KeystoreSecureStoreTest.kt": {
+      "sha": "4d27c8114e9331dc8e64059ac5f164e5bb49a9f11ea8a5a53fd8d71efea7e396",
+      "source": "auth-session/auth/src/androidDeviceTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/KeystoreSecureStoreTest.kt"
+    },
+    "auth/src/androidMain/kotlin/io/projectmagnest/auth/store/KeystoreSecureStore.kt": {
+      "sha": "1b06af2ee321f30a1d49517de2d58d3ec7afa5997a2e4eeee815b908e7775dca",
+      "source": "auth-session/auth/src/androidMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/KeystoreSecureStore.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/AuthManager.kt": {
+      "sha": "7c29b581336d34f7012841663f417e1828bec914b36cec188f940b0ef1139ff7",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/AuthManager.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/AuthState.kt": {
+      "sha": "edcc339d9b90cd7710545e516b405ee33a13e60387ef56c819a132ec2400946b",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/AuthState.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/SessionEndReason.kt": {
+      "sha": "2f312a507bba2524146f6dae8e2856235d1fb1a5d00b6a896084807593620d89",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/SessionEndReason.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/di/AuthBindings.kt": {
+      "sha": "10bcd89449149234169eb6233ed404ff9e4dd5b38c5788fb16313089d26aa1b5",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/di/AuthBindings.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/internal/DefaultAuthManager.kt": {
+      "sha": "475b9a034a93d1398997ce4d44f0e09341ada02c1050f2ea178dbaa67dc89ed0",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/internal/DefaultAuthManager.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/network/SessionHttp.kt": {
+      "sha": "78675bfb1e1b80a8c91aec43b67a923252612d63a9595d33e0c2af6679090f9f",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/network/SessionHttp.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/network/SessionTokens.kt": {
+      "sha": "8e93852d55b81ab6dc4861a1c3014499dbbd2aa16ae67bb397a6d7477a77c64d",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/network/SessionTokens.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/network/TokenVerdict.kt": {
+      "sha": "a525022df67b5583ed536751b4ac4d06e7b540204d9977d31b49fb12a5a85ae8",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/network/TokenVerdict.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/session/SessionPolicy.kt": {
+      "sha": "52d640c2fa1ac87b8341b8a8cca96930e55f5345df196df337b61d30a44c92a7",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/session/SessionPolicy.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/session/SessionShell.kt": {
+      "sha": "fa8f3900750bcbe776ad2523862b284c80d3f2492ced1217b3ba6ee63070a315",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/session/SessionShell.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/store/SecureStore.kt": {
+      "sha": "8b9b92613d6a1cf9ea6cce4e888d034343e97e880001072335d93189ff494842",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/SecureStore.kt"
+    },
+    "auth/src/commonMain/kotlin/io/projectmagnest/auth/store/SessionStore.kt": {
+      "sha": "3ed85f4bc2c1a539b401b34aaa4746351c9910bb0443bd6db262225a2bb6e78d",
+      "source": "auth-session/auth/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/SessionStore.kt"
+    },
+    "auth/src/commonTest/kotlin/io/projectmagnest/auth/AuthManagerTest.kt": {
+      "sha": "694ac95b403bf4c99e831b0dffceb7cad4f31c9a136708bff072b91f878a2b5b",
+      "source": "auth-session/auth/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/AuthManagerTest.kt"
+    },
+    "auth/src/commonTest/kotlin/io/projectmagnest/auth/network/SessionHttpTest.kt": {
+      "sha": "bb3a091fcd96691813a6bdb28a84209b8d1fdfc39e8b59b37da25958a4e664f6",
+      "source": "auth-session/auth/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/network/SessionHttpTest.kt"
+    },
+    "auth/src/commonTest/kotlin/io/projectmagnest/auth/session/SessionPolicyTest.kt": {
+      "sha": "e119a1dc995061ad2c58dc0bab78cab146fd967adedd25d9e7b4b04d6e0b3008",
+      "source": "auth-session/auth/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/session/SessionPolicyTest.kt"
+    },
+    "auth/src/commonTest/kotlin/io/projectmagnest/auth/session/SessionShellTest.kt": {
+      "sha": "720143bc3d3def0a59b96a297d15c6585042a815ca5b55fee185662571d2c91a",
+      "source": "auth-session/auth/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/session/SessionShellTest.kt"
+    },
+    "auth/src/commonTest/kotlin/io/projectmagnest/auth/store/StoredSessionTest.kt": {
+      "sha": "1e98531a19a550a64a0d85c9e03bdc6470cc8b335522c36c36114740b8c884e9",
+      "source": "auth-session/auth/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/StoredSessionTest.kt"
+    },
+    "auth/src/commonTest/kotlin/io/projectmagnest/auth/support/AuthTestEnv.kt": {
+      "sha": "7720a3f6864269549456fe22332d8998d07c97220ee6e4c80c5207d00f4bbab1",
+      "source": "auth-session/auth/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/auth/support/AuthTestEnv.kt"
+    },
+    "auth/src/iosMain/kotlin/io/projectmagnest/auth/store/KeychainConfig.kt": {
+      "sha": "320682814b3aa7d1898fa4bdcee0f5466aa7d06166e502a5d0634c049d5efab7",
+      "source": "auth-session/auth/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/KeychainConfig.kt"
+    },
+    "auth/src/iosMain/kotlin/io/projectmagnest/auth/store/KeychainSecureStore.kt": {
+      "sha": "70b4b6eba5745e48fc483dc41cbcab68066f1b4a5d1fd935def98c6af22f1440",
+      "source": "auth-session/auth/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/auth/store/KeychainSecureStore.kt"
     },
     "build-logic/.gitignore": {
       "sha": "2853601a1921d8c25a743a25230292fd4fe5253b446a55f80d50d752a99bf45d",
@@ -956,7 +1060,7 @@
       "source": "network/network/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/UserDefaultsHttpLogSettingsStore.kt"
     },
     "settings.gradle.kts": {
-      "sha": "ca772cb6fd1901ec314b0efdf756c159ca00dddd9e00e13b353e96f894701913",
+      "sha": "7981b98280ae0042326e2d3862756f8a2e59c77ae4f660ea5d2b06656699fca5",
       "source": "foundation/settings.gradle.kts"
     },
     "shared/.gitignore": {
@@ -964,7 +1068,7 @@
       "source": "foundation/shared/.gitignore"
     },
     "shared/build.gradle.kts": {
-      "sha": "3e8f7078f06eeb0b54e8c7e6ab52eb1964b857160ca001567a3692f873659dc0",
+      "sha": "e1e11f7015b7fb98190b8f5f01d7d7c3f3f2f0cdc1f8d7d1d4982922776f7aa8",
       "source": "foundation/shared/build.gradle.kts"
     },
     "shared/src/androidHostTest/kotlin/io/projectmagnest/shared/AndroidAppGraphTest.kt": {
@@ -979,6 +1083,10 @@
       "sha": "82b2ae782906763c8d412fa383881a9685b42f7e74b6fc64a32c5ef2c92ea456",
       "source": "architecture/shared/src/androidMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/SharedApp.kt"
     },
+    "shared/src/commonMain/composeResources/values/session_strings.xml": {
+      "sha": "d1cda5b3cb6f0693538a1f03f18b7b07050acfbdb3dd0d35898fdcde60ac4b49",
+      "source": "auth-session/shared/src/commonMain/composeResources/values/session_strings.xml"
+    },
     "shared/src/commonMain/composeResources/values/strings.xml": {
       "sha": "4c146e2f9fc54a811b9be4bc4ff56debbfa6509745d1ff032dc3c3d1f61e9df6",
       "source": "architecture/shared/src/commonMain/composeResources/values/strings.xml"
@@ -992,7 +1100,7 @@
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/AppRoot.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/FeatureRegistrations.kt": {
-      "sha": "5225ab13b0beadd33514bc3b42117864482b7773cf600f77eb4eaad071476173",
+      "sha": "865883319d1b63882be601bbb43e4edec21ffc096436f24014df3391cbbcf317",
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/FeatureRegistrations.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/ServerBindings.kt": {
@@ -1006,6 +1114,18 @@
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/SharedStartup.kt": {
       "sha": "04f1b7c24a634a213fef54ff5b09e35bcf1c3f61f855436acc538938e26f2baa",
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/SharedStartup.kt"
+    },
+    "shared/src/commonMain/kotlin/io/projectmagnest/shared/session/PlaceholderSignIn.kt": {
+      "sha": "6a67935d1f6a508f939732b403b5dea831d1f4493370bbd812d83b5086489733",
+      "source": "auth-session/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/session/PlaceholderSignIn.kt"
+    },
+    "shared/src/commonMain/kotlin/io/projectmagnest/shared/session/SessionHostConfig.kt": {
+      "sha": "da9d91bc4addf48b68695a7d27269e1b3803a59274e63a98b16aef60fa06a328",
+      "source": "auth-session/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/session/SessionHostConfig.kt"
+    },
+    "shared/src/commonMain/kotlin/io/projectmagnest/shared/session/SessionHostExtension.kt": {
+      "sha": "1bd90d82d81370589990a3c4197f40fccd2a7fd880d7f0b667b44476de146307",
+      "source": "auth-session/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/session/SessionHostExtension.kt"
     },
     "shared/src/commonTest/kotlin/io/projectmagnest/shared/SharedStartupTest.kt": {
       "sha": "6032aa7e8997e98559e5f682ed69a1f4a5803826dcbbd11eedc276fd61c4cab8",
@@ -1048,7 +1168,8 @@
     "foundation",
     "architecture",
     "ai-layer",
-    "network"
+    "network",
+    "auth-session"
   ],
   "spec_version": "0.3.0",
   "stock": {

@@ -187,6 +187,7 @@ own line when installed.
 - [data-and-errors.md](references/data-and-errors.md) — domain shape, sealed results and rungs, DTOs, validators, caches, writes (component: architecture)
 - [testing.md](references/testing.md) — the shared test kit, core-testing, fakes, what to test per layer, naming (component: architecture)
 - [network.md](references/network.md) — ApiClient.call, the server address and switching it, ServerHeader / ApiObserver / ServerCache seams, envelope + error helpers, HTTP logging (component: network)
+- [auth-session.md](references/auth-session.md) — AuthManager.signIn (the sign-in seam), one token per server, token storage, when a 401 ends the session, session host extension (component: auth-session)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill

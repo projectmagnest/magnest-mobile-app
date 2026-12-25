@@ -10,5 +10,6 @@ package io.projectmagnest.shared
 internal fun registerFeatures() {
     // <arch-spec:feature-registrations>
     io.projectmagnest.home.ui.HomeFeatureImpl().addToRegistry()
+    io.projectmagnest.shared.session.PlaceholderSignInFeature().addToRegistry()
     // </arch-spec:feature-registrations>
 }

@@ -41,4 +41,5 @@ include(":lib-ui")
 include(":feature-api")
 include(":core-testing")
 include(":network")
+include(":auth")
 // </arch-spec:includes>

@@ -9,5 +9,6 @@
 -->
 <full-backup-content>
     <!-- <arch-spec:backup-exclusions> -->
+    <exclude domain="sharedpref" path="auth_secure_prefs.xml" />
     <!-- </arch-spec:backup-exclusions> -->
 </full-backup-content>
