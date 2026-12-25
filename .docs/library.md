@@ -12,6 +12,9 @@ updated with the code.
 | The app is not empty without a server | The newest 300 images and their previews stay on the phone |
 | Only the user's own | Signing out, or another user, removes what is kept. It is never part of a backup |
 
+"+" opens the phone's own photo picker. For what the user chose, the same sheet opens as for shared images, see
+[saving images](saving-images.md). The app never asks for access to all photos.
+
 The bar at the bottom has Library and Settings. Each keeps its place while the user is in the other one. "Back" leads from Settings to the
 Library, and from there out of the app.
 
@@ -30,7 +33,7 @@ Library, and from there out of the app.
 | 2 | Later start | The kept images at once, then what is new | `LibraryViewModelTest` |
 | 3 | Start without a connection | The kept images with their previews, and "Your library could not be refreshed" | `LibraryViewModelTest` |
 | 4 | Nothing kept, no connection | "Your library could not be loaded" with "Try again" | `LibraryViewModelTest` |
-| 5 | Empty library | "Nothing here yet"; it can be pulled down | `LibraryViewModelTest` |
+| 5 | Empty library | "Nothing here yet" and how to add images; it can be pulled down | `LibraryViewModelTest` |
 | 6 | Pulling down at the top | New images appear at the top | `LibraryViewModelTest` |
 | 7 | More images cannot be loaded | The images stay, with "Try again" below them | `LibraryViewModelTest` |
 | 8 | An image was deleted on the server | It is gone after the next refresh, also from the phone | `LibraryKeeperTest` |
@@ -38,8 +41,9 @@ Library, and from there out of the app.
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
 | 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
+| 13 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
 
-Deliberately invisible — do not file as bugs: opening an image, adding images and the "…" menu do not exist yet. An image without a title is
+Deliberately invisible — do not file as bugs: opening an image and the "…" menu do not exist yet. An image without a title is
 read out as "Image without a title".
 
 ## Part 3 — for developers

@@ -1,5 +1,7 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.libraryui.resources.library_add
+import io.projectmagnest.libui.ui.compose.uikit.MagnestFloatingButton
 import io.projectmagnest.libraryui.resources.library_uploads
 import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
 import org.jetbrains.compose.resources.pluralStringResource
@@ -65,7 +67,12 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 private val MinColumnWidth = 200.dp
 
 @Composable
-fun LibraryScreen(onUploads: () -> Unit, modifier: Modifier = Modifier, viewModel: LibraryViewModel = metroViewModel()) {
+fun LibraryScreen(
+    onUploads: () -> Unit,
+    onAddImages: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    viewModel: LibraryViewModel = metroViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val title = stringResource(Res.string.library_title)
@@ -86,7 +93,18 @@ fun LibraryScreen(onUploads: () -> Unit, modifier: Modifier = Modifier, viewMode
         onDismiss = viewModel::onNoticeDismissed,
     )
 
-    LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, modifier)
+    Box(modifier.fillMaxSize()) {
+        LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex)
+        // Also without a connection: the images wait in the upload queue.
+        if (onAddImages != null && uiState != LibraryUxState.Loading) {
+            MagnestFloatingButton(
+                icon = MagnestIcons.Plus,
+                contentDescription = stringResource(Res.string.library_add),
+                onClick = onAddImages,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(MagnestTheme.dimens.screenEdge),
+            )
+        }
+    }
 }
 
 @Composable
@@ -129,7 +147,13 @@ private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, on
     LazyVerticalStaggeredGrid(
         columns = LibraryColumns(MinColumnWidth),
         state = gridState,
-        contentPadding = PaddingValues(dimens.spaceRegular),
+        contentPadding = PaddingValues(
+            start = dimens.spaceRegular,
+            top = dimens.spaceRegular,
+            end = dimens.spaceRegular,
+            // The "+" never covers the last image for good.
+            bottom = dimens.floatingButton + dimens.screenEdge * 2,
+        ),
         verticalItemSpacing = dimens.spaceRegular,
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
         modifier = Modifier.fillMaxSize(),

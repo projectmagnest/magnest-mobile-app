@@ -58,6 +58,11 @@ intent, so another app could fill in our own keys.
 
 After "Save" the sheet is replaced by a message, and the activity shrinks its window to it (`onSaved`).
 
+**PRJ-SAVE-16** — Every way into the app for images ends in this window: "+" (`rememberAddImages` in the host) opens Android's photo picker and
+sends the result to the app's own share entry. The library gets it from the host as a constructor argument. *Why:* one place copies, checks and
+saves; the picker needs no permission. Its file names are not the real ones on newer phones (seen on Android 17: `25.png`).
+<!-- origin: project -->
+
 ## 5. Choices
 
 **PRJ-SAVE-06** — What the sheet offers (collections, the server's rules, the last choice) is remembered per `SessionOwner` in `LocalFiles` and
