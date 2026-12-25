@@ -8,10 +8,11 @@ application-architecture skill's `images.md`. Spec: `.arch-spec/spec/specs/recom
 | API | Use |
 |---|---|
 | `MagnestRemoteImage(url, contentDescription, modifier, contentScale = Crop, retryKey = null, placeholder = …)` | any server image; `placeholder` shows while loading, on error and for a `null` url; an image that failed is loaded again when `retryKey` changes |
+| `MagnestLocalImage(path, contentDescription, modifier, contentScale = Crop)` | a file on the phone, read no larger than it is shown; a neutral surface when the phone cannot show it |
 | `MagnestAvatar(imageUrl, name, modifier, size = 48.dp)` | round avatar; initials on a `primaryContainer` circle as the placeholder |
 | `Initials.of(name)` | the pure initials rule (first + last word, upper-cased, code-point safe) |
 
-Both fetch through Coil's singleton loader, which `:images` configures — a plain
+All of them fetch through Coil's singleton loader, which `:images` configures — a plain
 `coil3.compose.AsyncImage(model = url)` in a feature gets the same credentials (current server only) and cache.
 
 ## Rules

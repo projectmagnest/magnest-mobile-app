@@ -1,0 +1,39 @@
+package io.projectmagnest.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.core.content.IntentCompat
+
+/**
+ * Receives images from the share menu and shows the sheet over the app they come from (MOB-IMG-1). What arrives is not trusted: this
+ * class only takes the addresses out, `:saving` decides which of them it reads.
+ */
+class ShareActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val images = intent.sharedImages()
+        drawEdgeToEdge()
+        setContent { (application as App).shared.ShareContent(images, onClose = ::finish, onConnect = ::openApp) }
+    }
+
+    private fun openApp() {
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
+}
+
+/** Another app fills the intent, so reading it can fail in any way. */
+private fun Intent.sharedImages(): List<String> = try {
+    val images = if (action == Intent.ACTION_SEND_MULTIPLE) {
+        IntentCompat.getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+    } else {
+        listOf(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java))
+    }
+    images.filterNotNull().distinct().map(Uri::toString)
+} catch (_: RuntimeException) {
+    emptyList()
+}

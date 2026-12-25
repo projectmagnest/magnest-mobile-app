@@ -72,7 +72,7 @@ reviewable side by side; color in a style fights the ambient content color.~~
 
 **DS-10** — MagnestDimens holds a spacing scale (`spaceTiny` … `spaceXLarge`), semantic aliases
 (`screenEdge`, `itemSpacing`, `contentSpacing`), one radius scale (`radiusSmall` … `radiusXLarge`) and component
-metrics (`borderWidth`, `buttonHeight`, `inputHeight`, `appBarHeight`, `iconSize`, `touchTarget`). Shapes are
+metrics (`borderWidth`, `buttonHeight`, `inputHeight`, `appBarHeight`, `iconSize`, `touchTarget`, `thumbnail`). Shapes are
 built from radius tokens (`RoundedCornerShape(dimens.radiusMedium)`). *Why:* one scale per concept; semantic
 aliases let a screen say "gutter" instead of a number.
 <!-- origin: arch-spec DS-10 -->

@@ -18,5 +18,6 @@ internal fun registerFeatures() {
     ).addToRegistry()
     io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()
     io.projectmagnest.settings.ui.SettingsFeatureImpl(homeNetworkRoute = ConnectRoutes::homeNetwork).addToRegistry()
+    io.projectmagnest.saving.ui.SavingFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

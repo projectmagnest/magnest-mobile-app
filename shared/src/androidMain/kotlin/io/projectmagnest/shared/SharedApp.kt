@@ -36,4 +36,14 @@ public class SharedApp(context: Context, isDebug: Boolean) {
     public fun Content(startRoute: String = START_ROUTE) {
         AppRoot(graph, startRoute)
     }
+
+    /**
+     * The sheet for images another app shares, in a window that lies over that app.
+     *
+     * @param images their addresses. They come from outside and are checked before anything is read.
+     */
+    @Composable
+    public fun ShareContent(images: List<String>, onClose: () -> Unit, onConnect: () -> Unit) {
+        ShareRoot(graph, images, onClose, onConnect)
+    }
 }

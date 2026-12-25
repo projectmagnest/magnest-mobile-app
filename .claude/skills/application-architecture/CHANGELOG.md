@@ -8,6 +8,8 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-SAVE-01 to 05: the new `:local-images` module and the `saving` feature: shared images, drafts, their window (MOB-IMG-1, 9)
+- KMP-03: override, `:files` and `:local-images` are headless too (the upload queue needs both without a UI)
 - PRJ-UI-04: the launch screen, and the start route apart from the content route (MOB-CONN-12)
 - PRJ-SRV-14: "Change server" asks first
 - PRJ-SRV-13, 14: changing the addresses, and changing the server (MOB-CONN-5, 6, 10)

@@ -277,6 +277,10 @@ edges only to `:lib-common` and to each other. `checkModuleGraph` enforces it (l
 of Compose compiles and the system kills it.
 <!-- origin: arch-spec KMP-03 -->
 
+> **Project override** — KMP-03 — 2026-12-25
+> Rule: `:api-client`, `:server`, `:files` and `:local-images` belong to these modules too.
+> Reason: a native share screen has to check and send images, and needs all of them for it.
+
 **KMP-07** — `:shared` builds the one iOS framework (`Shared`, static). Only what Swift calls is `public`
 (`explicitApi()`), nothing is `export`ed, and no other module declares a framework. *Why:* two Kotlin frameworks carry two
 runtimes and two copies of shared types; everything public becomes an Objective-C header Swift code starts to use.

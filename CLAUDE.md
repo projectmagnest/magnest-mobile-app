@@ -52,11 +52,13 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
 - `:connect-ui` `io.projectmagnest.connect.ui` — the launch screen with the artwork, entering the server's address, the question about the home network, "Connected", and the browser tab for signing in
 - `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out
+- `:saving-ui-api` / `:saving-ui` / `:saving` `io.projectmagnest.saving.ui.api` / `.ui` / `.domain` — saving images from other apps: the sheet over the app that shares, and the copies of what was shared
 - `:network` `io.projectmagnest.network` — HTTP stack and its DI seams; no Compose, no session knowledge
 - `:api-client` `io.projectmagnest.apiclient` — the server's API, generated at build time from `api-client/openapi/`; data layers only
 - `:auth` `io.projectmagnest.auth` — session infrastructure; no UI, no Compose; plugs the bearer header into `:network`
 - `:files` `io.projectmagnest.files` — server-file addresses, text files outside of backups, the port for images kept on the phone (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
+- `:local-images` `io.projectmagnest.localimages` — images on the phone that are not saved yet: real format, size, animation; no UI, no Compose
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
 - `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network, getting back on Tailscale; no UI, no Compose
 <!-- </arch-spec:modules> -->

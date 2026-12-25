@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. Texts follow the product's mockups. -->
+<resources>
+    <plurals name="saving_sheet_title">
+        <item quantity="one">Save image to Magnest</item>
+        <item quantity="other">Save %1$d images to Magnest</item>
+    </plurals>
+    <string name="saving_image_photo">Photo</string>
+    <string name="saving_image_pixels">%1$s × %2$s px</string>
+    <string name="saving_image_preparing">Getting the image…</string>
+    <string name="saving_images_preparing">Getting the images…</string>
+    <string name="saving_image_cannot_save">Cannot save</string>
+    <string name="saving_image_number">Image %1$d of %2$d</string>
+
+    <string name="saving_refused_title_only">This image cannot be saved</string>
+    <string name="saving_refused_title_all">None of these images can be saved</string>
+    <string name="saving_refused_title_some">%1$d of %2$d cannot be saved</string>
+    <string name="saving_refused_not_supported">The file is no image, or in a format Magnest does not know.</string>
+    <string name="saving_refused_unreadable">The other app did not hand over the file. Share it again.</string>
+    <string name="saving_refused_too_large">The file is too large.</string>
+    <string name="saving_refused_phone_full">There is not enough free space on this phone.</string>
+
+    <string name="saving_not_connected_title">Connect to your server first</string>
+    <string name="saving_not_connected_message">Magnest saves images on your own server. Connect the app, then share the image again.</string>
+    <string name="saving_connect">Connect</string>
+    <string name="saving_cancel">Cancel</string>
+    <string name="saving_close">Close</string>
+</resources>

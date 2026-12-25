@@ -6,6 +6,7 @@ import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.lifecycle.AndroidAppForegroundWatch
 import io.projectmagnest.library.domain.kept.LibraryKeeper
 import io.projectmagnest.library.ui.screen.LibraryViewModel
+import io.projectmagnest.saving.domain.draft.FileDrafts
 import io.projectmagnest.server.ServerManager
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -37,5 +38,10 @@ class AndroidAppGraphTest {
     @Test
     fun `what is kept of another user's library is deleted without a screen`() {
         assertEquals(1, graph.startupTasks.count { it is LibraryKeeper })
+    }
+
+    @Test
+    fun `the images of a sheet that was killed are deleted without a screen`() {
+        assertEquals(1, graph.startupTasks.count { it is FileDrafts })
     }
 }
