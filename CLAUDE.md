@@ -33,6 +33,7 @@ Installed components (one line each; components add their own line on install):
 - **paging** — `Pager<K, P, T, F>` (page numbers or cursors) in `:lib-common` (`io.projectmagnest.libcommon.paging`) + `PagingScrollTrigger` / `pagingFooter` in `:lib-ui`; recipe `.arch-spec/spec/specs/patterns/paginated-picker.md`. Skill refs: `application-architecture/references/paging.md`, `compose-ui/references/paging-ui.md`.
 - **connectivity** — `:connectivity`: `NetworkStateWatch` (platform link + a health probe of the current server on its own engine), optional offline / restored banner in `:shared` `connectivity/`. Skill ref: `application-architecture/references/connectivity.md`.
 - **ci-cd** — four GitHub Actions workflows (PR gate, publish on merge, release trigger, release build); setup in `ci_runbook.md`, QA guide in `docs/qa-installing-builds.md`. Skill ref: `application-architecture/references/ci-cd.md`.
+- **docs** — `README.md`, layered behaviour docs in `.docs/` (PO / QA / developer parts), decision records in `.docs/decisions/`.
 <!-- </arch-spec:components> -->
 
 ## Modules

@@ -40,6 +40,10 @@
       "spec_version": "0.3.0",
       "tier": "recommended"
     },
+    "docs": {
+      "spec_version": "0.3.0",
+      "tier": "core"
+    },
     "foundation": {
       "spec_version": "0.3.0",
       "tier": "core"
@@ -307,6 +311,14 @@
       "sha": "24e922e889d9f3c08de0b1dc423fd5f693a5f7a4b4c7db2513b231e4d56ae8b1",
       "source": "ai-layer/.claude/workflow/templates/verification.md"
     },
+    ".docs/README.md": {
+      "sha": "95f6ba95856293e3feaeb3de0ebc8180669c1ee3084e70cc2f4dcce2786e330c",
+      "source": "docs/.docs/README.md"
+    },
+    ".docs/decisions/ADR-0000-template.md": {
+      "sha": "4264eeacff361cb4190e65a5f77a4c8815927a6a6934874069dd101568fb0e77",
+      "source": "docs/.docs/decisions/ADR-0000-template.md"
+    },
     ".editorconfig": {
       "sha": "618a3fcc81790de28dad88e820ea7ad184e2c91957237e7940ec521e5e9cbd43",
       "source": "foundation/.editorconfig"
@@ -336,8 +348,12 @@
       "source": "foundation/.gitignore"
     },
     "CLAUDE.md": {
-      "sha": "252b16381451932ecec236af3e57845e6189dace39338cf8f557d84ee4ae9e4e",
+      "sha": "f54c8c2ffa38aec6df722e22f4e299dc96cbd671e2210d253b51ff18d7ca373a",
       "source": "ai-layer/CLAUDE.md"
+    },
+    "README.md": {
+      "sha": "a2e8bfc5d2aea544f885697a9cc2d74fb596ac36fa2fb0379424ed8efda32abe",
+      "source": "docs/README.md"
     },
     "androidApp/build.gradle.kts": {
       "sha": "47b1c22d9228a42276b0635fd45267619f2cf82a7173877746c61bdad3fcdc0f",
@@ -1437,7 +1453,8 @@
     "images",
     "paging",
     "connectivity",
-    "ci-cd"
+    "ci-cd",
+    "docs"
   ],
   "spec_version": "0.3.0",
   "stock": {
