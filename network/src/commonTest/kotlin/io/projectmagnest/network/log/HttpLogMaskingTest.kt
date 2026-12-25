@@ -68,4 +68,14 @@ class HttpLogMaskingTest {
 
         assertEquals("--> GET https://api.example.test/v1/files?page=2&access_token=abcd…(masked)&size=9 HTTP/1.1", masked)
     }
+
+    @Test
+    fun `the one-time code of a sign-in is masked in an address and the code of an error stays readable`() {
+        val address = HttpLogMasking.mask("io.projectmagnest.android:/connected?code=abcdefghijklmnop&state=x")
+        val body = HttpLogMasking.mask("""{"code":"auth.code-invalid","codeVerifier":"abcdefghijklmnop"}""")
+
+        assertFalse("efghijklmnop" in address, address)
+        assertFalse("efghijklmnop" in body, body)
+        assertTrue("auth.code-invalid" in body, body)
+    }
 }

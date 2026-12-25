@@ -23,6 +23,9 @@ public class SharedApp(context: Context, isDebug: Boolean) {
         graph.hostActivityObservers.forEach(lifecycle::addObserver)
     }
 
+    /** The browser came back from the server's sign-in page. [url] comes from outside and holds a one-time code: never log it. */
+    public fun onSignInReturn(url: String): Unit = graph.signInReturns.receive(url)
+
     /**
      * The whole UI, theme included. Each activity that shows it has its own back stack.
      *

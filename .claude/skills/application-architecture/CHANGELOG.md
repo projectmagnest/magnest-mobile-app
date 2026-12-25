@@ -8,6 +8,9 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-AUTH-01 to 03: signing in on the server's page (MOB-CONN-1, 6)
+- AUTH-12: override, a refused sign-out is not a success (found with a real server: 406 left the token valid)
+- PRJ-NET-02: requests accept problem details (same finding)
 - PRJ-SRV-01 to 07: the new `:server` module: addresses, identity proof, gate, HTTP rule (MOB-CONN-2, 3, 5, 6)
 - NET-01: override, the server is bound in `:server` (users run their own servers)
 - CONN-01: override; CONN-02 to 08 removed (the health probe and its banner are replaced by the identity proof)

@@ -23,7 +23,7 @@ interface AuthManager {
      * @param token a credential: never log or keep it.
      * @param userId identifies the user in caches and in [AuthState]; `null` if the backend gives none.
      */
-    suspend fun signIn(server: Server, token: String, userId: String? = null)
+    suspend fun signIn(server: Server, token: String, userId: String? = null, userName: String? = null)
 
     /**
      * Signs out of the current server: asks the contributed [SessionRevoker] to revoke the token, for a few seconds at most, then
@@ -41,6 +41,9 @@ interface AuthManager {
  */
 fun interface SessionRevoker {
 
-    /** Returns `true` when there is nothing more to try: any answer below 500, a refusal included. `false` asks for a retry. */
+    /**
+     * Returns `true` when the token no longer works: the backend ended it, or it had ended before. `false` asks for a retry. A refusal
+     * is not a success: the token would stay valid without anybody noticing.
+     */
     suspend fun revoke(): Boolean
 }

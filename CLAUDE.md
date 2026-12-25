@@ -28,7 +28,7 @@ Installed components (one line each; components add their own line on install):
 - **architecture** — kernel modules, the shared host (`:shared`) and the thin Android app (`:androidApp`), design system and UI kit, `:core-testing`, the reference feature `home`; new features via the **add-feature** skill.
 - **ai-layer** — this file, the skills in `.claude/skills/`, path-scoped rules in `.claude/rules/`, the task workflow in `.claude/workflow/`, skill tooling in `tools/skills/`.
 - **network** — `:network`: `ApiClient` (Ktor) for every endpoint, the runtime server address (`ServerProvider`, bound in `:server`), the one `Json`, problem+json errors, debug HTTP logging. Skill ref: `application-architecture/references/network.md`.
-- **auth-session** — `:auth`: one long-lived token per server, stored encrypted (Keystore / Keychain), no refresh. The app brings its own sign-in screen and calls `AuthManager.signIn`; `:shared` `session/` navigates and shows the notice. Skill ref: `application-architecture/references/auth-session.md`.
+- **auth-session** — `:auth`: one long-lived token per server, stored encrypted (Keystore / Keychain), no refresh. The feature `connect` signs in on the server's own page and calls `AuthManager.signIn`; `:shared` `session/` navigates and shows the notice. Skill ref: `application-architecture/references/auth-session.md`.
 - **images** — `:files` (addresses of files on the current server) and `:images` (the one Coil loader over a `ServerHttpClientFactory` client, `MagnestRemoteImage`, `MagnestAvatar`); host config in `:shared` `FilesBindings.kt`. Skill refs: `application-architecture/references/images.md`, `compose-ui/references/images-ui.md`.
 - **paging** — `Pager<K, P, T, F>` (page numbers or cursors) in `:lib-common` (`io.projectmagnest.libcommon.paging`) + `PagingScrollTrigger` / `pagingFooter` in `:lib-ui`; recipe `.arch-spec/spec/specs/patterns/paginated-picker.md`. Skill refs: `application-architecture/references/paging.md`, `compose-ui/references/paging-ui.md`.
 - **connectivity** — `:connectivity`: `ConnectivityMonitor`, changes of the phone's network and VPN. Skill ref: `application-architecture/references/connectivity.md`.
@@ -47,6 +47,9 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:lib-ui` `io.projectmagnest.libui` — MagnestTheme tokens, host chrome (AppStatusBar, TopSnackbar, app menu), base UI kit, BaseViewModel, nav helpers
 - `:core-testing` `io.projectmagnest.coretesting` — runMainTest, recordReports, TestDispatcherProvider, FakeTimeSource (commonTest only)
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature (`home` is the start destination)
+- `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
+- `:connect-ui` `io.projectmagnest.connect.ui` — entering the server's address, "Connected", and the browser tab for signing in
+- `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out
 - `:network` `io.projectmagnest.network` — HTTP stack and its DI seams; no Compose, no session knowledge
 - `:api-client` `io.projectmagnest.apiclient` — the server's API, generated at build time from `api-client/openapi/`; data layers only
 - `:auth` `io.projectmagnest.auth` — session infrastructure; no UI, no Compose; plugs the bearer header into `:network`

@@ -103,4 +103,11 @@ class HomeViewModelTest {
     }
 
     // endregion
+
+    @Test
+    fun `sign out reaches the session`() = runMainTest {
+        vm().onSignOut()
+
+        assertEquals(1, interactor.signOuts)
+    }
 }

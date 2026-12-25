@@ -9,4 +9,10 @@ kotlin {
     android {
         namespace = "io.projectmagnest.home.domain"
     }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":auth")) // sign out
+        }
+    }
 }

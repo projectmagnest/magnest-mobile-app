@@ -98,6 +98,17 @@ class DefaultServerCheckerTest {
     }
 
     @Test
+    fun `a proof can be asked for again before a secret is sent`() = runTest {
+        val network = FakeNetwork(StandardTestDispatcher(testScheduler)).apply { hosts["http://nas:80"] = Host.Magnest() }
+        val checker = DefaultServerChecker(network.probe)
+
+        assertTrue(checker.proves(address("http://nas/"), MY_KEY))
+        assertFalse(checker.proves(address("http://nas/"), OTHER_KEY))
+        network.hosts.clear()
+        assertFalse(checker.proves(address("http://nas/"), MY_KEY))
+    }
+
+    @Test
     fun `versions are compared as numbers`() {
         listOf("1.4.0", "1.10.0", "2.0.0", "1.4.0-rc.1").forEach { assertTrue(DefaultServerChecker.knowsThisApp(it), it) }
         listOf("1.3.0", "0.9.0", "", "x.y", "1").forEach { assertFalse(DefaultServerChecker.knowsThisApp(it), it) }

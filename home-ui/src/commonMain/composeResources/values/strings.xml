@@ -10,4 +10,5 @@
     <string name="home_retry">Try again</string>
     <string name="home_refresh">Refresh</string>
     <string name="home_refresh_failed">Could not refresh</string>
+    <string name="home_sign_out">Sign out</string>
 </resources>

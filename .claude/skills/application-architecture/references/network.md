@@ -126,6 +126,10 @@ payload DTOs. The envelope is an example: replace it in the envelope DTO file an
 > own vocabulary. Payload types come from the generated `:api-client` and stay in the data layer (`<Transport>XService` maps them).
 > Reason: the server publishes its API description, so hand-written payload DTOs would only drift from it.
 
+**PRJ-NET-02** — Every API request accepts problem details besides JSON (`ApiClient`). *Why:* the server answers 406, and does nothing,
+when an endpoint without a body is called by a client that takes only JSON.
+<!-- origin: project -->
+
 **PRJ-NET-01** — Endpoints of the Magnest server are called through the classes generated in `:api-client`, created inside
 `api.exchange(onFailure) { server -> LibraryApi(server.baseUrl, this)… }`. The description in `api-client/openapi/` is a copy and is
 never edited; its README says where it comes from. A new tag is added to `apis` in `api-client/build.gradle.kts`. The tag "Items" does

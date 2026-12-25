@@ -95,10 +95,10 @@ class DefaultAuthManager internal constructor(
         publish(serverId, serverId?.let { store.read(it) })
     }
 
-    override suspend fun signIn(server: Server, token: String, userId: String?) {
+    override suspend fun signIn(server: Server, token: String, userId: String?, userName: String?) {
         require(token.isNotBlank()) { "a session needs a token" }
         change {
-            val session = StoredSession(token = token, userId = userId)
+            val session = StoredSession(token = token, userId = userId, userName = userName)
             store.write(server.id, session)
             // Otherwise the switch to that server will find it.
             if (servers.current.value?.id == server.id) publish(server.id, session)
@@ -169,7 +169,7 @@ class DefaultAuthManager internal constructor(
 
     private fun publish(serverId: String?, session: StoredSession?, whenEmpty: AuthState.Reason = AuthState.Reason.NO_SESSION) {
         val state = when {
-            serverId != null && session?.token != null -> AuthState.Authenticated(serverId, session.userId)
+            serverId != null && session?.token != null -> AuthState.Authenticated(serverId, session.userId, session.userName)
             session?.endedAs != null -> AuthState.Unauthenticated(serverId, session.endedAs, session.endReason, session.userId)
             else -> AuthState.Unauthenticated(serverId, whenEmpty)
         }

@@ -26,6 +26,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The return address of the sign-in, fixed by the server (CORE-AUTH-13). Any app can call it: the answer is checked. -->
+        <activity
+            android:name=".SignInReturnActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="io.projectmagnest.android" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

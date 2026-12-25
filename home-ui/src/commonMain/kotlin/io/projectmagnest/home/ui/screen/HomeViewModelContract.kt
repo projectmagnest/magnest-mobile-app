@@ -45,4 +45,5 @@ interface HomeViewModelContract {
     fun onRefresh()
     fun onNoticeDismissed()
     fun onBackRequested()
+    fun onSignOut()
 }

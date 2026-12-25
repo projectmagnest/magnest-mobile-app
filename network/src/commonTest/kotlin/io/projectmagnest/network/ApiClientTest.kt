@@ -56,6 +56,16 @@ class ApiClientTest {
     }
 
     @Test
+    fun `every request takes problem details besides JSON`() = runTest {
+        val env = NetworkTestEnv(dispatcher()) { respond("") }
+
+        env.getItem()
+
+        val accepted = env.requests.single().headers.getAll("Accept").orEmpty().joinToString()
+        assertTrue("application/problem+json" in accepted && "application/json" in accepted, accepted)
+    }
+
+    @Test
     fun `paths are appended to the base path and encoded`() = runTest {
         val env = NetworkTestEnv(dispatcher(), FakeServerProvider(Server("http://10.0.0.5:8080/base/"))) { respondOk() }
 

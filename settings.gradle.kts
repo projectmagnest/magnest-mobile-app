@@ -47,4 +47,7 @@ include(":auth")
 include(":files")
 include(":images")
 include(":connectivity")
+include(":connect-ui-api")
+include(":connect-ui")
+include(":connect")
 // </arch-spec:includes>

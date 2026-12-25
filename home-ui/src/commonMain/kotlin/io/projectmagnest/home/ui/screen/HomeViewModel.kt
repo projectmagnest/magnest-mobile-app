@@ -103,6 +103,11 @@ class HomeViewModel(
 
     override fun onBackRequested() = navigate { goBack() }
 
+    override fun onSignOut() {
+        // The host leads to the connect screen as soon as the session has ended.
+        viewModelScope.launch { interactor.signOut() }
+    }
+
     // endregion
 
     private fun load(userInitiated: Boolean) {

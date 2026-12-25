@@ -3,6 +3,12 @@ package io.projectmagnest.server
 /** Finds out what is at an address the user typed, before anything opens and before a secret is sent (MOB-CONN-1). */
 interface ServerChecker {
     suspend fun check(typed: String): ServerCheck
+
+    /**
+     * Whether the server at [address] proves right now that it holds [identityKey]. For the one secret that is sent before the server is
+     * the app's server: the network may have changed while the user was signing in.
+     */
+    suspend fun proves(address: ServerAddress, identityKey: String): Boolean
 }
 
 /** The answer. Every value but [Ready] is a reason not to open the sign-in page. */

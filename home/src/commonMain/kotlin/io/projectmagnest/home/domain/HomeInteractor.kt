@@ -20,4 +20,7 @@ sealed interface HomeResult {
  */
 interface HomeInteractor {
     suspend fun loadSummary(): HomeResult
+
+    /** Ends the access on the server too. */
+    suspend fun signOut()
 }

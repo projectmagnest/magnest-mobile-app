@@ -20,6 +20,9 @@ class DefaultServerChecker internal constructor(private val probe: ServerProbe) 
         is TypedAddress.Candidates -> checkAll(address.addresses)
     }
 
+    override suspend fun proves(address: ServerAddress, identityKey: String): Boolean =
+        withTimeoutOrNull(TIMEOUT_MILLIS) { probe.proves(address, identityKey) } == ProbeAnswer.Answer(true)
+
     private suspend fun checkAll(candidates: List<ServerAddress>): ServerCheck {
         var result: ServerCheck = ServerCheck.NoAnswer
         for (address in candidates) {

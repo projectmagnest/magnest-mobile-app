@@ -4,6 +4,7 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.parseUrl
 import io.projectmagnest.network.server.AddressKind
+import io.projectmagnest.network.server.Server
 
 /** One address of the server: scheme, host and port. It never breaks the rule about plain HTTP (MOB-CONN-2). */
 class ServerAddress internal constructor(url: Url) {
@@ -20,6 +21,9 @@ class ServerAddress internal constructor(url: Url) {
 
     /** Ends with `/`, as `Server.baseUrl` must. */
     val baseUrl: String = "${url.protocol.name}://$label/"
+
+    /** This address as `:network` and the session know it. The identity key is the server's id, whatever address is used. */
+    fun toServer(identityKey: String): Server = Server(baseUrl, id = identityKey)
 
     override fun equals(other: Any?): Boolean = other is ServerAddress && other.baseUrl == baseUrl
     override fun hashCode(): Int = baseUrl.hashCode()

@@ -90,7 +90,7 @@ internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, 
                 onRetry = snackbarRequest?.onRetry,
                 onClose = snackbarRequest?.onClose,
                 onDismiss = snackbarRequest?.onDismiss ?: {},
-                modifier = modifier.background(MagnestTheme.colors.background),
+                modifier = modifier.background(MagnestTheme.colors.surface),
             ) {
                 val barConfig = statusBarController.config
                 Column(modifier = Modifier.fillMaxSize()) {

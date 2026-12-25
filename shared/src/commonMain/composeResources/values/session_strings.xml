@@ -7,7 +7,4 @@
     <string name="session_notice_access_changed">Your access has changed</string>
     <string name="session_notice_ended">Your session has ended</string>
     <string name="session_notice_sign_in_again">Sign in again to continue.</string>
-    <!-- Remove with PlaceholderSignIn.kt. -->
-    <string name="session_placeholder_token">Access token</string>
-    <string name="session_placeholder_action">Sign in</string>
 </resources>

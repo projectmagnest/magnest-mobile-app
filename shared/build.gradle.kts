@@ -27,6 +27,9 @@ kotlin {
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
             implementation(project(":connectivity")) // changes of the network, for :server
             implementation(project(":server")) // the addresses and the proof of identity; ServerProvider and ServerGate of :network
+            implementation(project(":connect-ui-api"))
+            implementation(project(":connect-ui"))
+            implementation(project(":connect"))
             // </arch-spec:shared-dependencies>
         }
     }

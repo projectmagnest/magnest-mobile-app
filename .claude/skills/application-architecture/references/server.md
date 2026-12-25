@@ -55,6 +55,8 @@ round cancels an older one, so no stale answer wins; a connection of the old net
 redirect. *Why:* the ordinary client waits for a proof that only this conversation can bring.
 <!-- origin: project -->
 
+A secret that is sent before the server is the app's server (the sign-in code) is preceded by `ServerChecker.proves`.
+
 ## 3. Testing
 
 - `DefaultServerManagerTest`, `DefaultServerCheckerTest` — over `FakeNetwork`, which says what answers at which address.

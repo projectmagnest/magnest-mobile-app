@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.withContext
+import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.libcommon.coroutines.DispatcherProvider
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
@@ -23,6 +24,7 @@ import io.projectmagnest.libcommon.logging.logTag
 @ContributesBinding(AppScope::class)
 class DefaultHomeInteractor internal constructor(
     private val dispatchers: DispatcherProvider,
+    private val auth: AuthManager,
 ) : HomeInteractor {
 
     private val logTag = logTag()
@@ -31,4 +33,6 @@ class DefaultHomeInteractor internal constructor(
         Reporter.debug("loadSummary", where = logTag)
         HomeResult.Success(HomeSummary(itemCount = 0))
     }
+
+    override suspend fun signOut() = auth.signOut()
 }

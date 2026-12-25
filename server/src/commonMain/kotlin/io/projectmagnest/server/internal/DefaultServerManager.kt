@@ -120,7 +120,7 @@ class DefaultServerManager internal constructor(
         mAddresses.value = server?.addresses.orEmpty()
         mCurrent.value = server?.let { new ->
             val inUse = mCurrent.value?.takeIf { it.id == new.identityKey && new.addresses.any { a -> a.baseUrl == it.baseUrl } }
-            inUse ?: Server(new.addresses.first().baseUrl, id = new.identityKey)
+            inUse ?: new.addresses.first().toServer(new.identityKey)
         }
     }
 
@@ -139,7 +139,7 @@ class DefaultServerManager internal constructor(
         for (address in server.addresses) {
             val failure = tryAddress(address, server.identityKey)
             if (failure == null) {
-                finish(server, ServerConnection.Connected(address, Server(address.baseUrl, id = server.identityKey)))
+                finish(server, ServerConnection.Connected(address, address.toServer(server.identityKey)))
                 return
             }
             attempts += AddressAttempt(address, failure)

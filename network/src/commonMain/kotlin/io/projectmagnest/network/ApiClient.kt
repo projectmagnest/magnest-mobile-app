@@ -3,6 +3,9 @@ package io.projectmagnest.network
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.ktor.http.ContentType
+import io.ktor.client.request.accept
+import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -65,6 +68,8 @@ class ApiClient internal constructor(
 
     private val http = clients.create(where = "Http-Api", logLevel = LogLevel.BODY, observers = observers) {
         install(ContentNegotiation) { json(json) }
+        // Errors come as problem details, and an endpoint without another answer refuses a client that does not take them (406).
+        defaultRequest { accept(ContentType.Application.ProblemJson) }
     }
 
     /**

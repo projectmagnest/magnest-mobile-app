@@ -16,9 +16,15 @@ class FakeHomeInteractor(
     var gate: CompletableDeferred<HomeResult>? = null
     var calls = 0
         private set
+    var signOuts = 0
+        private set
 
     override suspend fun loadSummary(): HomeResult {
         calls++
         return gate?.await() ?: result
+    }
+
+    override suspend fun signOut() {
+        signOuts++
     }
 }

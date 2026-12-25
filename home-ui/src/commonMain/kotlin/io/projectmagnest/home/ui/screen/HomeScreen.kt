@@ -28,6 +28,7 @@ import io.projectmagnest.homeui.resources.home_items_count
 import io.projectmagnest.homeui.resources.home_refresh
 import io.projectmagnest.homeui.resources.home_refresh_failed
 import io.projectmagnest.homeui.resources.home_retry
+import io.projectmagnest.homeui.resources.home_sign_out
 import io.projectmagnest.homeui.resources.home_title
 import io.projectmagnest.libui.ui.compose.statusbar.AppStatusBarConfig
 import io.projectmagnest.libui.ui.compose.statusbar.SetAppStatusBar
@@ -37,6 +38,7 @@ import io.projectmagnest.libui.ui.compose.uikit.SetAppSnackbar
 import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarData
 import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarStyle
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBlockingMessageScreen
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestLoader
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
@@ -85,7 +87,7 @@ fun HomeScreen(
         onDispose { viewModel.uiCallbacks = null }
     }
 
-    HomeContent(uiState = uiState, onRetry = viewModel::onRetry, modifier = modifier)
+    HomeContent(uiState = uiState, onRetry = viewModel::onRetry, onSignOut = viewModel::onSignOut, modifier = modifier)
 }
 
 /** Stateless body: renders a [HomeUxState] and forwards intents. Previews call it directly. */
@@ -93,6 +95,7 @@ fun HomeScreen(
 private fun HomeContent(
     uiState: HomeUxState,
     onRetry: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
@@ -137,6 +140,7 @@ private fun HomeContent(
                     color = MagnestTheme.colors.onBackground,
                 )
             }
+            MagnestButton(stringResource(Res.string.home_sign_out), onSignOut, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -155,17 +159,17 @@ private fun HomeNotice.toSnackbarData(): TopSnackbarData = when (this) {
 @ReferenceDevicePreview
 @Composable
 private fun HomeEmptyPreview() = MagnestTheme {
-    HomeContent(uiState = HomeUxState.Content(itemCount = 0), onRetry = {})
+    HomeContent(uiState = HomeUxState.Content(itemCount = 0), onRetry = {}, onSignOut = {})
 }
 
 @ReferenceDevicePreview
 @Composable
 private fun HomeContentPreview() = MagnestTheme {
-    HomeContent(uiState = HomeUxState.Content(itemCount = 12), onRetry = {})
+    HomeContent(uiState = HomeUxState.Content(itemCount = 12), onRetry = {}, onSignOut = {})
 }
 
 @ReferenceDevicePreview
 @Composable
 private fun HomeFailurePreview() = MagnestTheme {
-    HomeContent(uiState = HomeUxState.Failure, onRetry = {})
+    HomeContent(uiState = HomeUxState.Failure, onRetry = {}, onSignOut = {})
 }
