@@ -1,0 +1,233 @@
+{
+  "answers": {
+    "APPLICATION_ID": "io.projectmagnest.app",
+    "APP_NAME": "Magnest",
+    "BASE_URL_DEBUG": "-",
+    "BASE_URL_RELEASE": "-",
+    "CI_BOT_PUSH": "none",
+    "COLOR_ERROR": "-",
+    "COLOR_PRIMARY": "-",
+    "COLOR_SUCCESS": "-",
+    "COLOR_WARNING": "-",
+    "DEFAULT_BRANCH": "main",
+    "EXTRA_LOCALES": "",
+    "FIGMA_URL": "-",
+    "FONT_FAMILY": "-",
+    "HEALTH_PATH": "api/v1/server/info",
+    "KEYSTORE_FILE": "-",
+    "MIN_SDK": "29",
+    "REFERENCE_DEVICE_DP": "-",
+    "THEME_MODE": "dark-only"
+  },
+  "components": {
+    "foundation": {
+      "spec_version": "0.3.0",
+      "tier": "core"
+    }
+  },
+  "deferred": {
+    "ci.signing": {
+      "how": "create the release keystore + keystore.properties (never committed; see keystore.properties.template); with ci-cd also add the CI secrets per ci_runbook.md. Until then release builds are signed with the debug key",
+      "placeholder_used_for": [
+        "KEYSTORE_FILE"
+      ]
+    },
+    "design.figma": {
+      "how": "R set FIGMA_URL=<link> (recorded for agents; nothing is rendered)",
+      "placeholder_used_for": [
+        "FIGMA_URL"
+      ]
+    },
+    "design.palette": {
+      "how": "R set COLOR_PRIMARY=#RRGGBB [COLOR_ERROR=\u2026 COLOR_SUCCESS=\u2026 COLOR_WARNING=\u2026], then R rerender COLOR_PRIMARY COLOR_ERROR COLOR_SUCCESS COLOR_WARNING",
+      "placeholder_used_for": [
+        "COLOR_PRIMARY",
+        "COLOR_ERROR",
+        "COLOR_SUCCESS",
+        "COLOR_WARNING"
+      ]
+    },
+    "design.referenceDevice": {
+      "how": "R set REFERENCE_DEVICE_DP=<w>x<h>, then R rerender REFERENCE_DEVICE_DP",
+      "placeholder_used_for": [
+        "REFERENCE_DEVICE_DP"
+      ]
+    },
+    "design.typography": {
+      "how": "drop the font files into lib-ui/src/commonMain/composeResources/font/, wire them in Type.kt (see installer/components/architecture.md), then R set FONT_FAMILY=<name>",
+      "placeholder_used_for": [
+        "FONT_FAMILY"
+      ]
+    }
+  },
+  "features": [],
+  "files": {
+    ".claude/skills/application-architecture/references/build-system.md": {
+      "sha": "02bff543a6143c3210e4546b7a24f7bfe2f48ba1ae374f59cc7cea83c7f6e198",
+      "source": "foundation/.claude/skills/application-architecture/references/build-system.md"
+    },
+    ".claude/skills/application-architecture/references/toolchain.md": {
+      "sha": "20010b6a588feedd8807d44ca0f63c59d12b1ba4f6fe2bd2a8ccbbcc2a78006d",
+      "source": "foundation/.claude/skills/application-architecture/references/toolchain.md"
+    },
+    ".editorconfig": {
+      "sha": "618a3fcc81790de28dad88e820ea7ad184e2c91957237e7940ec521e5e9cbd43",
+      "source": "foundation/.editorconfig"
+    },
+    ".gitignore": {
+      "sha": "6a6a19327a3fb183eef6d59ea674d57d5d24edf2a9e8731c501c65d65a056061",
+      "source": "foundation/.gitignore"
+    },
+    "androidApp/build.gradle.kts": {
+      "sha": "588e5e895b135e34308364918063506e9babed6a98c61896ac05785be6c9a95f",
+      "source": "foundation/androidApp/build.gradle.kts"
+    },
+    "androidApp/lint-baseline.xml": {
+      "sha": "e71c19e1bcf076ec34a2ea16cc5e625b9f36689416fdf6d76fba10ef120fb060",
+      "source": "foundation/androidApp/lint-baseline.xml"
+    },
+    "androidApp/src/main/keepRules/rules.keep": {
+      "sha": "bea8daba4183f2c3b69fcb54308fc4c917626e8c12c28f0d456a4e742b055bbd",
+      "source": "foundation/androidApp/src/main/keepRules/rules.keep"
+    },
+    "build-logic/.gitignore": {
+      "sha": "2853601a1921d8c25a743a25230292fd4fe5253b446a55f80d50d752a99bf45d",
+      "source": "foundation/build-logic/.gitignore"
+    },
+    "build-logic/convention/build.gradle.kts": {
+      "sha": "7dc38904dab98c538fc38a067162605418eb2a6d3f8791b10479daf8c97b0e22",
+      "source": "foundation/build-logic/convention/build.gradle.kts"
+    },
+    "build-logic/convention/src/main/kotlin/AndroidApplicationComposeConventionPlugin.kt": {
+      "sha": "a74404c406c417bfb0c5dd88a9051c775ff9fa27e066ad57ef3e8d66233deba7",
+      "source": "foundation/build-logic/convention/src/main/kotlin/AndroidApplicationComposeConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt": {
+      "sha": "1aa5b323c2dddba569403002fce28ec4bbd2c986f3df66760567d1a4b3ac674a",
+      "source": "foundation/build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/AndroidCompose.kt": {
+      "sha": "42f207d428b177d13b2114dd8cbf9c5d21d1b54cdce766dee21e34f5d5da2c62",
+      "source": "foundation/build-logic/convention/src/main/kotlin/AndroidCompose.kt"
+    },
+    "build-logic/convention/src/main/kotlin/AppVersion.kt": {
+      "sha": "47959f95193f4c6dbe4585de57b5b811a4377040fe4b66381765edf2536ab687",
+      "source": "foundation/build-logic/convention/src/main/kotlin/AppVersion.kt"
+    },
+    "build-logic/convention/src/main/kotlin/CheckModuleGraphTask.kt": {
+      "sha": "84c33e76238088c2786fbd81506cede8dc1a3cd4daca732780ca42979d555792",
+      "source": "foundation/build-logic/convention/src/main/kotlin/CheckModuleGraphTask.kt"
+    },
+    "build-logic/convention/src/main/kotlin/CodeQuality.kt": {
+      "sha": "5243422cf4c7bea134b8827a9ca7a3d01ee64de5f01bbddd3fa7754804e9d342",
+      "source": "foundation/build-logic/convention/src/main/kotlin/CodeQuality.kt"
+    },
+    "build-logic/convention/src/main/kotlin/ComposeMultiplatform.kt": {
+      "sha": "46b13a5e1663d4a3a94a76c206d7bb56a3c9da5327ef60c886b7d6cd337677f0",
+      "source": "foundation/build-logic/convention/src/main/kotlin/ComposeMultiplatform.kt"
+    },
+    "build-logic/convention/src/main/kotlin/FeatureApiConventionPlugin.kt": {
+      "sha": "3ebea2cf5872a4762546ba0c37f6d16e449d0784a6aef3c1e73ec6c39a53902b",
+      "source": "foundation/build-logic/convention/src/main/kotlin/FeatureApiConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/FeatureDomainConventionPlugin.kt": {
+      "sha": "8f53804f7c0b3bbb76b5d211b4d6968bd1514ccc7de8dfe7ce4f51659c22e1a1",
+      "source": "foundation/build-logic/convention/src/main/kotlin/FeatureDomainConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/FeatureUiConventionPlugin.kt": {
+      "sha": "ae706639fd2b74002aa90388fdacb4ffe1fce5a1a8804a5c0e28b726f4539f07",
+      "source": "foundation/build-logic/convention/src/main/kotlin/FeatureUiConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/KmpComposeConventionPlugin.kt": {
+      "sha": "2a9dee7689b91ce87c134d6cb064c17582cfdd54aa0ef6a9455c41b2d5943baa",
+      "source": "foundation/build-logic/convention/src/main/kotlin/KmpComposeConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/KmpLibraryConventionPlugin.kt": {
+      "sha": "34cb263fdcc4caece383d31458e2427a57cfd5e942a8130faf1719cd99642da9",
+      "source": "foundation/build-logic/convention/src/main/kotlin/KmpLibraryConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/KmpMetroConventionPlugin.kt": {
+      "sha": "f9ded62e185782ea81f8e99414462d68fbe38340fb1845e96a601dc5b83325a6",
+      "source": "foundation/build-logic/convention/src/main/kotlin/KmpMetroConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/KmpSharedConventionPlugin.kt": {
+      "sha": "10dcbd4da6912b62381da36d7ec7c9e50afe32bea5991b2f56ea0c28a9fdfc4d",
+      "source": "foundation/build-logic/convention/src/main/kotlin/KmpSharedConventionPlugin.kt"
+    },
+    "build-logic/convention/src/main/kotlin/KotlinAndroid.kt": {
+      "sha": "9587f1d06808c517fc8a7e8af272146e8619c4f4162cf639c5ae6f01dfaca465",
+      "source": "foundation/build-logic/convention/src/main/kotlin/KotlinAndroid.kt"
+    },
+    "build-logic/convention/src/main/kotlin/KotlinMultiplatform.kt": {
+      "sha": "f0a4bb318bb12a1e4b40c3a88d88d7b7f9a656c1b1e267674a4767ab1d980f83",
+      "source": "foundation/build-logic/convention/src/main/kotlin/KotlinMultiplatform.kt"
+    },
+    "build-logic/convention/src/main/kotlin/ModuleGraphRules.kt": {
+      "sha": "b874d1df5327e5eea488174fc4fdd603c190b577b6cd878c93ed86cb8efa72ad",
+      "source": "foundation/build-logic/convention/src/main/kotlin/ModuleGraphRules.kt"
+    },
+    "build-logic/convention/src/main/kotlin/ProjectConfig.kt": {
+      "sha": "179e88ef424f2057591b99f8c34f68e5f4d417ec432a22d6ecfdb363d486438d",
+      "source": "foundation/build-logic/convention/src/main/kotlin/ProjectConfig.kt"
+    },
+    "build-logic/convention/src/test/kotlin/AppVersionTest.kt": {
+      "sha": "575544e4fa2949f52b1f05d9fa28e851e56a0fc6c291d9fc6841655be8c811a5",
+      "source": "foundation/build-logic/convention/src/test/kotlin/AppVersionTest.kt"
+    },
+    "build-logic/convention/src/test/kotlin/ModuleGraphRulesTest.kt": {
+      "sha": "fbca74fb0ed31232de9294df34676e9d3a6130e8173b87c2bfecd322bfda08e4",
+      "source": "foundation/build-logic/convention/src/test/kotlin/ModuleGraphRulesTest.kt"
+    },
+    "build-logic/settings.gradle.kts": {
+      "sha": "2f583c413c7d8fba3d4b913206438296723d6beee31e8b7745c73fb5746c7403",
+      "source": "foundation/build-logic/settings.gradle.kts"
+    },
+    "build.gradle.kts": {
+      "sha": "0f6bea49daea95d688d3fe1518b3ffd70c2d2979281fe2f98d94784cba07d4f6",
+      "source": "foundation/build.gradle.kts"
+    },
+    "gradle.properties": {
+      "sha": "f4735e7c8e35a7644bbcbec8b03369f08ea086564976b6d3626c3908f68466e3",
+      "source": "foundation/gradle.properties"
+    },
+    "gradle/gradle-daemon-jvm.properties": {
+      "sha": "231649d2f8e8dc24310f18c921e3ae33fd2715b7f48a7ddcaf27a85003e0729a",
+      "source": "foundation/gradle/gradle-daemon-jvm.properties"
+    },
+    "gradle/libs.versions.toml": {
+      "sha": "469abf8210191fa5821ea18b2e4eeed182891fdbb3ec448e0dc951a932e327a3",
+      "source": "foundation/gradle/libs.versions.toml"
+    },
+    "gradle/wrapper/gradle-wrapper.properties": {
+      "sha": "1273d1c467dcbf2e48b4d753a7a21a2fee318c5f24c0db6dee7dcc9b0a36455e",
+      "source": "foundation/gradle/wrapper/gradle-wrapper.properties"
+    },
+    "keystore.properties.template": {
+      "sha": "db8a5492d33ed2a6be8dc11475d85d3e9a3399f74aba5bc551d35e00e1898fe6",
+      "source": "foundation/keystore.properties.template"
+    },
+    "settings.gradle.kts": {
+      "sha": "2207a199bfae30466b3674d307b43c9a65bfc508a1db411bb9d002feb488b45e",
+      "source": "foundation/settings.gradle.kts"
+    },
+    "shared/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "foundation/shared/.gitignore"
+    },
+    "shared/build.gradle.kts": {
+      "sha": "c9cf2328b4bbd5e193ce3b8f698ff5a48ed00e9e2956f7fb52ec6a2e47dfd3f9",
+      "source": "foundation/shared/build.gradle.kts"
+    },
+    "version.properties": {
+      "sha": "3a710b2607c7dc4376093ebd153efae65edea79483b275029a322889bd8bd99c",
+      "source": "foundation/version.properties"
+    }
+  },
+  "install_order": [
+    "foundation"
+  ],
+  "spec_version": "0.3.0",
+  "stock": {
+    "app_package": "io.projectmagnest.app"
+  }
+}
