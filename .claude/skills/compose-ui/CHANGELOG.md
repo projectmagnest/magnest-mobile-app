@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-UI-03: one place decides which host message is shown (MOB-CONN-8, 9); icon `Lock`; `retryKey` of remote images
 - PRJ-UI-01: the bottom bar with the main parts (MOB-LIB-1)
 - PRJ-UI-02: new rows above the first one stay visible (found on the emulator)
 - uikit inventory: MagnestBottomBar, MagnestPullToRefresh; paging UI for staggered grids; token `radiusImage`

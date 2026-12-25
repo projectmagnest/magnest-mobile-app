@@ -23,6 +23,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import io.projectmagnest.auth.store.SecureStore
 import io.projectmagnest.connectivity.ConnectivityMonitor
 import io.projectmagnest.connectivity.LinkStatus
+import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
 import io.projectmagnest.network.HttpConnections
 import io.projectmagnest.server.CertificateProblem
 import io.projectmagnest.server.HomeNetworkAccess
@@ -118,7 +119,10 @@ class FakeHomeNetwork(allowed: Boolean = true) :
     val ips = mutableMapOf<String, List<String>>()
     val lookedUp = mutableListOf<String>()
 
-    override fun refresh() = Unit
+    var refreshes = 0
+    override fun refresh() {
+        refreshes++
+    }
     override suspend fun ipsOf(host: String): List<String> {
         lookedUp += host
         return ips[host].orEmpty()
@@ -145,6 +149,7 @@ class ServerTestEnv(scope: CoroutineScope, dispatcher: CoroutineDispatcher, val 
     val network = FakeNetwork(dispatcher)
     val link = MutableStateFlow(LinkStatus(connected = true, fingerprint = "home"))
     val homeNetwork = FakeHomeNetwork()
+    val isForeground = MutableStateFlow(true)
     var drops = 0
 
     val manager = DefaultServerManager(
@@ -159,6 +164,9 @@ class ServerTestEnv(scope: CoroutineScope, dispatcher: CoroutineDispatcher, val 
         },
         probe = { network.probe },
         homeNetwork = homeNetwork.guard,
+        foreground = object : AppForegroundWatch {
+            override val isForeground = this@ServerTestEnv.isForeground
+        },
         scope = scope,
     ).also { it.start() }
 }

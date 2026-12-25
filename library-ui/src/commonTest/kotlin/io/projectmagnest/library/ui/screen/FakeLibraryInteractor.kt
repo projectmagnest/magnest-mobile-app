@@ -7,6 +7,7 @@ import io.projectmagnest.library.domain.LibraryInteractor
 import io.projectmagnest.library.domain.LibraryOwner
 import io.projectmagnest.library.domain.LibraryPageResult
 import io.projectmagnest.library.domain.LibrarySource
+import io.projectmagnest.library.domain.ServerContact
 import kotlin.time.Instant
 
 /** Image 0 is the newest. */
@@ -20,6 +21,20 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     override val source = MutableStateFlow<LibrarySource?>(Alex)
     val keptImages = MutableStateFlow(emptyList<LibraryImage>())
     val loads = mutableListOf<Pair<String?, CompletableDeferred<LibraryPageResult>>>()
+
+    override val contact = MutableStateFlow(ServerContact(times = 1))
+    var searches = 0
+    override fun findServer() {
+        searches++
+    }
+
+    fun lose() {
+        contact.value = contact.value.copy(isLost = true)
+    }
+
+    fun reach() {
+        contact.value = ServerContact(contact.value.times + 1)
+    }
 
     override fun kept(owner: LibraryOwner) = keptImages
 

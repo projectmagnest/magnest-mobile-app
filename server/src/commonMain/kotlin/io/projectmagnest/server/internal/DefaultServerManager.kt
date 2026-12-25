@@ -8,6 +8,7 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,6 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import io.projectmagnest.connectivity.ConnectivityMonitor
 import io.projectmagnest.connectivity.LinkStatus
+import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
 import io.projectmagnest.libcommon.startup.StartupTask
@@ -42,9 +47,12 @@ import io.projectmagnest.server.di.ServerScope
 /**
  * Picks the address to use and holds the proof that the right server answers there.
  *
- * Every trigger (the network changed, the home network was allowed, the addresses changed, [tryAgain]) goes through one `collectLatest`, so a newer one cancels the
- * round that is running. A round starts by ending the old proof, and only then drops the old connections and tries the addresses: from
+ * Every trigger (the network changed, the app came back to the front, the home network was allowed, the addresses changed, a request got no
+ * answer, [tryAgain]) goes through one `collectLatest`, so a newer one cancels the round that is running. A round starts by ending the old proof, and only then drops the old connections and tries the addresses: from
  * the first moment on, no request passes the [ServerGate].
+ *
+ * While no address works, it keeps trying as long as the app is in front of the user (MOB-CONN-8). That is quiet: the state changes only when
+ * the result does.
  *
  * `Server.id` is the server's identity key. So all addresses of a server share one session and one image cache, and moving between them
  * is not a switch of the server.
@@ -62,6 +70,7 @@ class DefaultServerManager internal constructor(
     // A function: the probe's HTTP client comes from the factory that asks this class for the server.
     private val probe: () -> ServerProbe,
     private val homeNetwork: HomeNetworkGuard,
+    private val foreground: AppForegroundWatch,
     @param:ServerScope private val scope: CoroutineScope,
 ) : ServerManager,
     ServerProvider,
@@ -82,18 +91,27 @@ class DefaultServerManager internal constructor(
     private val mCurrent = MutableStateFlow<Server?>(null)
     override val current: StateFlow<Server?> = mCurrent.asStateFlow()
 
+    /** Of its own, because [connection] changes before [current] does: whoever waited must find both. */
+    private val isLoaded = MutableStateFlow(false)
+
     /** Counts what asks for a new round. A state, not a stream: a burst collapses into one round. */
     private val rounds = MutableStateFlow(0)
 
+    /** The latest server that gave no answer to a request. Many requests fail at once; one check is enough. */
+    private val silences = Channel<Server>(Channel.CONFLATED)
+
     override fun start() {
+        scope.launch { watchReturns() }
+        scope.launch { for (server in silences) checkSilence(server) }
         scope.launch {
             mutex.withLock { publish(store.read()) }
+            isLoaded.value = true
             combine(monitor.linkStatus, homeNetwork.isAllowed, rounds) { link, _, _ -> link }.collectLatest(::findAddress)
         }
     }
 
     override suspend fun awaitLoaded() {
-        connection.first { it != ServerConnection.Starting }
+        isLoaded.first { it }
     }
 
     override fun tryAgain() = rounds.update { it + 1 }
@@ -125,6 +143,24 @@ class DefaultServerManager internal constructor(
         }
     }
 
+    /** The phone may have slept or changed networks unnoticed. The first time in front is the start, which has its own round. */
+    private suspend fun watchReturns() {
+        foreground.isForeground.dropWhile { !it }.drop(1).filter { it }.collect {
+            homeNetwork.refresh()
+            tryAgain()
+        }
+    }
+
+    override fun onNoAnswer(server: Server) {
+        silences.trySend(server)
+    }
+
+    /** One request can fail by itself, so the proof ends only when the server does not answer this question either. */
+    private suspend fun checkSilence(server: Server) {
+        val proof = connection.value as? ServerConnection.Connected ?: return
+        if (proof.server == server && tryAddress(proof.address, server.id) != null && connection.value === proof) tryAgain()
+    }
+
     private suspend fun findAddress(link: LinkStatus) {
         val server = mutex.withLock {
             stored.also { if (it != null) mConnection.value = ServerConnection.Checking }
@@ -136,16 +172,24 @@ class DefaultServerManager internal constructor(
             finish(server, ServerConnection.Unreachable(offline = true, attempts = emptyList()))
             return
         }
-        val attempts = mutableListOf<AddressAttempt>()
-        for (address in server.addresses) {
-            val failure = tryAddress(address, server.identityKey)
-            if (failure == null) {
-                finish(server, ServerConnection.Connected(address, address.toServer(server.identityKey)))
-                return
-            }
-            attempts += AddressAttempt(address, failure)
+        var pause = FIRST_PAUSE_MILLIS
+        while (true) {
+            val result = tryAll(server)
+            finish(server, result)
+            if (result is ServerConnection.Connected) return
+            delay(pause)
+            foreground.isForeground.first { it }
+            pause = (pause * 2).coerceAtMost(LONGEST_PAUSE_MILLIS)
         }
-        finish(server, ServerConnection.Unreachable(offline = false, attempts))
+    }
+
+    private suspend fun tryAll(server: StoredServer): ServerConnection {
+        val attempts = server.addresses.map { address ->
+            val failure = tryAddress(address, server.identityKey)
+                ?: return ServerConnection.Connected(address, address.toServer(server.identityKey))
+            AddressAttempt(address, failure)
+        }
+        return ServerConnection.Unreachable(offline = false, attempts)
     }
 
     /** `null` when the server proved its identity there. An address without an answer in time is skipped. */
@@ -191,6 +235,10 @@ class DefaultServerManager internal constructor(
 
     internal companion object {
         const val ADDRESS_TIMEOUT_MILLIS = 2_000L
+
+        /** Between two tries while nothing answers: a little longer each time. */
+        const val FIRST_PAUSE_MILLIS = 3_000L
+        const val LONGEST_PAUSE_MILLIS = 60_000L
         const val LINK_LOSS_SETTLE_MILLIS = 500L
 
         /** Enough for a few addresses that do not answer; then the caller learns that the server is out of reach. */

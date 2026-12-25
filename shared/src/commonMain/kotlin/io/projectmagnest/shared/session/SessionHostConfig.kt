@@ -21,14 +21,14 @@ internal class SessionHostConfig(
     val launchRoutes: Set<String> = emptySet(),
 )
 
-/** The app's choice. The connect screen leaves by itself: after signing in it shows the server and the user first. */
+/** The app's choice: the library stays, and `HostBanner` offers to sign in again (MOB-CONN-9). The connect screen leaves by itself: after signing in it shows the server and the user first. */
 @BindingContainer
 @ContributesTo(AppScope::class)
 internal object SessionHostBindings {
     @Provides
     fun provideSessionHostConfig(): SessionHostConfig = SessionHostConfig(
         signInRoute = ConnectRoutes.MAIN,
-        onEnded = EndedSessionBehavior.GoToSignIn,
-        launchRoutes = setOf(ConnectRoutes.MAIN, ConnectRoutes.HOME_NETWORK),
+        onEnded = EndedSessionBehavior.KeepContent,
+        launchRoutes = setOf(ConnectRoutes.MAIN, ConnectRoutes.SIGN_IN_AGAIN, ConnectRoutes.HOME_NETWORK),
     )
 }

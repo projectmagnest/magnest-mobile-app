@@ -68,6 +68,7 @@ URLs, whose text changes with every answer.
 images to stay on the phone hands their URLs to `KeptImages.keep` (`:files`, implemented by `CoilKeptImages`); it loads only what is missing.
 `KeptImages.clear` empties both caches and is called when the owner of the content changes. *Why:* one copy per image, whoever asked first;
 the system may empty its own cache folder, and a backup would carry the images to other places.
+<!-- origin: project -->
 
 Feature code: `AsyncImage(model = url, …)` or the kit composables — never `ImageLoader.Builder`.
 

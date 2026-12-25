@@ -26,6 +26,7 @@ import io.projectmagnest.library.domain.LibraryInteractor
 import io.projectmagnest.library.domain.LibraryOwner
 import io.projectmagnest.library.domain.LibraryPageResult
 import io.projectmagnest.library.domain.LibrarySource
+import io.projectmagnest.library.domain.ServerContact
 import io.projectmagnest.library.domain.di.LibraryPaging
 import io.projectmagnest.libui.base.BaseViewModel
 import io.projectmagnest.libui.base.state.ViewModelState
@@ -36,6 +37,9 @@ import io.projectmagnest.libui.base.state.upd
  *
  * The kept images also stay **below** a server's list that is not loaded to its end. So a list the user is already scrolling through does
  * not become shorter under their finger when the first page arrives.
+ *
+ * Every time the server is reached again, the list is loaded again (MOB-CONN-8). A user who is further down than the list would reach
+ * afterwards keeps their place; the reload waits until they come back up.
  */
 @Inject
 @ViewModelKey
@@ -52,11 +56,16 @@ class LibraryViewModel(
         val kept: List<LibraryImage>? = null,
         val isPulled: Boolean = false,
         val isNoticeSeen: Boolean = false,
+        val contact: ServerContact? = null,
     ) : ViewModelState
 
     private enum class Failure { Unavailable, SessionExpired }
 
     private val mState = MutableStateFlow(State())
+    private val pageSize = pagingConfig.pageSize
+
+    private var lastVisibleIndex = 0
+    private var isReloadWaiting = false
 
     private val pager = Pager<LibraryOwner, String, LibraryImage, Failure>(
         scope = viewModelScope,
@@ -76,10 +85,19 @@ class LibraryViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, pager.state.value))
 
     init {
+        viewModelScope.launch {
+            interactor.contact.collect { contact ->
+                val before = mState.value.contact
+                mState.upd { copy(contact = contact) }
+                if (before != null && contact.times > before.times) reload()
+            }
+        }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
-                mState.upd { State(source = source) }
+                mState.upd { State(source = source, contact = contact) }
+                lastVisibleIndex = 0
+                isReloadWaiting = false
                 if (owner == null) return@collectLatest
                 interactor.kept(owner).collect { images ->
                     mState.upd { copy(kept = images) }
@@ -90,19 +108,39 @@ class LibraryViewModel(
         }
     }
 
+    private fun reload() {
+        isReloadWaiting = !staysInPlace(lastVisibleIndex)
+        if (isReloadWaiting) {
+            pager.retry()
+        } else {
+            mState.upd { copy(isPulled = false, isNoticeSeen = false) }
+            pager.refresh()
+        }
+    }
+
+    /** After a reload, the list is as long as its first page and what is kept. */
+    private fun staysInPlace(index: Int) = index < maxOf(pageSize, mState.value.kept.orEmpty().size)
+
     override fun onRefresh() {
+        interactor.findServer()
+        isReloadWaiting = false
         mState.upd { copy(isPulled = true, isNoticeSeen = false) }
         pager.refresh()
     }
 
     override fun onRetry() {
+        interactor.findServer()
         mState.upd { copy(isPulled = false, isNoticeSeen = false) }
         pager.retry()
     }
 
     override fun onNoticeDismissed() = mState.upd { copy(isNoticeSeen = true) }
 
-    override fun onLastVisibleIndex(index: Int) = pager.onLastVisibleIndex(index)
+    override fun onLastVisibleIndex(index: Int) {
+        lastVisibleIndex = index
+        if (isReloadWaiting && staysInPlace(index)) reload()
+        pager.onLastVisibleIndex(index)
+    }
 
     private fun toUxState(state: State, paging: PagingState<LibraryImage, Failure>): LibraryUxState {
         if (state.source == null || state.kept == null) return LibraryUxState.Loading
@@ -113,7 +151,8 @@ class LibraryViewModel(
                 tiles = images.map { it.toTile() },
                 paging = paging,
                 isRefreshing = isRefreshing,
-                hasRefreshFailed = paging.refreshFailure == Failure.Unavailable && !state.isNoticeSeen,
+                hasRefreshFailed = paging.refreshFailure == Failure.Unavailable && !state.isNoticeSeen && state.contact?.isLost != true,
+                contactTimes = state.contact?.times ?: 0,
             )
             paging.endReached || isRefreshing -> LibraryUxState.Empty(isRefreshing)
             paging.refreshFailure == Failure.Unavailable -> LibraryUxState.Failure

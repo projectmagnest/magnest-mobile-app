@@ -21,6 +21,7 @@ import io.projectmagnest.server.CertificateProblem
 import io.projectmagnest.server.ServerAddress
 import io.projectmagnest.server.ServerCheck
 import io.projectmagnest.server.ServerChecker
+import io.projectmagnest.server.ServerConnection
 import io.projectmagnest.server.ServerManager
 
 @Inject
@@ -54,10 +55,13 @@ class DefaultConnectInteractor internal constructor(
             }
         }
 
+    /** Away from home the first address may be one that does not work there. */
+    private fun connectedAddress() = (manager.connection.value as? ServerConnection.Connected)?.address
+
     override suspend fun knownAddress(): String? {
         servers.awaitLoaded()
         // As the user would type it. With the scheme when another service may answer first: HTTPS is tried on its own port.
-        return manager.addresses.value.firstOrNull()?.let { address ->
+        return (connectedAddress() ?: manager.addresses.value.firstOrNull())?.let { address ->
             val hasPort = ':' in address.label.substringAfterLast(']')
             if (address.isHttps || hasPort) address.label else address.baseUrl.removeSuffix("/")
         }

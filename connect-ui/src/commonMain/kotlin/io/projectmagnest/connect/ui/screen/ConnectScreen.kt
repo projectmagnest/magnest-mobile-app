@@ -15,6 +15,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ fun ConnectScreen(
     onConnected: () -> Unit,
     onHomeNetworkNeeded: (address: String) -> Unit,
     modifier: Modifier = Modifier,
+    startsAtOnce: Boolean = false,
     viewModel: ConnectViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +93,7 @@ fun ConnectScreen(
         }
         onDispose { viewModel.uiCallbacks = null }
     }
+    if (startsAtOnce) LaunchedEffect(viewModel) { viewModel.onSignInAgain() }
     LifecycleResumeEffect(viewModel) {
         viewModel.onResumed()
         onPauseOrDispose {}

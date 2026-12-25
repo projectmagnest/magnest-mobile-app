@@ -27,6 +27,8 @@ address, a `.local` name, or a name without a dot.
 | Time per known address when the network changes | 2 s | `DefaultServerManager` |
 | Proof before the code is sent | 3 tries, 1 s apart | `DefaultConnectInteractor` |
 | Life of the one-time code | 60 s, works once | the server |
+| Trying again while nothing answers | after 3 s, 6 s, 12 s, 24 s, 48 s, then every 60 s; only while the app is in front | `DefaultServerManager` |
+| "Connected to your server again" | 4 s | `HostMessages` |
 
 | # | Situation | Expected result | Pinned by |
 |---|---|---|---|
@@ -48,6 +50,12 @@ address, a `.local` name, or a name without a dot.
 | 16 | A public name that leads only to private IP addresses | Like a home address, but it still needs HTTPS | `HomeNetworkGuardTest` |
 | 17 | The session ended by itself and another user signs in | "Use another account?"; "Cancel" keeps everything, "Use this account" removes the previous library from the phone | `DefaultConnectInteractorTest`, `ConnectViewModelTest` |
 | 18 | Another user signs in after "Sign out" | No question: signing out has already removed the library | `DefaultConnectInteractorTest` |
+| 19 | The server stops while the app is open | After the next request: "Your server cannot be reached." with "Try again"; the library stays | `DefaultServerManagerTest`, `HostMessagesTest` |
+| 20 | It starts again | Without a tap: "Connected to your server again." for 4 seconds, and the library is loaded again | `DefaultServerManagerTest`, `LibraryViewModelTest` |
+| 21 | No network at all | "No connection." after half a second; it goes away with the network | `HostMessagesTest` |
+| 22 | The app comes back to the front | The server proves itself again and the library is loaded again, without a message | `DefaultServerManagerTest` |
+| 23 | The access was ended in the web app | "Sign in again." above the library, also after a restart. "Sign in" opens the server's page at once | `HostMessagesTest`, `ConnectViewModelTest` |
+| 24 | Android 17, the home network is not allowed and nothing else works | "Magnest may not use your home network." with "Continue" | `HostMessagesTest` |
 
 Every message leaves the typed address in the field.
 
@@ -75,4 +83,4 @@ Rules: `application-architecture`, references `server.md` (PRJ-SRV) and `auth-se
 
 Endpoints: `GET /api/v1/server/info`, `POST /api/v1/server/identity-proof`, page `/connect`, `POST` and `DELETE /api/v1/auth/token`.
 
-Known gaps: no iOS browser tab yet; no message while the server is out of reach; addresses cannot be added yet.
+Known gaps: no iOS browser tab yet; addresses cannot be added yet.

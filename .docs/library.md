@@ -37,6 +37,7 @@ Library, and from there out of the app.
 | 9 | Animated image | A still preview with its format, such as "GIF" | `LibraryServiceTest` |
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
+| 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
 
 Deliberately invisible — do not file as bugs: opening an image, adding images and the "…" menu do not exist yet. An image without a title is
 read out as "Image without a title".

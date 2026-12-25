@@ -8,6 +8,9 @@ import io.projectmagnest.files.local.LocalFiles
 import io.projectmagnest.library.domain.network.LibraryService
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerProvider
+import io.projectmagnest.server.ServerAddress
+import io.projectmagnest.server.ServerConnection
+import io.projectmagnest.server.ServerManager
 import kotlin.time.Instant
 
 internal val Alex = LibraryOwner("key/1", "alex")
@@ -65,6 +68,17 @@ internal class FakeAuth(state: AuthState = AuthState.Initializing) : AuthManager
 
 internal class FakeServers(server: Server? = Server("http://192.168.1.20/", id = "key/1")) : ServerProvider {
     override val current = MutableStateFlow(server)
+}
+
+internal class FakeServerManager : ServerManager {
+    override val connection = MutableStateFlow<ServerConnection>(ServerConnection.Checking)
+    override val addresses = MutableStateFlow(emptyList<ServerAddress>())
+    var tries = 0
+    override suspend fun connect(address: ServerAddress, identityKey: String) = Unit
+    override suspend fun forget() = Unit
+    override fun tryAgain() {
+        tries++
+    }
 }
 
 internal fun LibraryOwner.signedIn() = AuthState.Authenticated(serverId, userId)

@@ -36,6 +36,7 @@ import io.projectmagnest.libui.ui.compose.uikit.LocalAppSnackbarController
 import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarHost
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet
 import io.projectmagnest.libui.ui.theme.MagnestTheme
+import io.projectmagnest.shared.message.HostBanner
 import io.projectmagnest.shared.resources.Res
 import io.projectmagnest.shared.resources.app_menu
 
@@ -55,6 +56,7 @@ internal const val START_ROUTE = LibraryRoutes.MAIN
  *   (`SetAppMenuOptions`). Banners are layered by nesting `TopSnackbarHost`s — outermost = highest
  *   priority — so a host-level notice (session, connectivity) is added as an outer host around this one.
  * - **The bar with the main parts** ([MainPartsBar]) is the host's own: it leads from one feature to another.
+ * - **Messages about the server and the session** ([HostBanner]) lie between the app bar and the content of the main parts.
  * - **Optional modules extend the host without the host knowing them**: [hostExtensions] (a set
  *   from the graph, empty on a Core-only install) are nested around the screen banner host, lowest `order`
  *   outermost. See [HostExtension].
@@ -67,7 +69,12 @@ internal const val START_ROUTE = LibraryRoutes.MAIN
  * @param startRoute read once, when the host enters the composition; a registered route **without** arguments.
  */
 @Composable
-internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, modifier: Modifier = Modifier) {
+internal fun AppNavHost(
+    hostExtensions: Set<HostExtension>,
+    banner: HostBanner,
+    startRoute: String,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
     val statusBarController = remember { AppStatusBarController() }
     val snackbarController = remember { AppSnackbarController() }
@@ -108,6 +115,7 @@ internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, 
                             menuContentDescription = stringResource(Res.string.app_menu),
                         )
                     }
+                    if (isMainPart) banner.Show(navController)
                     val contentModifier = Modifier
                         .weight(1f)
                         // Above the bar with the main parts nothing is left to pad: the bar keeps clear of the system's.

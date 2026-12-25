@@ -90,6 +90,13 @@ object MagnestIcons {
         moveTo(16.3f, 7.7f); lineTo(18.4f, 5.6f)
     }
 
+    val Lock: ImageVector = strokeIcon("Lock") {
+        moveTo(7f, 11f); lineTo(17f, 11f); lineTo(19f, 13f); lineTo(19f, 18f); lineTo(17f, 20f)
+        lineTo(7f, 20f); lineTo(5f, 18f); lineTo(5f, 13f); close()
+        moveTo(8f, 11f); lineTo(8f, 8f)
+        arcTo(4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16f, y1 = 8f); lineTo(16f, 11f)
+    }
+
     val Wifi: ImageVector = strokeIcon("Wifi") {
         moveTo(2f, 9f); arcTo(15f, 15f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 22f, y1 = 9f)
         moveTo(5f, 12.5f); arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 12.5f)

@@ -128,6 +128,11 @@ With `EndedSessionBehavior.KeepContent`, also show a permanent way back in where
 reacting (DATA-18).
 <!-- origin: arch-spec AUTH-15 -->
 
+> **Project override** — AUTH-13 — 2026-12-25
+> Rule: the app uses `EndedSessionBehavior.KeepContent`. There is no notice with a retry action; `HostBanner` (`:shared` `message/`) shows "Sign in
+> again" for as long as `isEnded` holds, and opens `ConnectRoutes.SIGN_IN_AGAIN`, which goes straight to the server's page.
+> Reason: MOB-CONN-9: the library stays usable, and a notice that can be closed is no way back.
+
 A launch screen lists its route in `SessionHostConfig.launchRoutes`; otherwise the session re-roots away from it.
 
 ## 6. Testing

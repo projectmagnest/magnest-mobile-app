@@ -3,8 +3,10 @@ package io.projectmagnest.server.internal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -28,6 +30,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** MOB-CONN-5, 6 and 8: which address is used, and that nothing passes without a proof made in this network. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -251,5 +254,93 @@ class DefaultServerManagerTest {
 
         assertIs<ServerNotProvenException>(request.await().exceptionOrNull())
         assertEquals(home, env.usedAddress())
+    }
+
+    /** MOB-CONN-8: the server restarts while the network stays the same. */
+    @Test
+    fun `it keeps trying with longer pauses and recovers without a tap`() = runTest {
+        val env = connectedEnv()
+        env.network.hosts.clear()
+        env.manager.tryAgain()
+        settle()
+        val states = mutableListOf<ServerConnection>()
+        backgroundScope.launch { env.manager.connection.collect { states += it } }
+        env.network.asked.clear()
+
+        // 3 s, 6 s, 12 s, 24 s, 48 s: five tries of both addresses in the first 93 s, then one per minute.
+        advanceTimeBy(94_000)
+        assertEquals(5 * 2, env.network.asked.size)
+        advanceTimeBy(120_000)
+        assertEquals(7 * 2, env.network.asked.size)
+        assertEquals(1, states.size, "trying again is quiet")
+
+        env.network.hosts += homeHost to Host.Magnest()
+        advanceTimeBy(61_000)
+        assertEquals(home, env.usedAddress())
+    }
+
+    @Test
+    fun `in the background it does not try and on return it does at once`() = runTest {
+        val env = connectedEnv()
+        env.network.hosts.clear()
+        env.manager.tryAgain()
+        settle()
+        env.isForeground.value = false
+        env.network.asked.clear()
+
+        advanceTimeBy(600_000)
+        assertEquals(0, env.network.asked.size)
+
+        env.network.hosts += homeHost to Host.Magnest()
+        env.isForeground.value = true
+        settle()
+        assertEquals(home, env.usedAddress())
+        assertEquals(1, env.homeNetwork.refreshes)
+    }
+
+    @Test
+    fun `returning to the app asks for a new proof`() = runTest {
+        val env = connectedEnv()
+        val before = env.manager.connection.value
+        val drops = env.drops
+
+        env.isForeground.value = false
+        settle()
+        env.isForeground.value = true
+        settle()
+
+        assertEquals(home, env.usedAddress())
+        assertFalse(before === env.manager.connection.value)
+        assertEquals(drops + 1, env.drops)
+    }
+
+    @Test
+    fun `a request without an answer ends the proof only when the server is really gone`() = runTest {
+        val env = connectedEnv()
+        val before = env.manager.connection.value
+        val server = Server(home.baseUrl, MY_KEY)
+
+        env.manager.onNoAnswer(server)
+        settle()
+        assertTrue(before === env.manager.connection.value)
+
+        env.network.hosts -= homeHost
+        env.manager.onNoAnswer(server)
+        settle()
+        assertEquals(away, env.usedAddress())
+    }
+
+    /** Whoever reads the session waits for this. "No server" for a moment would read as "signed out", and the kept library be deleted. */
+    @Test
+    fun `once loaded the stored server is there at once`() = runTest {
+        val disk = connectedEnv().disk
+        val restarted = env(disk)
+        val seen = async(UnconfinedTestDispatcher(testScheduler)) {
+            restarted.manager.awaitLoaded()
+            restarted.manager.current.value?.id
+        }
+        settle()
+
+        assertEquals(MY_KEY, seen.await())
     }
 }

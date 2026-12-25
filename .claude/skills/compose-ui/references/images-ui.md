@@ -7,7 +7,7 @@ application-architecture skill's `images.md`. Spec: `.arch-spec/spec/specs/recom
 
 | API | Use |
 |---|---|
-| `MagnestRemoteImage(url, contentDescription, modifier, contentScale = Crop, placeholder = …)` | any server image; `placeholder` shows while loading, on error and for a `null` url |
+| `MagnestRemoteImage(url, contentDescription, modifier, contentScale = Crop, retryKey = null, placeholder = …)` | any server image; `placeholder` shows while loading, on error and for a `null` url; an image that failed is loaded again when `retryKey` changes |
 | `MagnestAvatar(imageUrl, name, modifier, size = 48.dp)` | round avatar; initials on a `primaryContainer` circle as the placeholder |
 | `Initials.of(name)` | the pure initials rule (first + last word, upper-cased, code-point safe) |
 

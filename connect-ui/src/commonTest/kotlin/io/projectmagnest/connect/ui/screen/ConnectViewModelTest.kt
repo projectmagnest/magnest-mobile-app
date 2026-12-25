@@ -181,4 +181,23 @@ class ConnectViewModelTest {
         assertEquals(1, callbacks.connected)
         assertEquals(listOf("declined", "confirmed"), interactor.otherUser)
     }
+
+    @Test
+    fun `signing in again opens the page of the known server once`() = runMainTest {
+        interactor.known = "nas"
+        val callbacks = RecordingCallbacks()
+        val vm = vm(callbacks)
+
+        repeat(2) { vm.onSignInAgain() }
+
+        assertEquals(listOf("nas"), interactor.typed)
+        assertEquals(1, callbacks.pages.size)
+    }
+
+    @Test
+    fun `signing in again does nothing when no address is known`() = runMainTest {
+        vm().onSignInAgain()
+
+        assertEquals(emptyList(), interactor.typed)
+    }
 }

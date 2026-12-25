@@ -25,6 +25,12 @@ data class LibraryOwner(val serverId: String, val userId: String)
 /** @param address where the owner's server is reached right now. It changes between home and away; the library does not. */
 data class LibrarySource(val owner: LibraryOwner, val address: String)
 
+/**
+ * @param times how often the server was reached since the app started. Every new time, what is on screen may be out of date.
+ * @param isLost no address works. The host tells the user, the screen does not.
+ */
+data class ServerContact(val times: Int = 0, val isLost: Boolean = false)
+
 sealed interface LibraryPageResult {
     /** @param next where the following page starts; `null` after the last one. */
     data class Loaded(val images: List<LibraryImage>, val next: String?) : LibraryPageResult
@@ -44,6 +50,12 @@ interface LibraryInteractor {
 
     /** `null` while nobody is signed in. A session that ended on its own keeps its library. */
     val source: Flow<LibrarySource?>
+
+    /** Emits the current state first. */
+    val contact: Flow<ServerContact>
+
+    /** The user asks for the server: does not wait for the next quiet try. Does nothing while it is reached. */
+    fun findServer()
 
     /** The newest images as they were kept on the phone, again after every change. Empty when nothing is kept. */
     fun kept(owner: LibraryOwner): Flow<List<LibraryImage>>

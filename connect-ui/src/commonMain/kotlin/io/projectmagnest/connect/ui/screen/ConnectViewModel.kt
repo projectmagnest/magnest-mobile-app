@@ -53,6 +53,7 @@ class ConnectViewModel(private val interactor: ConnectInteractor) :
         .map { it.toUxState() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, mState.value.toUxState())
 
+    private var hasStartedAgain = false
     private var pendingNavigation: (ConnectViewModelContract.UiCallbacks.() -> Unit)? = null
 
     override var uiCallbacks: ConnectViewModelContract.UiCallbacks? = null
@@ -94,6 +95,18 @@ class ConnectViewModel(private val interactor: ConnectInteractor) :
                 }
                 is StartResult.Refused -> mState.upd { copy(isBusy = false, problem = result.problem) }
             }
+        }
+    }
+
+    override fun onSignInAgain() {
+        if (hasStartedAgain) return
+        hasStartedAgain = true
+        viewModelScope.launch {
+            val known = interactor.knownAddress()
+            // An answer that is already here belongs to a page that was opened before Android ended the app.
+            if (known == null || interactor.signInReturn.value != null) return@launch
+            mState.upd { if (address.isEmpty()) copy(address = known) else this }
+            onConnect()
         }
     }
 

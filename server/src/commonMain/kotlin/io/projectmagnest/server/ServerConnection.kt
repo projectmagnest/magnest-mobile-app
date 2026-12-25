@@ -16,9 +16,9 @@ sealed interface ServerConnection {
 
     /**
      * The server proved its identity at [address], in the network the phone is in now. Not a data class: every proof is one of its
-     * own, and requests that rely on an older one end.
+     * own, and requests that rely on an older one end. The gate accepts only the one it published itself.
      */
-    class Connected internal constructor(val address: ServerAddress, internal val server: Server) : ServerConnection
+    class Connected(val address: ServerAddress, internal val server: Server) : ServerConnection
 
     /**
      * No address works.

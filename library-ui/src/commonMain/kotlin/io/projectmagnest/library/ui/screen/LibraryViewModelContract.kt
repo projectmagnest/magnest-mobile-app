@@ -23,13 +23,15 @@ sealed interface LibraryUxState {
     /**
      * @param paging for the footer only.
      * @param isRefreshing the user pulled the list down.
-     * @param hasRefreshFailed what is shown may be out of date.
+     * @param hasRefreshFailed what is shown may be out of date, although the server is reached.
+     * @param contactTimes changes when the server is reached again: previews that are missing are worth another try.
      */
     data class Content(
         val tiles: List<LibraryTile>,
         val paging: PagingState<*, *> = PagingState<Nothing, Nothing>(),
         val isRefreshing: Boolean = false,
         val hasRefreshFailed: Boolean = false,
+        val contactTimes: Int = 0,
     ) : LibraryUxState
 }
 

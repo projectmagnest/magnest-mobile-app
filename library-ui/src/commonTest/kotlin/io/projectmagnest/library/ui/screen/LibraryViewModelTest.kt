@@ -155,4 +155,61 @@ class LibraryViewModelTest {
         interactor.answer(7..7, next = null)
         assertEquals(listOf(7), vm.shown)
     }
+
+    @Test
+    fun `a lost server is not reported by this screen and the list is loaded again when it is back`() = runMainTest {
+        interactor.keptImages.value = (1..4).map(::image)
+        val vm = vm()
+        interactor.lose()
+        interactor.answer(LibraryPageResult.Unavailable)
+        assertFalse(vm.content.hasRefreshFailed)
+
+        interactor.reach()
+        assertEquals(2, interactor.loads.size)
+        assertEquals((1..4).toList(), vm.shown)
+        assertFalse(vm.content.isRefreshing)
+        interactor.answer(0..4, next = null)
+
+        assertEquals((0..4).toList(), vm.shown)
+        assertEquals(2, vm.content.contactTimes)
+    }
+
+    @Test
+    fun `without anything kept the screen recovers by itself`() = runMainTest {
+        val vm = vm()
+        interactor.lose()
+        interactor.answer(LibraryPageResult.Unavailable)
+        assertEquals(LibraryUxState.Failure, vm.uiState.value)
+
+        interactor.reach()
+        interactor.answer(0..0, next = null)
+
+        assertEquals(listOf(0), vm.shown)
+    }
+
+    @Test
+    fun `far down the list keeps its place and is loaded again further up`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..9, next = "c")
+        vm.onLastVisibleIndex(9)
+        interactor.answer(10..19, next = "d")
+        vm.onLastVisibleIndex(15)
+
+        interactor.reach()
+        assertEquals(2, interactor.loads.size)
+        assertEquals((0..19).toList(), vm.shown)
+
+        vm.onLastVisibleIndex(5)
+        assertEquals(listOf(null, "c", null), interactor.loads.map { it.first })
+    }
+
+    @Test
+    fun `asking again also looks for the server`() = runMainTest {
+        val vm = vm()
+        interactor.answer(LibraryPageResult.Unavailable)
+        vm.onRetry()
+        vm.onRefresh()
+
+        assertEquals(2, interactor.searches)
+    }
 }

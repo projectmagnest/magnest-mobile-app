@@ -11,4 +11,7 @@ object HttpStatus {
     const val UNPROCESSABLE = 422
     const val TOO_MANY_REQUESTS = 429
     const val SERVER_ERROR = 500
+
+    /** Bad gateway, unavailable, gateway timeout: a proxy answers in place of a server that does not. */
+    val NO_ANSWER_BEHIND_PROXY = 502..504
 }

@@ -15,6 +15,7 @@ kotlin {
             implementation(project(":network"))
             implementation(project(":api-client"))
             implementation(project(":auth")) // whose library it is
+            implementation(project(":server")) // whether the server is reached, and since when
             implementation(project(":files")) // preview addresses; what is kept on the phone
         }
         commonTest.dependencies {

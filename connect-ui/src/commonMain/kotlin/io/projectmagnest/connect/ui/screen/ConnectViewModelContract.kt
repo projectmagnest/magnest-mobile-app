@@ -35,6 +35,9 @@ interface ConnectViewModelContract {
     fun onAddressChanged(address: String)
     fun onConnect()
 
+    /** The user already said that they want to sign in to the known server. Starts once, also when the screen is created again. */
+    fun onSignInAgain()
+
     fun onOtherUserConfirmed()
     fun onOtherUserDeclined()
 

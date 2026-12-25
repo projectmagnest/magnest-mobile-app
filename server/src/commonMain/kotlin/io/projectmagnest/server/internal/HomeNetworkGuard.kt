@@ -18,6 +18,9 @@ class HomeNetworkGuard internal constructor(private val access: HomeNetworkAcces
 
     internal val isAllowed: StateFlow<Boolean> get() = access.isAllowed
 
+    /** The user may have been in the settings. */
+    internal fun refresh() = access.refresh()
+
     internal suspend fun blocks(address: ServerAddress): Boolean {
         if (access.isAllowed.value) return false
         return when (address.kind) {

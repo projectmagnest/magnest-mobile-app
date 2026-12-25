@@ -19,6 +19,9 @@ object ConnectRoutes {
     /** The address field. The feature itself decides when to leave it. */
     const val MAIN = "connect/main"
 
+    /** [MAIN] for a session that ended by itself: opens the sign-in page of the known server at once. */
+    const val SIGN_IN_AGAIN = "connect/sign-in-again"
+
     /** Server and user, right after connecting. */
     const val CONNECTED = "connect/connected"
 

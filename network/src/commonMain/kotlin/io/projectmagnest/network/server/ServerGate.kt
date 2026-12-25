@@ -19,6 +19,9 @@ interface ServerGate {
      * @throws ServerNotProvenException when [server] did not prove its identity, or the proof ended meanwhile.
      */
     suspend fun <T> whileProven(server: Server, block: suspend () -> T): T
+
+    /** A request to [server] got no answer, or a proxy said that the server gives none. Returns at once; whether it is true is checked later. */
+    fun onNoAnswer(server: Server)
 }
 
 /** The server cannot be reached right now, or something else answers at its address. */

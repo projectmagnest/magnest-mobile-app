@@ -1,5 +1,7 @@
 package io.projectmagnest.connect.ui
 
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -30,15 +32,8 @@ class ConnectFeatureImpl(
 ) : ConnectFeatureApi {
 
     override fun registerGraph(navGraphBuilder: NavGraphBuilder, navController: NavHostController) {
-        navGraphBuilder.composable(route = ConnectRoutes.MAIN) { entry ->
-            val viewModel: ConnectViewModel = metroViewModel()
-            entry.ConsumeNavResult(HomeNetworkAllowed, viewModel::onHomeNetworkAllowed)
-            ConnectScreen(
-                onConnected = { navController.navigateAsRoot(ConnectRoutes.CONNECTED) },
-                onHomeNetworkNeeded = { address -> navController.navigate(ConnectRoutes.homeNetwork(address)) },
-                viewModel = viewModel,
-            )
-        }
+        navGraphBuilder.composable(route = ConnectRoutes.MAIN) { entry -> Connect(entry, navController) }
+        navGraphBuilder.composable(route = ConnectRoutes.SIGN_IN_AGAIN) { entry -> Connect(entry, navController, startsAtOnce = true) }
         navGraphBuilder.composable(route = ConnectRoutes.HOME_NETWORK) {
             HomeNetworkScreen(
                 onAllowed = { address -> navController.popBackStackWithResult(HomeNetworkAllowed, address) },
@@ -52,4 +47,16 @@ class ConnectFeatureImpl(
             )
         }
     }
+}
+
+@Composable
+private fun Connect(entry: NavBackStackEntry, navController: NavHostController, startsAtOnce: Boolean = false) {
+    val viewModel: ConnectViewModel = metroViewModel()
+    entry.ConsumeNavResult(HomeNetworkAllowed, viewModel::onHomeNetworkAllowed)
+    ConnectScreen(
+        onConnected = { navController.navigateAsRoot(ConnectRoutes.CONNECTED) },
+        onHomeNetworkNeeded = { address -> navController.navigate(ConnectRoutes.homeNetwork(address)) },
+        startsAtOnce = startsAtOnce,
+        viewModel = viewModel,
+    )
 }

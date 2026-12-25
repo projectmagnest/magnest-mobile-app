@@ -13,12 +13,14 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.util.AttributeKey
+import kotlinx.io.IOException
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.network.log.HttpLogSettingsRepository
 import io.projectmagnest.network.log.installReporterLogging
 import io.projectmagnest.network.server.HttpNotAllowedException
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerGate
+import io.projectmagnest.network.server.ServerNotProvenException
 import io.projectmagnest.network.server.ServerProvider
 import io.projectmagnest.network.server.requireAllowed
 
@@ -66,9 +68,14 @@ class ServerHttpClientFactory internal constructor(
             val server = request.attributes.getOrNull(ServerKey) ?: servers.current.value
             val call = if (server?.isOriginOf(url) == true) {
                 // The credentials are read inside: before the proof they are not even in the request.
-                gate.whileProven(server) {
-                    attachServerHeaders(request, server)
-                    execute(request)
+                try {
+                    gate.whileProven(server) {
+                        attachServerHeaders(request, server)
+                        execute(request)
+                    }.also { if (it.response.status.value in HttpStatus.NO_ANSWER_BEHIND_PROXY) gate.onNoAnswer(server) }
+                } catch (e: IOException) {
+                    if (e !is ServerNotProvenException) gate.onNoAnswer(server)
+                    throw e
                 }
             } else {
                 attachServerHeaders(request, target = null)

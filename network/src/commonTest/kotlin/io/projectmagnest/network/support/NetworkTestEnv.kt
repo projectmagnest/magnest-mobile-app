@@ -33,6 +33,11 @@ class FakeServerProvider(server: Server? = Server("https://api.example.test/")) 
 class FakeServerGate(var proven: Boolean = true) : ServerGate {
     override suspend fun <T> whileProven(server: Server, block: suspend () -> T): T =
         if (proven) block() else throw ServerNotProvenException()
+
+    val withoutAnswer = mutableListOf<Server>()
+    override fun onNoAnswer(server: Server) {
+        withoutAnswer += server
+    }
 }
 
 /** The production clients over a scripted engine: everything but the socket is real. */

@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import io.projectmagnest.network.server.HttpNotAllowedException
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerNotProvenException
@@ -104,5 +105,25 @@ class ServerTrustTest {
         assertEquals(302, response.status.value)
         assertNull(env.requests.single().headers[HttpHeaders.Authorization])
         assertEquals(0, tokenReads)
+    }
+
+    @Test
+    fun `a request without an answer is reported and other errors are not`() = runTest {
+        val server = Server("http://192.168.1.20:8080/")
+        val answers = ArrayDeque<MockRequestHandleScope.() -> HttpResponseData>()
+        val env = env(server) { answers.removeFirst()() }
+        val client = env.clients.create("images")
+        suspend fun get() = runCatching { client.get("http://192.168.1.20:8080/image") }
+
+        answers += { throw IOException("refused") }
+        answers += { respond("", HttpStatusCode.BadGateway) }
+        repeat(2) { get() }
+        assertEquals(listOf(server, server), gate.withoutAnswer)
+
+        answers += { respond("", HttpStatusCode.InternalServerError) }
+        get()
+        gate.proven = false
+        get()
+        assertEquals(2, gate.withoutAnswer.size)
     }
 }

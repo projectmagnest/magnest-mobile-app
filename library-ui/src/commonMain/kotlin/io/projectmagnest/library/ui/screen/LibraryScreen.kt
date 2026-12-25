@@ -122,7 +122,7 @@ private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, on
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(content.tiles, key = { it.id }, contentType = { "image" }) { Tile(it) }
+        items(content.tiles, key = { it.id }, contentType = { "image" }) { Tile(it, content.contactTimes) }
         pagingFooter(content.paging, loadingText, errorText, retryText, onRetry)
     }
     PagingScrollTrigger(gridState, onLastVisibleIndex)
@@ -130,7 +130,7 @@ private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, on
 
 /** Its place is known before the preview arrives, so nothing jumps. */
 @Composable
-private fun Tile(tile: LibraryTile) {
+private fun Tile(tile: LibraryTile, contactTimes: Int) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     Box(Modifier.fillMaxWidth().aspectRatio(tile.aspectRatio).clip(RoundedCornerShape(dimens.radiusImage))) {
@@ -138,6 +138,7 @@ private fun Tile(tile: LibraryTile) {
             url = tile.previewUrl,
             contentDescription = tile.title ?: stringResource(Res.string.library_untitled),
             modifier = Modifier.fillMaxSize(),
+            retryKey = contactTimes,
             placeholder = { Box(Modifier.fillMaxSize().background(colors.surfaceVariant)) },
         )
         if (tile.animatedFormat != null) {

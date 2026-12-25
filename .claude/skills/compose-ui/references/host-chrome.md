@@ -87,6 +87,12 @@ bar on exactly their first screens, and the bar, not the NavHost, keeps clear of
 part's state, with the library always below, and fades instead of sliding (`AppTransitions.partEnter`). A new part is one more entry; its
 feature does not know about the bar. *Why:* it leads from one feature to another, which only the host may do (MOD-11), and "back" from any
 part leads to the library (MOB-LIB-1).
+<!-- origin: project -->
+
+**PRJ-UI-03** — Messages about the server and the session are the cases of `HostMessage`; `HostMessages` decides which one is shown, at most one
+at a time, and `HostBanner` draws it on the main parts only. A new message is a new case with a test in `HostMessagesTest`, never a banner in
+a screen. *Why:* several causes hold at the same time, and only one place can put them in order.
+<!-- origin: project -->
 
 ## 5. Adding a host-level control
 
