@@ -21,6 +21,7 @@ kotlin {
             implementation(project(":feature-api"))
             implementation(libs.navigation.compose)
             implementation(libs.metrox.viewmodel.compose)
+            implementation(project(":network")) // HTTP stack; the host decides the server (ServerBindings)
             // </arch-spec:shared-dependencies>
         }
     }

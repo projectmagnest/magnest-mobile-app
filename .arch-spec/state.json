@@ -31,6 +31,10 @@
     "foundation": {
       "spec_version": "0.3.0",
       "tier": "core"
+    },
+    "network": {
+      "spec_version": "0.3.0",
+      "tier": "recommended"
     }
   },
   "deferred": {
@@ -65,6 +69,13 @@
       "how": "drop the font files into lib-ui/src/commonMain/composeResources/font/, wire them in Type.kt (see installer/components/architecture.md), then R set FONT_FAMILY=<name>",
       "placeholder_used_for": [
         "FONT_FAMILY"
+      ]
+    },
+    "network.baseUrl": {
+      "how": "R set BASE_URL_DEBUG=https://\u2026/ BASE_URL_RELEASE=https://\u2026/, then R rerender BASE_URL_DEBUG BASE_URL_RELEASE. If the user types the address in the app: nothing to answer, replace ServerBindings.kt in :shared (network skill reference) and ignore this item",
+      "placeholder_used_for": [
+        "BASE_URL_DEBUG",
+        "BASE_URL_RELEASE"
       ]
     }
   },
@@ -109,7 +120,7 @@
       "source": "ai-layer/.claude/skills/application-architecture/CHANGELOG.md"
     },
     ".claude/skills/application-architecture/SKILL.md": {
-      "sha": "57f1ccb717706779531a816f691b94919c2d11a576e75c28aad3d740e09c25de",
+      "sha": "35df11564f9045f3dfe3b8641ce673050fbfac0472923cb8899fd3f19e6511b9",
       "source": "ai-layer/.claude/skills/application-architecture/SKILL.md"
     },
     ".claude/skills/application-architecture/references/build-system.md": {
@@ -135,6 +146,10 @@
     ".claude/skills/application-architecture/references/modules.md": {
       "sha": "3c45148b47d459a14a40a1853bcb1b358b104c4cf273203bfe476bb46a4ac719",
       "source": "architecture/.claude/skills/application-architecture/references/modules.md"
+    },
+    ".claude/skills/application-architecture/references/network.md": {
+      "sha": "ad418d73478158ab5dafae40ee26c4777371f1c87af9cc5b3bf3a8e1a814c106",
+      "source": "network/.claude/skills/application-architecture/references/network.md"
     },
     ".claude/skills/application-architecture/references/presentation.md": {
       "sha": "ee24e9833dbb8e7d21774ace2dea3ac38de76e405f885f961ed38cccbfc4ee3c",
@@ -253,7 +268,7 @@
       "source": "foundation/.gitignore"
     },
     "CLAUDE.md": {
-      "sha": "79c9e09e401ecc32afd1748a316f601114c854e8b16791fa81f21647b2368fc4",
+      "sha": "63165623f49361610f33be28283e1b5df5d776a1a3fa3df803bdd28198e0b412",
       "source": "ai-layer/CLAUDE.md"
     },
     "androidApp/build.gradle.kts": {
@@ -792,8 +807,156 @@
       "sha": "b0b34a3592c6598494df0e8d6beb05f0b4cad7a5bcbd4a7ef2d0dd22e72e1668",
       "source": "architecture/lib-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/libui/ui/theme/ThemeModeTest.kt"
     },
+    "network/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "network/network/.gitignore"
+    },
+    "network/build.gradle.kts": {
+      "sha": "57f9662bf2a7198712923ad802ffa4fb942eddc374ed8f326590a8f03d15902f",
+      "source": "network/network/build.gradle.kts"
+    },
+    "network/src/androidMain/AndroidManifest.xml": {
+      "sha": "275cb1d9eaf15eb35cf272924f8dcd233d1e6572d87f628d3a281ea21e0c367f",
+      "source": "network/network/src/androidMain/AndroidManifest.xml"
+    },
+    "network/src/androidMain/kotlin/io/projectmagnest/network/di/AndroidEngineBindings.kt": {
+      "sha": "38a567acac00d4e1bfafccdf7ac5bf0fcf49c0c05412d653ef2c094f67d83f10",
+      "source": "network/network/src/androidMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/di/AndroidEngineBindings.kt"
+    },
+    "network/src/androidMain/kotlin/io/projectmagnest/network/log/LogPacing.android.kt": {
+      "sha": "6a6be6079a8e774ef60c7b654e0c71e4c2ae9642db9a41d5c6a880675c63f830",
+      "source": "network/network/src/androidMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/LogPacing.android.kt"
+    },
+    "network/src/androidMain/kotlin/io/projectmagnest/network/log/SharedPrefsHttpLogSettingsStore.kt": {
+      "sha": "5763d4c8a6ed73d3c59a25784220d95c0255842a32f0a0b8dbbfeec4a8f9720a",
+      "source": "network/network/src/androidMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/SharedPrefsHttpLogSettingsStore.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/ApiClient.kt": {
+      "sha": "f56942b35b57afa216f22003228aeeb84b3ee69ee85e6ff6f61023faf7e7d296",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/ApiClient.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/ApiError.kt": {
+      "sha": "e8ecc1f75528e70a8ba3bfc03a7716d1667fd19cb176d28645a0658ac9c552bc",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/ApiError.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/ApiObserver.kt": {
+      "sha": "3cd876d2895c847ced3f860d7ae5eb14f94ad0e83011fec0e633b630dab8ca3e",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/ApiObserver.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/HttpStatus.kt": {
+      "sha": "5e31e8e2bc61286d35378001289674b31e080a10c5fe29b4fc93ff319e86491f",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/HttpStatus.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/ServerHeader.kt": {
+      "sha": "7aa88cde02f075c40a013f3013668f3e12c0a096098047509143ca523b85fc82",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/ServerHeader.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/ServerHttpClientFactory.kt": {
+      "sha": "2a7366889f657dd8aba7933dbab5abc348ccd6cd298171e6911abd1a0a563060",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/ServerHttpClientFactory.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/di/NetworkBindings.kt": {
+      "sha": "2e8cfd2bf0f6acc35b7091beb8a1e3048e96da63686cdc14dff45ce2822d7479",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/di/NetworkBindings.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/di/NetworkScope.kt": {
+      "sha": "356e93bb9233cc47af62a7b33da7c1ee4c0878604ef0f87f9d254ace0e0b185a",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/di/NetworkScope.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/dto/ApiEnvelope.kt": {
+      "sha": "154a1805b7fbbc4d2a8628ac39020586d0dc911f0712431a3cce954fb0eb85f3",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/dto/ApiEnvelope.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/log/HttpLogChunker.kt": {
+      "sha": "398e8f7ce429ae2b49a44125cfc7493d751c6f2d20bccd23b6cc74f22121baa3",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogChunker.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/log/HttpLogMasking.kt": {
+      "sha": "333b6a6842c2918d03c127d92a98feb1b62a811d757bb5e3bc2d02c4659f3519",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogMasking.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/log/HttpLogPolicy.kt": {
+      "sha": "40567581afe7ae54664b282bd4c10a62f0dfe7707bed775b0ed88ea6e3853698",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogPolicy.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/log/HttpLogSettingsRepository.kt": {
+      "sha": "575c804a8db7e33732bef3ea2bbaca03536a41dba427d485aea056676335d044",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogSettingsRepository.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/log/HttpLogSettingsStore.kt": {
+      "sha": "0ccf6245371c0230534c30120c476032b0594527773ca71071600353a7042e61",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogSettingsStore.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/log/ReporterHttpLogging.kt": {
+      "sha": "81d03d603e09678804466198fe9415796d5b7bd46e5c588315ff38d3b2c705ee",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/ReporterHttpLogging.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/server/Server.kt": {
+      "sha": "6ee7060b677c52e96bac423bdf9f26d17acbaec944eb960a07988015e9e737d8",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/server/Server.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/server/ServerCache.kt": {
+      "sha": "186dce964986eca106643b56a872c911c9903ece47fc5dbea64be22c6d367a2c",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/server/ServerCache.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/server/ServerGuard.kt": {
+      "sha": "dbc856c1fba47331278557505e3c44febd32e7721d0187b1296f0e5ac581e6a7",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/server/ServerGuard.kt"
+    },
+    "network/src/commonMain/kotlin/io/projectmagnest/network/server/ServerProvider.kt": {
+      "sha": "4bc1160ab3e6c221251704e940c34b6d3fa05648e0d8d1432caa856246431ba8",
+      "source": "network/network/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/server/ServerProvider.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/ApiCallTest.kt": {
+      "sha": "10b9ed64b240e01c3492f57b2cd38e40a185917dc780ea3c806d753d529af2da",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/ApiCallTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/ApiClientTest.kt": {
+      "sha": "ecb9ac9b99ba4192232bf10d45646b055e93a992be048ac64afdf70af8acb418",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/ApiClientTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/ApiErrorTest.kt": {
+      "sha": "2915ebe91c4295516ecec77d64765109601b8358910374d46036486bdeabdfc5",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/ApiErrorTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/ServerCacheCleanerTest.kt": {
+      "sha": "1276d7de372c684e0ec2a7ccc7c27e1401929e12036e8f7d6af8937706f08b08",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/ServerCacheCleanerTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/ServerTest.kt": {
+      "sha": "09f14e3aa4b0c254bd7e259a782f85aabfc2ee40a01d71cbf270476eea01f2b5",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/ServerTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/log/HttpLogChunkerTest.kt": {
+      "sha": "a2eddf1011027795329fbe963752fb775baa2f075cd198249b93b49482fcfa86",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogChunkerTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/log/HttpLogMaskingTest.kt": {
+      "sha": "9257fc539da60e8585b792443395eec20c0a0430b6a5cc535edf2cd740fb2e32",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogMaskingTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/log/HttpLogSettingsRepositoryTest.kt": {
+      "sha": "72aa09ede02b79425de0bb3ce671202e2e5c2f4abb3c5fbaba5f3c37d8433d88",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/HttpLogSettingsRepositoryTest.kt"
+    },
+    "network/src/commonTest/kotlin/io/projectmagnest/network/support/NetworkTestEnv.kt": {
+      "sha": "aa9b3c8e21ed2653127dea68c11521eed44043b7095e93b763f8ab358ce2282c",
+      "source": "network/network/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/network/support/NetworkTestEnv.kt"
+    },
+    "network/src/iosMain/kotlin/io/projectmagnest/network/di/IosEngineBindings.kt": {
+      "sha": "ad7fd3a44f4f58b2f07f7c49acfba50c1830575152d3416a172c788aa9ca14f0",
+      "source": "network/network/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/di/IosEngineBindings.kt"
+    },
+    "network/src/iosMain/kotlin/io/projectmagnest/network/log/LogPacing.ios.kt": {
+      "sha": "327445c742024643e9ad2cf5e82565efcfb5af3c66d92d7b48b7fd9ca92fafc9",
+      "source": "network/network/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/LogPacing.ios.kt"
+    },
+    "network/src/iosMain/kotlin/io/projectmagnest/network/log/UserDefaultsHttpLogSettingsStore.kt": {
+      "sha": "ee7a6a0f4d0e9b548b528c9ef50f53acfd20e8377f63a2b5c7f9c3bb28af3c6c",
+      "source": "network/network/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/UserDefaultsHttpLogSettingsStore.kt"
+    },
     "settings.gradle.kts": {
-      "sha": "30d229eb4946ce5ae11aa19efe1ea1e5b394ef10553a2dc18a7ef83ccf8ee122",
+      "sha": "ca772cb6fd1901ec314b0efdf756c159ca00dddd9e00e13b353e96f894701913",
       "source": "foundation/settings.gradle.kts"
     },
     "shared/.gitignore": {
@@ -801,7 +964,7 @@
       "source": "foundation/shared/.gitignore"
     },
     "shared/build.gradle.kts": {
-      "sha": "d7f852aab579ad125a4bf7859ddab5dd75eb57fe1cefc0f8999aeabeaa797dc3",
+      "sha": "3e8f7078f06eeb0b54e8c7e6ab52eb1964b857160ca001567a3692f873659dc0",
       "source": "foundation/shared/build.gradle.kts"
     },
     "shared/src/androidHostTest/kotlin/io/projectmagnest/shared/AndroidAppGraphTest.kt": {
@@ -831,6 +994,10 @@
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/FeatureRegistrations.kt": {
       "sha": "5225ab13b0beadd33514bc3b42117864482b7773cf600f77eb4eaad071476173",
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/FeatureRegistrations.kt"
+    },
+    "shared/src/commonMain/kotlin/io/projectmagnest/shared/ServerBindings.kt": {
+      "sha": "d9fd6ed5c2cc36049017b09d78adb87b4759697aaa4083eea44f2c67c2e11595",
+      "source": "network/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/ServerBindings.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/SharedGraph.kt": {
       "sha": "cbab7b7c49aeac9579b7bb44831577618db3e01cc9ada870d100238bc49d7347",
@@ -880,7 +1047,8 @@
   "install_order": [
     "foundation",
     "architecture",
-    "ai-layer"
+    "ai-layer",
+    "network"
   ],
   "spec_version": "0.3.0",
   "stock": {

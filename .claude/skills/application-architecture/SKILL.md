@@ -186,6 +186,7 @@ own line when installed.
 - [presentation.md](references/presentation.md) — ViewModel contract, lifecycle-gated work, notices, routes and results, permissions (component: architecture)
 - [data-and-errors.md](references/data-and-errors.md) — domain shape, sealed results and rungs, DTOs, validators, caches, writes (component: architecture)
 - [testing.md](references/testing.md) — the shared test kit, core-testing, fakes, what to test per layer, naming (component: architecture)
+- [network.md](references/network.md) — ApiClient.call, the server address and switching it, ServerHeader / ApiObserver / ServerCache seams, envelope + error helpers, HTTP logging (component: network)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill
