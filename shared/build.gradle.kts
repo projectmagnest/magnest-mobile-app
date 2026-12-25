@@ -13,6 +13,14 @@ kotlin {
             // Modules and features the shared host aggregates. The installer merges lines into this block; keep the
             // markers.
             // <arch-spec:shared-dependencies>
+            implementation(project(":home-ui-api"))
+            implementation(project(":home-ui"))
+            implementation(project(":home"))
+            implementation(project(":lib-common"))
+            implementation(project(":lib-ui"))
+            implementation(project(":feature-api"))
+            implementation(libs.navigation.compose)
+            implementation(libs.metrox.viewmodel.compose)
             // </arch-spec:shared-dependencies>
         }
     }

@@ -33,4 +33,11 @@ rootProject.name = "magnest"
 // <arch-spec:includes>
 include(":androidApp")
 include(":shared")
+include(":home-ui-api")
+include(":home-ui")
+include(":home")
+include(":lib-common")
+include(":lib-ui")
+include(":feature-api")
+include(":core-testing")
 // </arch-spec:includes>

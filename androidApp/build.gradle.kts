@@ -88,5 +88,6 @@ dependencies {
     // Modules only the Android app sees (e.g. debug-only drivers). The installer merges lines into this block; keep the
     // markers.
     // <arch-spec:app-dependencies>
+    implementation(project(":lib-ui")) // the theme mode, for the colour of the system-bar icons
     // </arch-spec:app-dependencies>
 }

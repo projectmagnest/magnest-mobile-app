@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings of the shared host. Base language (en); translations go in values-<locale>/strings.xml with the
+  same keys. The app's name is not here: the launcher reads it from androidApp/src/main/res/values/strings.xml.
+-->
+<resources>
+    <string name="app_menu">Menu</string>
+</resources>
