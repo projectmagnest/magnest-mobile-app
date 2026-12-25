@@ -35,6 +35,8 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
 import io.projectmagnest.libui.ui.compose.uikit.MagnestSegmentedControl
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
+import io.projectmagnest.localimages.CropRect
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.draft.Refusal
 import io.projectmagnest.saving.ui.crop.CropIntents
 import io.projectmagnest.saving.ui.crop.CropScreen
@@ -53,6 +55,7 @@ import io.projectmagnest.savingui.resources.saving_quality_compressed_note_plain
 import io.projectmagnest.savingui.resources.saving_quality_heic
 import io.projectmagnest.savingui.resources.saving_quality_original
 import io.projectmagnest.savingui.resources.saving_quality_original_note
+import io.projectmagnest.savingui.resources.saving_quality_original_note_cropped
 import io.projectmagnest.savingui.resources.saving_save
 import io.projectmagnest.savingui.resources.saving_sheet_title
 import io.projectmagnest.savingui.resources.saving_waiting_signed_out_many
@@ -114,7 +117,7 @@ private fun SaveSheetContent(uiState: SaveSheetUxState, intents: SaveSheetViewMo
                     SheetNote(stringResource(Res.string.saving_not_connected_message))
                 }
                 is SaveSheetUxState.Images -> {
-                    SharedImages(uiState, intents::onCrop)
+                    SharedImages(uiState, intents)
                     if (!uiState.isNothingToSave) SaveOptions(uiState, intents)
                 }
                 else -> SheetTitle(pluralStringResource(Res.plurals.saving_sheet_title, 1, 1))
@@ -137,7 +140,7 @@ private fun SaveOptions(state: SaveSheetUxState.Images, intents: SaveSheetViewMo
                 onSelect = { intents.onQualityPicked(SaveQuality.entries[it]) },
             )
         }
-        SheetNote(state.quality.describe())
+        SheetNote(state.quality.describe(hasCrop = state.images.any { it is SheetImage.Ready && it.crop != null }))
         if (state.hasAnimated &&
             state.quality.quality == SaveQuality.COMPRESSED
         ) {
@@ -163,7 +166,8 @@ private fun WaitingBanner(note: WaitingNote, count: Int) {
 }
 
 @Composable
-private fun QualityChoice.describe(): String = when {
+private fun QualityChoice.describe(hasCrop: Boolean): String = when {
+    quality == SaveQuality.ORIGINAL && hasCrop -> stringResource(Res.string.saving_quality_original_note_cropped)
     quality == SaveQuality.ORIGINAL -> stringResource(Res.string.saving_quality_original_note)
     maxSide != null && compression != null -> stringResource(Res.string.saving_quality_compressed_note, maxSide, compression)
     else -> stringResource(Res.string.saving_quality_compressed_note_plain)
@@ -214,7 +218,9 @@ private object NoIntents :
     override fun onNewCollectionNameChange(name: String) = Unit
     override fun onNewCollectionDismissed() = Unit
     override fun onQualityPicked(quality: SaveQuality) = Unit
-    override fun onCrop(index: Int) = Unit
+    override fun onCrop(place: Int) = Unit
+    override fun onUndoCrop(place: Int) = Unit
+    override fun onRemove(place: Int) = Unit
     override fun onSave() = Unit
     override fun onCancel() = Unit
     override fun onConnect() = Unit
@@ -238,13 +244,29 @@ private val PreviewPicker = CollectionPicker(
 @ReferenceDevicePreview
 @Composable
 private fun SaveSheetPreview() = SheetPreview(
-    SaveSheetUxState.Images(listOf(PreviewImage), PreviewPicker, QualityChoice(SaveQuality.COMPRESSED, true, 1024, 95)),
+    SaveSheetUxState.Images(
+        listOf(PreviewImage),
+        collections = PreviewPicker,
+        quality = QualityChoice(SaveQuality.COMPRESSED, true, 1024, 95),
+    ),
 )
 
 @ReferenceDevicePreview
 @Composable
+private fun SaveSheetSeveralPreview() {
+    val screenshot = PreviewImage.copy(screenshot = Screenshot("Instagram"))
+    val images = listOf(screenshot.copy(crop = CropRect(0, 351, 1080, 1076)), screenshot.copy(needsCheck = true), PreviewImage)
+    SheetPreview(SaveSheetUxState.Images(images, collections = PreviewPicker))
+}
+
+@ReferenceDevicePreview
+@Composable
 private fun SaveSheetOfflinePreview() = SheetPreview(
-    SaveSheetUxState.Images(listOf(PreviewImage), PreviewPicker.copy(canCreate = false), waiting = WaitingNote.SERVER_UNREACHABLE),
+    SaveSheetUxState.Images(
+        listOf(PreviewImage),
+        collections = PreviewPicker.copy(canCreate = false),
+        waiting = WaitingNote.SERVER_UNREACHABLE,
+    ),
 )
 
 @ReferenceDevicePreview
@@ -252,7 +274,7 @@ private fun SaveSheetOfflinePreview() = SheetPreview(
 private fun SaveSheetRefusedPreview() = SheetPreview(
     SaveSheetUxState.Images(
         listOf(PreviewImage, SheetImage.Refused(ImageProblem.FileTooLarge("74 MB", "35 MB")), SheetImage.Preparing),
-        PreviewPicker.copy(newCollection = NewCollectionField("Mountains", null)),
+        collections = PreviewPicker.copy(newCollection = NewCollectionField("Mountains", null)),
     ),
 )
 

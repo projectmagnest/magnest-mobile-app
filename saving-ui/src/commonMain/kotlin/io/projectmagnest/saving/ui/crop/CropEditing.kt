@@ -40,12 +40,14 @@ internal val LocalImage.croppableSize: Pair<Int, Int>?
  *
  * @param images that can be cropped, by their place in the share.
  * @param crops what was cut before.
+ * @param decided places of the images the user has set already, also those that stay whole.
  * @param frames of the images that were on the screen meanwhile.
  * @param isFirst it opened by itself, before the sheet: "back" leads out of the app.
  */
 internal data class CropEditing(
     val images: Map<Int, DraftImage>,
     val crops: Map<Int, CropRect>,
+    val decided: Set<Int>,
     val current: Int,
     val isFirst: Boolean,
     val frames: Map<Int, CropRect> = emptyMap(),
@@ -60,7 +62,7 @@ internal data class CropEditing(
             frame = frameOf(index),
             kind = when {
                 draft.screenshot == null -> CropKind.PHOTO
-                index in crops || draft.frame?.isSure == true -> CropKind.FOUND
+                index in crops || index in decided || draft.frame?.isSure == true -> CropKind.FOUND
                 else -> CropKind.UNSURE
             },
         )
@@ -83,18 +85,33 @@ internal data class CropEditing(
     /** All crops after "Use whole image" or "Undo crop", which mean the image on the screen. */
     fun withoutCurrent(): Map<Int, CropRect> = done() - current
 
+    /** The images the user has seen here. */
+    val seen: Set<Int> get() = frames.keys + current
+
     private fun wholeOf(index: Int): CropRect? = images[index]?.image?.croppableSize?.let { (width, height) ->
         CropRect.whole(width, height)
     }
 
-    private fun frameOf(index: Int): CropRect = frames[index] ?: crops[index] ?: images.getValue(index).frame?.rect ?: wholeOf(index)!!
+    private fun frameOf(index: Int): CropRect = frames[index]
+        ?: crops[index]
+        // Swiping past an image that was left whole must not crop it after all.
+        ?: images.getValue(index).frame?.rect?.takeIf { index !in decided }
+        ?: wholeOf(index)!!
 
     companion object {
         /** `null` when the image cannot be cropped. */
-        fun of(images: Map<Int, DraftImage>, crops: Map<Int, CropRect>, index: Int, isFirst: Boolean): CropEditing? {
+        fun of(
+            images: Map<Int, DraftImage>,
+            crops: Map<Int, CropRect>,
+            decided: Set<Int>,
+            index: Int,
+            isFirst: Boolean,
+        ): CropEditing? {
             val croppable = images.filterValues { it.image.croppableSize != null }
             if (index !in croppable) return null
-            return CropEditing(croppable, crops, index, isFirst)
+            // Asked for this image, the user wants to see where its picture is, whatever was decided before.
+            val start = crops[index] ?: images.getValue(index).frame?.rect
+            return CropEditing(croppable, crops, decided, index, isFirst, frames = if (start == null) emptyMap() else mapOf(index to start))
         }
     }
 }

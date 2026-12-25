@@ -37,6 +37,10 @@ frame leaves out only the system bars, and a note asks to check it. This is meas
 goes on to the sheet. Any other image has "Crop" in the sheet, and then "Adjust crop" and "Undo crop". Images that move cannot be cropped.
 Only the part inside the frame leaves the phone, with date, place and camera but without anything else of the file.
 
+Several images are shown in a row and saved together. Screenshots are cropped already and marked "Cropped"; where Magnest is not sure, the
+image stays whole and is marked "Check crop", which never stops saving. A tap on an image offers to adjust or undo its crop, or to remove it
+from this save. In the crop screen a swipe leads to the next image.
+
 The images belong to the server and the user they were saved for. When a session ends by itself they wait for the next sign-in. "Sign out",
 "Change server" and signing in as somebody else delete them; the app asks before.
 
@@ -97,6 +101,9 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 38 | The part cannot be cut out | "Could not be saved"; the whole image is never sent | `UploadEngineTest` |
 | 39 | A picture between plain areas of an app, light or dark, with or without side margins | "Crop: screenshot found", the frame is exact to a few pixels | `PictureSearchTest` |
 | 40 | A picture that fills the screen, two of about the same height, a nearly black photo in a dark app | "Crop: frame not sure" | `PictureSearchTest` |
+| 41 | Several images, screenshots among them | Marks and "2 screenshots cropped, 1 to check, 1 photo" | `SaveSheetViewModelTest` |
+| 42 | Swiping through a batch, then "Done" | Every frame that was on the screen counts; an undone crop stays undone | `SaveSheetViewModelTest` |
+| 43 | "Remove from this save" | It is not saved; without any image left the sheet closes | `SaveSheetViewModelTest` |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
 opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.

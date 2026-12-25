@@ -33,6 +33,7 @@ sealed interface SheetImage {
      * @param size such as "3.1 MB".
      * @param screenshot `null` for an ordinary image.
      * @param crop the part that will be saved; `null`: all of it.
+     * @param needsCheck a screenshot whose picture was not found, and nobody has looked at it yet. It never stops saving.
      * @param canCrop not an image that moves, or that this phone cannot read.
      */
     data class Ready(
@@ -43,6 +44,7 @@ sealed interface SheetImage {
         val screenshot: Screenshot? = null,
         val crop: CropRect? = null,
         val canCrop: Boolean = false,
+        val needsCheck: Boolean = false,
     ) : SheetImage
 
     /** @param path `null` when there is nothing to show. */
@@ -96,12 +98,14 @@ sealed interface SaveSheetUxState {
     data object NotConnected : SaveSheetUxState
 
     /**
-     * @param images in the order they were shared.
+     * @param images in the order they were shared, without those the user removed.
+     * @param places of the [images] in the share: what the intents about one image expect.
      * @param isSaving after "Save", while images are still copied or the new collection is created.
      * @param isPhoneFull "Save" failed, because the images do not fit on the phone.
      */
     data class Images(
         val images: List<SheetImage>,
+        val places: List<Int> = images.indices.toList(),
         val collections: CollectionPicker = CollectionPicker(),
         val quality: QualityChoice = QualityChoice(SaveQuality.COMPRESSED, canChoose = true, maxSide = null, compression = null),
         val waiting: WaitingNote? = null,
@@ -154,8 +158,12 @@ interface SaveSheetViewModelContract : CropIntents {
     fun onNewCollectionDismissed()
     fun onQualityPicked(quality: SaveQuality)
 
-    /** Opens the crop screen. @param index of the image in the sheet. */
-    fun onCrop(index: Int)
+    /** Opens the crop screen. @param place of the image in the share. */
+    fun onCrop(place: Int)
+    fun onUndoCrop(place: Int)
+
+    /** Takes one image out of a batch. */
+    fun onRemove(place: Int)
     fun onSave()
 
     /** Cancel, Close, a tap beside the sheet and "back": nothing is saved and nothing stays on the phone. */

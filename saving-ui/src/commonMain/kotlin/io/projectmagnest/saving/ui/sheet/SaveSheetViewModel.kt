@@ -70,6 +70,9 @@ class SaveSheetViewModel(
         val images: List<DraftResult?> = emptyList(),
         /** By the place of the image in the share. */
         val crops: Map<Int, CropRect> = emptyMap(),
+        /** Places of the images whose frame the user has seen or taken away. */
+        val decided: Set<Int> = emptySet(),
+        val removed: Set<Int> = emptySet(),
         val cropping: CropEditing? = null,
         val isOpening: Boolean = true,
         val choices: SaveChoices? = null,
@@ -94,12 +97,14 @@ class SaveSheetViewModel(
         val effectiveQuality: SaveQuality =
             if (known.rules?.originalsAllowed == false) SaveQuality.COMPRESSED else quality ?: known.lastQuality
 
+        val places: List<Int> get() = images.indices - removed
+
         val savable: List<DraftImage>
             get() = savableByPlace.values.toList()
 
         val savableByPlace: Map<Int, DraftImage>
-            get() = images.withIndex().mapNotNull { (index, result) ->
-                val draft = (result as? DraftResult.Ready)?.draft?.copy(crop = crops[index])
+            get() = places.mapNotNull { index ->
+                val draft = (images[index] as? DraftResult.Ready)?.draft?.copy(crop = crops[index])
                 draft?.takeIf { known.rules.problemOf(it.image, it.crop) == null }?.let { index to it }
             }.toMap()
 
@@ -108,6 +113,9 @@ class SaveSheetViewModel(
 
         private val isWaiting = server == SaveServer.UNREACHABLE || server == SaveServer.SIGNED_OUT || hasNoAnswer
 
+        fun leaveCropping(crops: (CropEditing) -> Map<Int, CropRect>): State =
+            if (cropping == null) this else copy(crops = crops(cropping), decided = decided + cropping.seen, cropping = null)
+
         fun toUxState(): SaveSheetUxState = when {
             saved != null -> saved
             isUndecided -> SaveSheetUxState.Opening
@@ -115,7 +123,8 @@ class SaveSheetViewModel(
             !isConnected -> SaveSheetUxState.NotConnected
             cropping != null -> SaveSheetUxState.Cropping(cropping.pages, cropping.currentPage)
             else -> SaveSheetUxState.Images(
-                images = images.mapIndexed { index, image -> image.toSheetImage(known.rules, crops[index]) },
+                images = places.map { images[it].toSheetImage(known.rules, crops[it], isDecided = it in decided) },
+                places = places,
                 collections = picker(),
                 quality = known.rules.let { rules ->
                     QualityChoice(effectiveQuality, rules?.originalsAllowed != false, rules?.maxSide, rules?.compressionQuality)
@@ -208,18 +217,30 @@ class SaveSheetViewModel(
         mState.upd { copy(quality = quality) }
     }
 
-    override fun onCrop(index: Int) {
+    override fun onCrop(place: Int) {
         if (mState.value.isSaving) return
-        mState.upd { copy(cropping = CropEditing.of(savableByPlace, crops, index, isFirst = false)) }
+        mState.upd { copy(cropping = CropEditing.of(savableByPlace, crops, decided, place, isFirst = false)) }
+    }
+
+    override fun onUndoCrop(place: Int) {
+        if (mState.value.isSaving) return
+        mState.upd { copy(crops = crops - place, decided = decided + place) }
+    }
+
+    override fun onRemove(place: Int) {
+        if (mState.value.isSaving) return
+        mState.upd { copy(removed = removed + place) }
+        // Nothing is left to save.
+        if (mState.value.places.isEmpty()) uiCallbacks?.close()
     }
 
     override fun onFrameMove(handle: CropHandle, x: Float, y: Float) = mState.upd { copy(cropping = cropping?.moved(handle, x, y)) }
 
     override fun onCropPageShown(page: Int) = mState.upd { copy(cropping = cropping?.shown(page)) }
 
-    override fun onWholeImage() = mState.upd { copy(crops = cropping?.withoutCurrent() ?: crops, cropping = null) }
+    override fun onWholeImage() = mState.upd { leaveCropping { it.withoutCurrent() } }
 
-    override fun onCropDone() = mState.upd { copy(crops = cropping?.done() ?: crops, cropping = null) }
+    override fun onCropDone() = mState.upd { leaveCropping { it.done() } }
 
     override fun onCropBack() {
         if (mState.value.cropping?.isFirst == true) uiCallbacks?.close() else mState.upd { copy(cropping = null) }
@@ -313,9 +334,12 @@ class SaveSheetViewModel(
     private suspend fun copyAll(addresses: List<String>) = addresses.forEachIndexed { index, address ->
         val result = interactor.copy(draft, index, address)
         mState.upd { copy(images = images.toMutableList().also { it[index] = result }) }
-        // One screenshot: the user sees the frame before anything else (MOB-IMG-5).
-        if (addresses.size == 1 && (result as? DraftResult.Ready)?.draft?.screenshot != null) {
-            mState.upd { copy(cropping = CropEditing.of(savableByPlace, crops, index, isFirst = true)) }
+        val frame = (result as? DraftResult.Ready)?.draft?.frame ?: return@forEachIndexed
+        if (addresses.size == 1) {
+            // One screenshot: the user sees the frame before anything else (MOB-IMG-5).
+            mState.upd { copy(cropping = CropEditing.of(savableByPlace, crops, decided, index, isFirst = true)) }
+        } else if (frame.isSure) {
+            mState.upd { copy(crops = crops + (index to frame.rect)) }
         }
     }
 

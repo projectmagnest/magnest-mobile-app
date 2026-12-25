@@ -22,13 +22,22 @@ internal fun SaveRules?.problemOf(image: LocalImage, crop: CropRect? = null): Im
     }
 }
 
-internal fun DraftResult?.toSheetImage(rules: SaveRules?, crop: CropRect?): SheetImage = when (this) {
+internal fun DraftResult?.toSheetImage(rules: SaveRules?, crop: CropRect?, isDecided: Boolean): SheetImage = when (this) {
     null -> SheetImage.Preparing
     is DraftResult.Refused -> SheetImage.Refused(ImageProblem.Local(reason))
     is DraftResult.Ready -> with(draft.image) {
         val path = draft.file.toString()
         rules.problemOf(this, crop)?.let { SheetImage.Refused(it, path) }
-            ?: SheetImage.Ready(path, width, height, fileSize(sizeBytes), draft.screenshot, crop, canCrop = croppableSize != null)
+            ?: SheetImage.Ready(
+                path = path,
+                width = width,
+                height = height,
+                size = fileSize(sizeBytes),
+                screenshot = draft.screenshot,
+                crop = crop,
+                canCrop = croppableSize != null,
+                needsCheck = crop == null && !isDecided && draft.frame?.isSure == false,
+            )
     }
 }
 

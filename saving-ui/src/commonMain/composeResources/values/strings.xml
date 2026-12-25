@@ -17,6 +17,29 @@
     <string name="saving_image_cannot_save">Cannot save</string>
     <string name="saving_image_number">Image %1$d of %2$d</string>
 
+    <string name="saving_image_mark_cropped">Cropped</string>
+    <string name="saving_image_mark_check">Check crop</string>
+    <string name="saving_image_remove">Remove from this save</string>
+    <plurals name="saving_images_screenshots_cropped">
+        <item quantity="one">%1$d screenshot cropped</item>
+        <item quantity="other">%1$d screenshots cropped</item>
+    </plurals>
+    <plurals name="saving_images_cropped">
+        <item quantity="one">%1$d image cropped</item>
+        <item quantity="other">%1$d images cropped</item>
+    </plurals>
+    <string name="saving_images_to_check">%1$d to check</string>
+    <plurals name="saving_images_screenshots">
+        <item quantity="one">%1$d screenshot</item>
+        <item quantity="other">%1$d screenshots</item>
+    </plurals>
+    <plurals name="saving_images_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="saving_images_hint">Tap an image to adjust its crop or remove it.</string>
+    <string name="saving_images_hint_check">“Check crop” never stops saving.</string>
+
     <string name="saving_crop_title_found">Crop: screenshot found</string>
     <string name="saving_crop_title_unsure">Crop: frame not sure</string>
     <string name="saving_crop_title_photo">Crop a photo</string>
@@ -75,6 +98,7 @@
     <string name="saving_quality_original">Original</string>
     <string name="saving_quality_compressed">Compressed</string>
     <string name="saving_quality_original_note">The file is kept exactly as it is.</string>
+    <string name="saving_quality_original_note_cropped">The full quality is kept. Of a cropped image, only the part in the frame is saved.</string>
     <string name="saving_quality_compressed_note">Up to %1$d px on the longest side, %2$d% quality. The original is not kept.</string>
     <string name="saving_quality_compressed_note_plain">Smaller, to save space. The original is not kept.</string>
     <string name="saving_quality_animated">Animated images are never compressed.</string>

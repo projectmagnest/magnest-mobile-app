@@ -1,6 +1,7 @@
 package io.projectmagnest.saving.ui.sheet
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
@@ -25,20 +40,33 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonSize
 import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenu
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.saving.domain.draft.Refusal
 import io.projectmagnest.saving.ui.SharedPicture
 import io.projectmagnest.saving.ui.imageArea
 import io.projectmagnest.saving.ui.imageTitle
 import io.projectmagnest.savingui.resources.Res
+import io.projectmagnest.savingui.resources.saving_crop_undo
 import io.projectmagnest.savingui.resources.saving_image_cannot_save
 import io.projectmagnest.savingui.resources.saving_image_crop
 import io.projectmagnest.savingui.resources.saving_image_crop_adjust
 import io.projectmagnest.savingui.resources.saving_image_cropped_to
+import io.projectmagnest.savingui.resources.saving_image_mark_check
+import io.projectmagnest.savingui.resources.saving_image_mark_cropped
 import io.projectmagnest.savingui.resources.saving_image_number
 import io.projectmagnest.savingui.resources.saving_image_pixels
 import io.projectmagnest.savingui.resources.saving_image_preparing
+import io.projectmagnest.savingui.resources.saving_image_remove
+import io.projectmagnest.savingui.resources.saving_images_cropped
+import io.projectmagnest.savingui.resources.saving_images_hint
+import io.projectmagnest.savingui.resources.saving_images_hint_check
+import io.projectmagnest.savingui.resources.saving_images_photos
 import io.projectmagnest.savingui.resources.saving_images_preparing
+import io.projectmagnest.savingui.resources.saving_images_screenshots
+import io.projectmagnest.savingui.resources.saving_images_screenshots_cropped
+import io.projectmagnest.savingui.resources.saving_images_to_check
 import io.projectmagnest.savingui.resources.saving_refused_count
 import io.projectmagnest.savingui.resources.saving_refused_file_size
 import io.projectmagnest.savingui.resources.saving_refused_not_supported
@@ -53,7 +81,7 @@ import io.projectmagnest.savingui.resources.saving_sheet_title
 
 /** The upper part of the sheet: what was shared, and what of it cannot be saved. */
 @Composable
-internal fun SharedImages(state: SaveSheetUxState.Images, onCrop: (index: Int) -> Unit) {
+internal fun SharedImages(state: SaveSheetUxState.Images, intents: SaveSheetViewModelContract) {
     val dimens = MagnestTheme.dimens
     val images = state.images
     // Without anything to save, all of them are meant.
@@ -71,7 +99,7 @@ internal fun SharedImages(state: SaveSheetUxState.Images, onCrop: (index: Int) -
         if (only is SheetImage.Ready && only.canCrop) {
             MagnestButton(
                 text = stringResource(if (only.crop == null) Res.string.saving_image_crop else Res.string.saving_image_crop_adjust),
-                onClick = { onCrop(0) },
+                onClick = { intents.onCrop(state.places.single()) },
                 variant = MagnestButtonVariant.Secondary,
                 size = MagnestButtonSize.Small,
                 icon = MagnestIcons.Crop,
@@ -84,15 +112,96 @@ internal fun SharedImages(state: SaveSheetUxState.Images, onCrop: (index: Int) -
                 SheetNote(stringResource(Res.string.saving_images_preparing))
             } else if (state.refused.isNotEmpty()) {
                 SheetNote(stringResource(Res.string.saving_refused_some, state.refused.size, images.size))
+            } else {
+                SheetNote(state.summary())
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
-            itemsIndexed(images) { index, image ->
-                Thumbnail(image, stringResource(Res.string.saving_image_number, index + 1, images.size))
+            itemsIndexed(images, key = { index, _ -> state.places[index] }) { index, image ->
+                ImageInRow(image, stringResource(Res.string.saving_image_number, index + 1, images.size), state.places[index], intents)
             }
+        }
+        if (!state.isNothingToSave) {
+            val check = if (images.any {
+                    it is SheetImage.Ready && it.needsCheck
+                }
+            ) {
+                stringResource(Res.string.saving_images_hint_check)
+            } else {
+                null
+            }
+            SheetNote(listOfNotNull(stringResource(Res.string.saving_images_hint), check).joinToString(" "))
         }
     }
     if (state.refused.isNotEmpty()) RefusedBanner(state)
+}
+
+/** Such as "2 screenshots cropped, 1 to check, 1 photo". */
+@Composable
+private fun SaveSheetUxState.Images.summary(): String {
+    val ready = images.filterIsInstance<SheetImage.Ready>()
+    val (cropped, others) = ready.partition { it.crop != null }
+    val (toCheck, whole) = others.partition { it.needsCheck }
+    val (screenshots, photos) = whole.partition { it.screenshot != null }
+    val croppedText = if (cropped.all {
+            it.screenshot != null
+        }
+    ) {
+        Res.plurals.saving_images_screenshots_cropped
+    } else {
+        Res.plurals.saving_images_cropped
+    }
+    return listOfNotNull(
+        cropped.size.takeIf { it > 0 }?.let { pluralStringResource(croppedText, it, it) },
+        toCheck.size.takeIf { it > 0 }?.let { stringResource(Res.string.saving_images_to_check, it) },
+        screenshots.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.saving_images_screenshots, it, it) },
+        photos.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.saving_images_photos, it, it) },
+    ).joinToString(", ")
+}
+
+/** One of several: a tap offers what can be done with it (MOB-IMG-7). */
+@Composable
+private fun ImageInRow(image: SheetImage, name: String, place: Int, intents: SaveSheetViewModelContract) {
+    var isMenuOpen by remember { mutableStateOf(false) }
+    val mark = when {
+        image is SheetImage.Refused -> stringResource(Res.string.saving_image_cannot_save)
+        image is SheetImage.Ready && image.crop != null -> stringResource(Res.string.saving_image_mark_cropped)
+        image is SheetImage.Ready && image.needsCheck -> stringResource(Res.string.saving_image_mark_check)
+        else -> null
+    }
+    // The menu opens at the innermost box around it.
+    Box {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(MagnestTheme.dimens.radiusMedium))
+                .clickable(enabled = image != SheetImage.Preparing, role = Role.Button) { isMenuOpen = true }
+                .clearAndSetSemantics {
+                    contentDescription = listOfNotNull(name, mark).joinToString(", ")
+                    role = Role.Button
+                    onClick {
+                        isMenuOpen = image != SheetImage.Preparing
+                        true
+                    }
+                },
+        ) {
+            Thumbnail(image, description = null, side = MagnestTheme.dimens.thumbnailInRow, mark = mark)
+        }
+        MagnestMenu(isMenuOpen, image.menu(place, intents), onDismiss = { isMenuOpen = false })
+    }
+}
+
+@Composable
+private fun SheetImage.menu(place: Int, intents: SaveSheetViewModelContract): List<MagnestMenuItem> {
+    val ready = this as? SheetImage.Ready
+    val isFramed = ready?.crop != null || ready?.needsCheck == true
+    val crop = stringResource(if (isFramed) Res.string.saving_image_crop_adjust else Res.string.saving_image_crop)
+    val undo = stringResource(Res.string.saving_crop_undo)
+    val remove = stringResource(Res.string.saving_image_remove)
+    return listOfNotNull(
+        if (ready?.canCrop == true) MagnestMenuItem(crop, MagnestIcons.Crop) { intents.onCrop(place) } else null,
+        if (ready?.crop != null) MagnestMenuItem(undo, MagnestIcons.Undo) { intents.onUndoCrop(place) } else null,
+        MagnestMenuItem(remove, MagnestIcons.Close, isDestructive = true) { intents.onRemove(place) },
+    )
 }
 
 @Composable
@@ -145,7 +254,7 @@ private fun SheetImage.describe(): String = when (this) {
 }
 
 @Composable
-private fun Thumbnail(image: SheetImage, description: String?) {
+private fun Thumbnail(image: SheetImage, description: String?, side: Dp = MagnestTheme.dimens.thumbnail, mark: String? = null) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     val path = when (image) {
@@ -154,12 +263,11 @@ private fun Thumbnail(image: SheetImage, description: String?) {
         is SheetImage.Refused -> image.path
     }
     Box(
-        modifier = Modifier.size(dimens.thumbnail).clip(RoundedCornerShape(dimens.radiusMedium)).background(colors.surfaceVariant),
+        modifier = Modifier.size(side).clip(RoundedCornerShape(dimens.radiusMedium)).background(colors.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         val area = (image as? SheetImage.Ready)?.let { imageArea(it.width, it.height, it.crop) }
         if (path != null) SharedPicture(path, area, description, Modifier.fillMaxSize())
-        if (area != null) CropMark(Modifier.align(Alignment.BottomStart))
         if (image is SheetImage.Refused) {
             if (path != null) Box(Modifier.fillMaxSize().background(colors.scrim))
             Icon(
@@ -169,22 +277,45 @@ private fun Thumbnail(image: SheetImage, description: String?) {
                 modifier = Modifier.size(dimens.iconSize),
             )
         }
+        if (area != null || mark != null) {
+            ImageMark(
+                mark,
+                hasCrop = area != null,
+                needsCheck = image is SheetImage.Ready && area == null,
+                Modifier.align(Alignment.BottomStart),
+            )
+        }
     }
 }
 
-/** Tells that only a part of the image is saved. */
+/** A word on the picture. @param text `null`: the crop sign alone, where the words are beside the picture. */
 @Composable
-private fun CropMark(modifier: Modifier = Modifier) {
+private fun ImageMark(text: String?, hasCrop: Boolean, needsCheck: Boolean, modifier: Modifier = Modifier) {
     val dimens = MagnestTheme.dimens
-    Icon(
-        imageVector = MagnestIcons.Crop,
-        contentDescription = null,
-        tint = MagnestTheme.colors.primary,
+    val colors = MagnestTheme.colors
+    Row(
         modifier = modifier
             .padding(dimens.spaceTiny)
             .clip(RoundedCornerShape(dimens.radiusSmall))
-            .background(MagnestTheme.colors.scrim)
-            .padding(dimens.spaceTiny)
-            .size(dimens.spaceMedium),
-    )
+            .background(if (needsCheck) colors.warning else colors.background.copy(alpha = MARK_ALPHA))
+            .padding(horizontal = dimens.spaceTiny, vertical = dimens.spaceTiny / 2),
+        horizontalArrangement = Arrangement.spacedBy(dimens.spaceTiny),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (hasCrop) Icon(MagnestIcons.Crop, contentDescription = null, tint = colors.primary, modifier = Modifier.size(dimens.spaceMedium))
+        if (text != null) {
+            Text(
+                text = text,
+                style = MagnestTheme.typography.labelSmall,
+                color = if (needsCheck) colors.onWarning else colors.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                // The picture is narrow, and the word matters more than its size.
+                autoSize = TextAutoSize.StepBased(LeastMarkText, MagnestTheme.typography.labelSmall.fontSize, 0.5.sp),
+            )
+        }
+    }
 }
+
+private const val MARK_ALPHA = 0.8f
+private val LeastMarkText = 8.sp

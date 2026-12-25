@@ -246,6 +246,87 @@ class SaveSheetViewModelTest {
 
     // endregion
 
+    // region MOB-IMG-7 several images
+
+    private val SaveSheetViewModel.ready get() = sheet.images.map { it as SheetImage.Ready }
+    private fun batch() = sheet(screenshot(0), screenshot(1, isSure = false), ready(2))
+
+    @Test
+    fun `in a batch sure screenshots are cropped and unsure ones only marked`() = runMainTest {
+        val vm = batch()
+
+        assertEquals(listOf(picture, null, null), vm.ready.map { it.crop })
+        assertEquals(listOf(false, true, false), vm.ready.map { it.needsCheck })
+        vm.onSave()
+        assertEquals(listOf(listOf(picture, null, null)), interactor.savedCrops)
+    }
+
+    @Test
+    fun `swiping leads through the batch and done keeps every frame that was seen`() = runMainTest {
+        val vm = batch()
+        vm.onCrop(1)
+        assertEquals(1 to 3, vm.cropping.current to vm.cropping.pages.size)
+        vm.onFrameMove(CropHandle.TOP, 0f, 400f)
+        vm.onCropPageShown(2)
+        vm.onFrameMove(CropHandle.RIGHT, 2000f, 0f)
+        vm.onCropDone()
+
+        assertEquals(listOf(picture, CropRect.ofEdges(0, 400, 1080, 1427), CropRect(0, 0, 2000, 4032)), vm.ready.map { it.crop })
+        assertEquals(false, vm.ready.any { it.needsCheck })
+    }
+
+    @Test
+    fun `the whole image counts only for the one on the screen`() = runMainTest {
+        val vm = batch()
+        vm.onCrop(1)
+        vm.onWholeImage()
+
+        assertEquals(listOf(picture, null, null), vm.ready.map { it.crop })
+        assertEquals(false, vm.ready[1].needsCheck, "it was looked at")
+    }
+
+    @Test
+    fun `a crop that was undone does not come back by swiping past`() = runMainTest {
+        val vm = batch()
+        vm.onUndoCrop(0)
+        assertEquals(null, vm.ready[0].crop)
+
+        vm.onCrop(1)
+        vm.onCropPageShown(0)
+        vm.onCropDone()
+        assertEquals(null, vm.ready[0].crop)
+
+        vm.onCrop(0)
+        assertEquals(picture, vm.page.frame, "but it is offered when asked for")
+    }
+
+    @Test
+    fun `a removed image is not saved and the others keep their crop`() = runMainTest {
+        val vm = sheet(ready(0), screenshot(1), ready(2))
+        vm.onRemove(0)
+
+        assertEquals(listOf(1, 2), vm.sheet.places)
+        assertEquals(listOf(picture, null), vm.ready.map { it.crop })
+        vm.onCrop(2)
+        assertEquals("/d/2", vm.page.path)
+        vm.onCropBack()
+        vm.onSave()
+        assertEquals(listOf("1", "2"), interactor.saves.single().files)
+    }
+
+    @Test
+    fun `removing the last image closes the sheet`() = runMainTest {
+        val vm = sheet(ready(0), ready(1))
+        vm.onRemove(0)
+        assertEquals(emptyList(), closed)
+
+        vm.onRemove(1)
+
+        assertEquals(listOf("close"), closed)
+    }
+
+    // endregion
+
     // region MOB-IMG-1 sharing
 
     @Test

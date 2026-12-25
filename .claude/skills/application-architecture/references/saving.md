@@ -94,6 +94,11 @@ high enough, clearly the tallest block and not almost plain. *Why:* MOB-IMG-5; i
 one costs more than an unsure one. A new rule needs a generated screen in `PictureSearchTest`; real screenshots are never committed.
 <!-- origin: project -->
 
+**PRJ-SAVE-22** — Images of a batch are named by their place in the share (`Images.places`), which stays the same when others are removed.
+In a batch a sure frame is applied at once, an unsure one only marked. `decided` holds the images the user has set, also those that stay
+whole. *Why:* MOB-IMG-7; swiping past an image whose crop was undone must not crop it again.
+<!-- origin: project -->
+
 ## 5. Choices
 
 **PRJ-SAVE-06** — What the sheet offers (collections, the server's rules, the last choice) is remembered per `SessionOwner` in `LocalFiles` and
