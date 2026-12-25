@@ -27,11 +27,11 @@ Installed components (one line each; components add their own line on install):
 - **foundation** — root Gradle files, version catalog, `build-logic` convention plugins (`projectmagnest.kmp.*`, `.feature.*`, `.android.*`), one version for both apps, signing in `androidApp/build.gradle.kts`.
 - **architecture** — kernel modules, the shared host (`:shared`) and the thin Android app (`:androidApp`), design system and UI kit, `:core-testing`, the reference feature `home`; new features via the **add-feature** skill.
 - **ai-layer** — this file, the skills in `.claude/skills/`, path-scoped rules in `.claude/rules/`, the task workflow in `.claude/workflow/`, skill tooling in `tools/skills/`.
-- **network** — `:network`: `ApiClient` (Ktor) for every endpoint, the runtime server address (`ServerProvider`, bound in `:shared` `ServerBindings.kt`), the one `Json`, problem+json errors, debug HTTP logging. Skill ref: `application-architecture/references/network.md`.
+- **network** — `:network`: `ApiClient` (Ktor) for every endpoint, the runtime server address (`ServerProvider`, bound in `:server`), the one `Json`, problem+json errors, debug HTTP logging. Skill ref: `application-architecture/references/network.md`.
 - **auth-session** — `:auth`: one long-lived token per server, stored encrypted (Keystore / Keychain), no refresh. The app brings its own sign-in screen and calls `AuthManager.signIn`; `:shared` `session/` navigates and shows the notice. Skill ref: `application-architecture/references/auth-session.md`.
 - **images** — `:files` (addresses of files on the current server) and `:images` (the one Coil loader over a `ServerHttpClientFactory` client, `MagnestRemoteImage`, `MagnestAvatar`); host config in `:shared` `FilesBindings.kt`. Skill refs: `application-architecture/references/images.md`, `compose-ui/references/images-ui.md`.
 - **paging** — `Pager<K, P, T, F>` (page numbers or cursors) in `:lib-common` (`io.projectmagnest.libcommon.paging`) + `PagingScrollTrigger` / `pagingFooter` in `:lib-ui`; recipe `.arch-spec/spec/specs/patterns/paginated-picker.md`. Skill refs: `application-architecture/references/paging.md`, `compose-ui/references/paging-ui.md`.
-- **connectivity** — `:connectivity`: `NetworkStateWatch` (platform link + a health probe of the current server on its own engine), optional offline / restored banner in `:shared` `connectivity/`. Skill ref: `application-architecture/references/connectivity.md`.
+- **connectivity** — `:connectivity`: `ConnectivityMonitor`, changes of the phone's network and VPN. Skill ref: `application-architecture/references/connectivity.md`.
 - **ci-cd** — four GitHub Actions workflows (PR gate, publish on merge, release trigger, release build); setup in `ci_runbook.md`, QA guide in `docs/qa-installing-builds.md`. Skill ref: `application-architecture/references/ci-cd.md`.
 - **docs** — `README.md`, layered behaviour docs in `.docs/` (PO / QA / developer parts), decision records in `.docs/decisions/`.
 <!-- </arch-spec:components> -->
@@ -52,7 +52,8 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:auth` `io.projectmagnest.auth` — session infrastructure; no UI, no Compose; plugs the bearer header into `:network`
 - `:files` `io.projectmagnest.files` — server-file addresses (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
-- `:connectivity` `io.projectmagnest.connectivity` — can the app reach its server; no UI, no Compose
+- `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
+- `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home; no UI, no Compose
 <!-- </arch-spec:modules> -->
 
 Dependency direction (never invert; only `:androidApp` depends on the host `:shared`):

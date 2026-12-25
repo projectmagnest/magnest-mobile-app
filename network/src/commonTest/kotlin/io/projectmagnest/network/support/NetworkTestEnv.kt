@@ -20,6 +20,8 @@ import io.projectmagnest.network.log.HttpLogSettingsRepository
 import io.projectmagnest.network.log.HttpLogSettingsStore
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerCache
+import io.projectmagnest.network.server.ServerGate
+import io.projectmagnest.network.server.ServerNotProvenException
 import io.projectmagnest.network.server.ServerProvider
 
 /** A server the test switches by hand. */
@@ -27,10 +29,17 @@ class FakeServerProvider(server: Server? = Server("https://api.example.test/")) 
     override val current = MutableStateFlow(server)
 }
 
+/** Lets everything pass, or nothing. Records whether anybody asked. */
+class FakeServerGate(var proven: Boolean = true) : ServerGate {
+    override suspend fun <T> whileProven(server: Server, block: suspend () -> T): T =
+        if (proven) block() else throw ServerNotProvenException()
+}
+
 /** The production clients over a scripted engine: everything but the socket is real. */
 class NetworkTestEnv(
     private val dispatcher: CoroutineDispatcher,
     val servers: FakeServerProvider = FakeServerProvider(),
+    val gate: FakeServerGate = FakeServerGate(),
     headers: Set<ServerHeader> = emptySet(),
     observers: Set<ApiObserver> = emptySet(),
     isDebug: Boolean = false,
@@ -56,6 +65,7 @@ class NetworkTestEnv(
         engine = mockEngine as HttpClientEngine,
         headers = headers,
         servers = servers,
+        gate = gate,
         logSettings = HttpLogSettingsRepository(InMemoryLogSettings, build, CoroutineScope(dispatcher)),
         build = build,
     )

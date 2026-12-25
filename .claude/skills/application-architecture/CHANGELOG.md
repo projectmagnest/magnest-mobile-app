@@ -8,6 +8,9 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-SRV-01 to 07: the new `:server` module: addresses, identity proof, gate, HTTP rule (MOB-CONN-2, 3, 5, 6)
+- NET-01: override, the server is bound in `:server` (users run their own servers)
+- CONN-01: override; CONN-02 to 08 removed (the health probe and its banner are replaced by the identity proof)
 - NET-09: override, problem details and generated payload types (the server publishes its API description)
 - PRJ-NET-01: how generated endpoints are called and updated
 - AUTH-07: the verdict is the server's own rule, `MagnestTokenVerdict`

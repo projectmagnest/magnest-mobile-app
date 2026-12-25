@@ -5,6 +5,7 @@ import dev.zacsweers.metro.createGraphFactory
 import io.projectmagnest.home.ui.screen.HomeViewModel
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.lifecycle.AndroidAppForegroundWatch
+import io.projectmagnest.server.ServerManager
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -25,5 +26,10 @@ class AndroidAppGraphTest {
     @Test
     fun `the foreground watch starts with the app`() {
         assertEquals(1, graph.startupTasks.count { it is AndroidAppForegroundWatch })
+    }
+
+    @Test
+    fun `the search for the server's address starts with the app`() {
+        assertEquals(1, graph.startupTasks.count { it is ServerManager })
     }
 }

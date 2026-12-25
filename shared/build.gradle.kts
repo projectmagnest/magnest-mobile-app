@@ -21,11 +21,12 @@ kotlin {
             implementation(project(":feature-api"))
             implementation(libs.navigation.compose)
             implementation(libs.metrox.viewmodel.compose)
-            implementation(project(":network")) // HTTP stack; the host decides the server (ServerBindings)
+            implementation(project(":network")) // HTTP stack
             implementation(project(":auth")) // session: AuthManager, SessionShell for the session host extension
             implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
-            implementation(project(":connectivity")) // NetworkStateWatch; the banner layer of the host
+            implementation(project(":connectivity")) // changes of the network, for :server
+            implementation(project(":server")) // the addresses and the proof of identity; ServerProvider and ServerGate of :network
             // </arch-spec:shared-dependencies>
         }
     }

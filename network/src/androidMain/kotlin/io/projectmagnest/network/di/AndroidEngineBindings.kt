@@ -6,7 +6,8 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.okhttp.OkHttp
+import io.projectmagnest.libcommon.coroutines.DispatcherProvider
+import io.projectmagnest.network.HttpConnections
 
 /** Android talks HTTP through OkHttp: HTTP/2, the platform's certificate store and its cleartext policy. */
 @BindingContainer
@@ -15,5 +16,12 @@ object AndroidEngineBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideHttpClientEngine(): HttpClientEngine = OkHttp.create()
+    internal fun provideOkHttpConnections(dispatchers: DispatcherProvider): OkHttpConnections = OkHttpConnections(dispatchers)
+
+    @Provides
+    internal fun provideHttpConnections(connections: OkHttpConnections): HttpConnections = connections
+
+    @Provides
+    @SingleIn(AppScope::class)
+    internal fun provideHttpClientEngine(connections: OkHttpConnections): HttpClientEngine = connections.createEngine()
 }

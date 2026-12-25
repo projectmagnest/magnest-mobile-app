@@ -190,7 +190,8 @@ own line when installed.
 - [auth-session.md](references/auth-session.md) — AuthManager.signIn (the sign-in seam), one token per server, token storage, when a 401 ends the session, session host extension (component: auth-session)
 - [images.md](references/images.md) — :files (FilesConfig, FileUrlResolver), :images (the one Coil loader, whose credentials go to the current server only; cache keys per server) (component: images)
 - [paging.md](references/paging.md) — Pager<K, P, T, F> for page numbers and cursors: single-flight, generation guard, append retry, de-dup, PagingConfig per screen, VM wiring + tests (component: paging)
-- [connectivity.md](references/connectivity.md) — NetworkStateWatch (link + health probe of the current server), flush semantics, VPN and server switches, optional offline / restored banner (component: connectivity)
+- [connectivity.md](references/connectivity.md) — changes of the phone's network: link and VPN (component: connectivity)
+- [server.md](references/server.md) — the user's server: addresses, plain HTTP only at home, certificates, proof of identity, the gate that holds the token back (project)
 - [ci-cd.md](references/ci-cd.md) — GitHub Actions pipelines, version movement, CI signing, bot mode, release notes (component: ci-cd)
 <!-- </arch-spec:references> -->
 

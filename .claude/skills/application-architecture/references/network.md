@@ -23,36 +23,19 @@ Contents: 1. What lives where · 2. The server · 3. Switching the server · 4. 
 | look at error responses | contribute an `ApiObserver` |
 | empty a cache on a server switch | contribute a `ServerCache` |
 | a client for another concern | `ServerHttpClientFactory.create(where, …)`, wrapped in your module's class |
+| a client for a server that is not trusted yet | `ServerHttpClientFactory.createUntrusted(where, …)` (PRJ-SRV-07) |
+| end all connections | `HttpConnections.dropAll()`, called by `:server` only |
 
 ## 2. The server
 
-**NET-01** — The address is a runtime value: `ServerProvider.current`, a flow of `Server?`, empty while none is chosen. The app
-binds exactly one provider, in `:shared`: `FixedServerProvider` (`ServerBindings.kt`, one address per build type), or its own
-class over a stored setting. Nothing keeps a copy of the address. *Why:* `:network` binds none, so a missing decision is a build
-error; code that treats the address as a constant cannot be switched later.
+~~**NET-01** — The address is a runtime value: `ServerProvider.current`. The app binds exactly one provider, in `:shared`: a fixed one or
+its own class over a stored setting. Nothing keeps a copy of the address.~~
 <!-- origin: arch-spec NET-01 -->
 
-A fixed address is set through the installer, so the answer is recorded:
-
-```
-python3 .arch-spec/spec/installer/render.py --target . set BASE_URL_DEBUG=https://api.example.test/
-python3 .arch-spec/spec/installer/render.py --target . rerender BASE_URL_DEBUG BASE_URL_RELEASE
-```
-
-When the user types the address, delete `ServerBindings.kt` and contribute your own:
-
-```kotlin
-@Inject
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
-class StoredServerProvider internal constructor(store: ServerStore, …) : ServerProvider {
-    override val current: StateFlow<Server?> = …   // null until read, and while none is chosen
-    override suspend fun awaitLoaded() { … }       // the session waits for it at startup
-}
-```
-
-Check typed text with `Server.isValidBaseUrl(text)` before you create a `Server`. Plain `http://` is refused by both platforms
-until the app allows it (Android network security config, iOS `Info.plist`).
+> **Project override** — NET-01 — 2026-12-25
+> Rule: `ServerProvider` and `ServerGate` are bound by `DefaultServerManager` in `:server`, over the addresses the user entered
+> ([server.md](server.md)). `current` is the address in use, or the last one while none answers. Nothing keeps a copy of the address.
+> Reason: every user runs a server of their own, with several addresses.
 
 ## 3. Switching the server
 
