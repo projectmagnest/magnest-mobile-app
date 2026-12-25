@@ -26,16 +26,32 @@ import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
 import io.projectmagnest.libcommon.security.secureRandomBytes
 import io.projectmagnest.libcommon.startup.StartupTask
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.ImageInspector
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.localimages.ScreenshotDetector
 import io.projectmagnest.saving.domain.di.SavingScope
+import io.projectmagnest.saving.domain.frame.FoundFrame
+import io.projectmagnest.saving.domain.frame.FrameFinder
 import kotlin.time.Duration.Companion.seconds
 
-/** An image that lies in the app and is not saved yet. @param screenshot `null` for an ordinary image. */
-data class DraftImage(val file: Path, val name: String?, val image: LocalImage, val screenshot: Screenshot? = null)
+/**
+ * An image that lies in the app and is not saved yet.
+ *
+ * @param screenshot `null` for an ordinary image.
+ * @param frame where the picture of a screenshot seems to be.
+ * @param crop the part the user wants to save; `null`: all of it.
+ */
+data class DraftImage(
+    val file: Path,
+    val name: String?,
+    val image: LocalImage,
+    val screenshot: Screenshot? = null,
+    val frame: FoundFrame? = null,
+    val crop: CropRect? = null,
+)
 
 sealed interface DraftResult {
     data class Ready(val draft: DraftImage) : DraftResult
@@ -90,6 +106,7 @@ class FileDrafts internal constructor(
     private val shared: SharedImages,
     private val inspector: ImageInspector,
     private val screenshots: ScreenshotDetector,
+    private val frames: FrameFinder,
     private val root: NoBackupFolder,
     private val dispatchers: DispatcherProvider,
     private val limits: DraftLimits,
@@ -202,7 +219,11 @@ class FileDrafts internal constructor(
 
     private suspend fun describe(file: Path, name: String?): DraftResult {
         val image = inspector.inspect(file)
-        if (image != null) return DraftResult.Ready(DraftImage(file, name, image, screenshots.detect(file, image, name)))
+        if (image != null) {
+            val screenshot = screenshots.detect(file, image, name)
+            val frame = if (screenshot == null) null else frames.find(file, image)
+            return DraftResult.Ready(DraftImage(file, name, image, screenshot, frame))
+        }
         disk.delete(file, mustExist = false)
         return DraftResult.Refused(Refusal.NOT_SUPPORTED)
     }

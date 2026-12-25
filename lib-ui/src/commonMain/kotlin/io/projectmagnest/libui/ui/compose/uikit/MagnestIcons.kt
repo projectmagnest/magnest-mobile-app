@@ -67,6 +67,11 @@ object MagnestIcons {
         moveTo(5f, 12f); lineTo(19f, 12f)
     }
 
+    val Crop: ImageVector = strokeIcon("Crop") {
+        moveTo(6f, 2f); lineTo(6f, 16f); arcToRelative(2f, 2f, 0f, false, false, 2f, 2f); lineTo(22f, 18f)
+        moveTo(18f, 22f); lineTo(18f, 8f); arcToRelative(2f, 2f, 0f, false, false, -2f, -2f); lineTo(2f, 6f)
+    }
+
     /** An image on its way to the server. */
     val ArrowUp: ImageVector = strokeIcon("ArrowUp") {
         moveTo(12f, 19f); lineTo(12f, 5f)

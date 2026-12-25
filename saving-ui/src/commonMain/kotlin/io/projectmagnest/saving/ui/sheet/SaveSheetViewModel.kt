@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import io.projectmagnest.libui.base.BaseViewModel
 import io.projectmagnest.libui.base.state.ViewModelState
 import io.projectmagnest.libui.base.state.upd
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.saving.domain.SavingInteractor
 import io.projectmagnest.saving.domain.choices.CollectionName
@@ -33,7 +34,10 @@ import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveServer
 import io.projectmagnest.saving.domain.draft.DraftImage
 import io.projectmagnest.saving.domain.draft.DraftResult
+import io.projectmagnest.saving.ui.crop.CropEditing
+import io.projectmagnest.saving.ui.crop.CropHandle
 import io.projectmagnest.uploadqueue.SaveQuality
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -64,6 +68,10 @@ class SaveSheetViewModel(
     private data class State(
         val isConnected: Boolean? = null,
         val images: List<DraftResult?> = emptyList(),
+        /** By the place of the image in the share. */
+        val crops: Map<Int, CropRect> = emptyMap(),
+        val cropping: CropEditing? = null,
+        val isOpening: Boolean = true,
         val choices: SaveChoices? = null,
         /** The last choice when the sheet opened: the list must not change its order under the finger. */
         val lastCollectionId: String? = null,
@@ -87,16 +95,27 @@ class SaveSheetViewModel(
             if (known.rules?.originalsAllowed == false) SaveQuality.COMPRESSED else quality ?: known.lastQuality
 
         val savable: List<DraftImage>
-            get() = images.filterIsInstance<DraftResult.Ready>().map { it.draft }.filter { known.rules.problemOf(it.image) == null }
+            get() = savableByPlace.values.toList()
+
+        val savableByPlace: Map<Int, DraftImage>
+            get() = images.withIndex().mapNotNull { (index, result) ->
+                val draft = (result as? DraftResult.Ready)?.draft?.copy(crop = crops[index])
+                draft?.takeIf { known.rules.problemOf(it.image, it.crop) == null }?.let { index to it }
+            }.toMap()
+
+        /** One image that is not copied yet: if it is a screenshot, the crop screen comes before the sheet. */
+        private val isUndecided = isOpening && images.size <= 1 && images.firstOrNull() == null && isConnected != false
 
         private val isWaiting = server == SaveServer.UNREACHABLE || server == SaveServer.SIGNED_OUT || hasNoAnswer
 
         fun toUxState(): SaveSheetUxState = when {
             saved != null -> saved
+            isUndecided -> SaveSheetUxState.Opening
             isConnected == null -> SaveSheetUxState.Loading
             !isConnected -> SaveSheetUxState.NotConnected
+            cropping != null -> SaveSheetUxState.Cropping(cropping.pages, cropping.currentPage)
             else -> SaveSheetUxState.Images(
-                images = images.map { it.toSheetImage(known.rules) },
+                images = images.mapIndexed { index, image -> image.toSheetImage(known.rules, crops[index]) },
                 collections = picker(),
                 quality = known.rules.let { rules ->
                     QualityChoice(effectiveQuality, rules?.originalsAllowed != false, rules?.maxSide, rules?.compressionQuality)
@@ -148,6 +167,10 @@ class SaveSheetViewModel(
         this.addresses = addresses
         mState.upd { copy(images = List(addresses.size) { null }) }
         viewModelScope.launch {
+            delay(MOST_OPENING_TIME)
+            mState.upd { copy(isOpening = false) }
+        }
+        viewModelScope.launch {
             val isConnected = interactor.isConnected()
             mState.upd { copy(isConnected = isConnected) }
             if (!isConnected) return@launch
@@ -183,6 +206,23 @@ class SaveSheetViewModel(
     override fun onQualityPicked(quality: SaveQuality) {
         if (mState.value.isSaving) return
         mState.upd { copy(quality = quality) }
+    }
+
+    override fun onCrop(index: Int) {
+        if (mState.value.isSaving) return
+        mState.upd { copy(cropping = CropEditing.of(savableByPlace, crops, index, isFirst = false)) }
+    }
+
+    override fun onFrameMove(handle: CropHandle, x: Float, y: Float) = mState.upd { copy(cropping = cropping?.moved(handle, x, y)) }
+
+    override fun onCropPageShown(page: Int) = mState.upd { copy(cropping = cropping?.shown(page)) }
+
+    override fun onWholeImage() = mState.upd { copy(crops = cropping?.withoutCurrent() ?: crops, cropping = null) }
+
+    override fun onCropDone() = mState.upd { copy(crops = cropping?.done() ?: crops, cropping = null) }
+
+    override fun onCropBack() {
+        if (mState.value.cropping?.isFirst == true) uiCallbacks?.close() else mState.upd { copy(cropping = null) }
     }
 
     override fun onSave() {
@@ -273,6 +313,10 @@ class SaveSheetViewModel(
     private suspend fun copyAll(addresses: List<String>) = addresses.forEachIndexed { index, address ->
         val result = interactor.copy(draft, index, address)
         mState.upd { copy(images = images.toMutableList().also { it[index] = result }) }
+        // One screenshot: the user sees the frame before anything else (MOB-IMG-5).
+        if (addresses.size == 1 && (result as? DraftResult.Ready)?.draft?.screenshot != null) {
+            mState.upd { copy(cropping = CropEditing.of(savableByPlace, crops, index, isFirst = true)) }
+        }
     }
 
     private suspend fun followChoices() = interactor.choices.collect { known ->
@@ -290,5 +334,8 @@ class SaveSheetViewModel(
     private companion object {
         const val DRAFT = "draft"
         val MESSAGE_TIME = 7.seconds
+
+        /** A copy that takes longer is worth showing. */
+        val MOST_OPENING_TIME = 400.milliseconds
     }
 }

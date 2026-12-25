@@ -1,32 +1,34 @@
 package io.projectmagnest.saving.ui.sheet
 
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.saving.domain.choices.SaveChoices
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveRules
 import io.projectmagnest.saving.domain.draft.DraftResult
+import io.projectmagnest.saving.ui.crop.croppableSize
 
-/** What the server would refuse. Without its rules nothing is refused here: the server decides later. */
-internal fun SaveRules?.problemOf(image: LocalImage): ImageProblem? {
+/** What the server would refuse. Without its rules nothing is refused here: the server decides later. @param crop what is left of it. */
+internal fun SaveRules?.problemOf(image: LocalImage, crop: CropRect? = null): ImageProblem? {
     if (this == null) return null
-    val pixels = image.pixels ?: 0
+    val pixels = crop?.pixels ?: image.pixels ?: 0
     return when {
         pixels > maxPixels -> ImageProblem.TooManyPixels((pixels + MEGA / 2) / MEGA, maxPixels / MEGA)
-        // A HEIC file is not sent as it is, so its size says nothing.
-        image.format != ImageFormat.HEIC && image.sizeBytes > maxFileSize ->
+        // A HEIC file and a cropped one are not sent as they are, so their size says nothing.
+        crop == null && image.format != ImageFormat.HEIC && image.sizeBytes > maxFileSize ->
             ImageProblem.FileTooLarge(fileSize(image.sizeBytes), fileSize(maxFileSize))
         else -> null
     }
 }
 
-internal fun DraftResult?.toSheetImage(rules: SaveRules?): SheetImage = when (this) {
+internal fun DraftResult?.toSheetImage(rules: SaveRules?, crop: CropRect?): SheetImage = when (this) {
     null -> SheetImage.Preparing
     is DraftResult.Refused -> SheetImage.Refused(ImageProblem.Local(reason))
     is DraftResult.Ready -> with(draft.image) {
         val path = draft.file.toString()
-        rules.problemOf(this)?.let { SheetImage.Refused(it, path) }
-            ?: SheetImage.Ready(path, width, height, fileSize(sizeBytes), draft.screenshot)
+        rules.problemOf(this, crop)?.let { SheetImage.Refused(it, path) }
+            ?: SheetImage.Ready(path, width, height, fileSize(sizeBytes), draft.screenshot, crop, canCrop = croppableSize != null)
     }
 }
 

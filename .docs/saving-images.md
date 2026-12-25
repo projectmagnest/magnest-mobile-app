@@ -32,6 +32,10 @@ Magnest recognises screenshots by the name of the file, by what Samsung phones w
 the file names no camera. The sheet, the queue and the details in the web app then say "Screenshot from Instagram", or "Screenshot" when the
 app is not known. If the signs are not clear, the image is an ordinary one.
 
+One shared screenshot opens the crop screen first. The frame can be moved by its corners and edges; "Use whole image" skips cropping, "Done"
+goes on to the sheet. Any other image has "Crop" in the sheet, and then "Adjust crop" and "Undo crop". Images that move cannot be cropped.
+Only the part inside the frame leaves the phone, with date, place and camera but without anything else of the file.
+
 The images belong to the server and the user they were saved for. When a session ends by itself they wait for the next sign-in. "Sign out",
 "Change server" and signing in as somebody else delete them; the app asks before.
 
@@ -84,6 +88,12 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 30 | A screenshot chosen with "+" on a newer phone, which hides the name | "Screenshot", with the app only if Samsung's block names one that Magnest may see | `DefaultScreenshotDetectorTest`, by hand |
 | 31 | A camera photo, whatever its name and size | "Photo" | `DefaultScreenshotDetectorTest` |
 | 32 | A downloaded picture of exactly the screen's size, without camera data | "Screenshot": it cannot be told apart | `DefaultScreenshotDetectorTest` |
+| 33 | One screenshot is shared | The crop screen comes first; "back" returns to the other app and keeps nothing | `SaveSheetViewModelTest` |
+| 34 | "Done", then "Adjust crop" | The frame is where it was left; "back" changes nothing | `SaveSheetViewModelTest` |
+| 35 | A photo taken lying on its side | The crop is upright | `StoredAreaTest`, `CropOnDeviceTest` |
+| 36 | A part of more than 50 megapixels | It is scaled down to 50 | `CropOnDeviceTest` |
+| 37 | A cropped PNG, a transparent WebP, any other image | PNG, PNG, JPEG of 95% | `CropOnDeviceTest` |
+| 38 | The part cannot be cut out | "Could not be saved"; the whole image is never sent | `UploadEngineTest` |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
 opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.
@@ -106,6 +116,8 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 |---|---|
 | Real format, animation | `ImageFormatTest`, `DefaultImageInspectorTest` |
 | Signs of a screenshot, the app's name | `DefaultScreenshotDetectorTest` |
+| Cutting and metadata, on a device | `CropOnDeviceTest` (`./gradlew :local-images:connectedAndroidDeviceTest`) |
+| The frame and the crop screen | `CropFrameTest`, `SaveSheetViewModelTest`, `DefaultFrameFinderTest` |
 | Copies and their end | `FileDraftsTest` |
 | Collections, rules, last choice | `DefaultSavingInteractorTest`, `SaveChoicesServiceTest` |
 | The queue on the disk | `UploadStoreTest` |

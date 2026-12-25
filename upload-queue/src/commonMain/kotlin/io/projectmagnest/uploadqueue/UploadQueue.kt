@@ -3,6 +3,7 @@ package io.projectmagnest.uploadqueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.io.files.Path
 import io.projectmagnest.auth.SessionOwner
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
 import kotlin.time.Instant
@@ -17,8 +18,15 @@ data class UploadTarget(val collectionId: String? = null, val collectionName: St
  * @param fileName of the image in the folder that is handed over.
  * @param name what the other app calls the image.
  * @param screenshot `null` for an ordinary image.
+ * @param crop the part to upload; `null`: the file as it is.
  */
-data class NewUpload(val fileName: String, val image: LocalImage, val name: String?, val screenshot: Screenshot? = null)
+data class NewUpload(
+    val fileName: String,
+    val image: LocalImage,
+    val name: String?,
+    val screenshot: Screenshot? = null,
+    val crop: CropRect? = null,
+)
 
 /** One share: all its images go to the same place in the same quality. */
 data class NewBatch(val owner: SessionOwner, val target: UploadTarget, val quality: SaveQuality, val uploads: List<NewUpload>)
@@ -27,6 +35,7 @@ data class NewBatch(val owner: SessionOwner, val target: UploadTarget, val quali
  * A saved image in the queue.
  *
  * @param picture a file that shows the image: the image itself while it waits, a small one afterwards. `null`: there is none.
+ * @param crop the part of [picture] that is saved; `null`: all of it.
  * @param missingCollection the name of the collection the user chose, when it was deleted meanwhile and the image goes to Unsorted.
  */
 data class QueuedUpload(
@@ -39,6 +48,7 @@ data class QueuedUpload(
     val state: UploadState,
     val missingCollection: String? = null,
     val screenshot: Screenshot? = null,
+    val crop: CropRect? = null,
 )
 
 sealed interface UploadState {

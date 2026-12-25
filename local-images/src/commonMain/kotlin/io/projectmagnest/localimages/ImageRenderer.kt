@@ -13,4 +13,10 @@ interface ImageRenderer {
      * not take.
      */
     suspend fun toJpeg(source: Path, target: Path): Boolean
+
+    /**
+     * Only [crop] of the image, upright, with its colours and with date, place and camera; nothing else of the file comes along. PNG stays
+     * PNG, a transparent image becomes one, everything else is a JPEG of quality 95. A very large part is scaled down to 50 megapixels.
+     */
+    suspend fun crop(source: Path, target: Path, crop: CropRect): Boolean
 }

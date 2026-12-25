@@ -9,10 +9,30 @@
     <string name="saving_image_screenshot">Screenshot</string>
     <string name="saving_image_screenshot_of">Screenshot from %1$s</string>
     <string name="saving_image_pixels">%1$s × %2$s px</string>
+    <string name="saving_image_cropped_to">cropped to %1$s</string>
+    <string name="saving_image_crop">Crop</string>
+    <string name="saving_image_crop_adjust">Adjust crop</string>
     <string name="saving_image_preparing">Getting the image…</string>
     <string name="saving_images_preparing">Getting the images…</string>
     <string name="saving_image_cannot_save">Cannot save</string>
     <string name="saving_image_number">Image %1$d of %2$d</string>
+
+    <string name="saving_crop_title_found">Crop: screenshot found</string>
+    <string name="saving_crop_title_unsure">Crop: frame not sure</string>
+    <string name="saving_crop_title_photo">Crop a photo</string>
+    <string name="saving_crop_unsure_note">Magnest could not find the image, so the frame leaves out only the system bars. Adjust it if needed.</string>
+    <string name="saving_crop_position">%1$d of %2$d</string>
+    <string name="saving_crop_whole">Use whole image</string>
+    <string name="saving_crop_undo">Undo crop</string>
+    <string name="saving_crop_done">Done</string>
+    <string name="saving_crop_corner_top_left">Top left corner of the frame</string>
+    <string name="saving_crop_corner_top_right">Top right corner of the frame</string>
+    <string name="saving_crop_corner_bottom_left">Bottom left corner of the frame</string>
+    <string name="saving_crop_corner_bottom_right">Bottom right corner of the frame</string>
+    <string name="saving_crop_move_up">Move up</string>
+    <string name="saving_crop_move_down">Move down</string>
+    <string name="saving_crop_move_left">Move left</string>
+    <string name="saving_crop_move_right">Move right</string>
 
     <string name="saving_refused_some">%1$d of %2$d cannot be saved</string>
     <string name="saving_refused_only">This image cannot be saved: %1$s.</string>

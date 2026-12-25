@@ -4,6 +4,7 @@ import kotlinx.io.files.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import io.projectmagnest.auth.SessionOwner
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
@@ -18,6 +19,7 @@ import kotlin.time.Instant
  * @param key identifies this save for the server: a repeated request with it never makes a second copy.
  * @param file the image; after it was sent, the small picture that is left.
  * @param isTold the user knows that this image needs them.
+ * @param crop has to be cut out before the image is sent; `null`: nothing to cut, or done already.
  * @param outcome `null` while it has to be sent.
  */
 data class Upload(
@@ -35,6 +37,7 @@ data class Upload(
     val isTold: Boolean = false,
     val outcome: Outcome? = null,
     val screenshot: Screenshot? = null,
+    val crop: CropRect? = null,
 )
 
 @Serializable
@@ -74,7 +77,11 @@ internal data class StoredUpload(
     val outcome: Outcome? = null,
     val isScreenshot: Boolean = false,
     val screenshotApp: String? = null,
+    val crop: StoredCrop? = null,
 )
+
+@Serializable
+internal data class StoredCrop(val left: Int, val top: Int, val width: Int, val height: Int)
 
 internal fun Upload.toStored() = StoredUpload(
     key = key,
@@ -96,6 +103,7 @@ internal fun Upload.toStored() = StoredUpload(
     outcome = outcome,
     isScreenshot = screenshot != null,
     screenshotApp = screenshot?.app,
+    crop = crop?.run { StoredCrop(left, top, width, height) },
 )
 
 internal fun StoredUpload.toUpload(id: String, file: Path) = Upload(
@@ -113,4 +121,5 @@ internal fun StoredUpload.toUpload(id: String, file: Path) = Upload(
     isTold = isTold,
     outcome = outcome,
     screenshot = if (isScreenshot) Screenshot(screenshotApp) else null,
+    crop = crop?.run { CropRect(left, top, width, height) },
 )

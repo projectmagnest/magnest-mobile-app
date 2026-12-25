@@ -10,6 +10,7 @@ import kotlinx.io.files.Path
 import kotlinx.serialization.json.Json
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
@@ -178,7 +179,7 @@ class DefaultSavingInteractorTest {
 
     @Test
     fun `save hands everything to the queue for the current user`() = runTest {
-        val draft = DraftImage(Path("/drafts/d/2"), "Shot.png", image, Screenshot("Instagram"))
+        val draft = DraftImage(Path("/drafts/d/2"), "Shot.png", image, Screenshot("Instagram"), crop = CropRect(1, 0, 2, 2))
 
         assertTrue(interactor().save("d", listOf(draft), Mountains, SaveQuality.COMPRESSED))
 
@@ -186,7 +187,7 @@ class DefaultSavingInteractorTest {
             SessionOwner("key/1", "alex"),
             UploadTarget("m", "Mountains"),
             SaveQuality.COMPRESSED,
-            listOf(NewUpload("2", image, "Shot.png", Screenshot("Instagram"))),
+            listOf(NewUpload("2", image, "Shot.png", Screenshot("Instagram"), CropRect(1, 0, 2, 2))),
         )
         assertEquals(listOf("/drafts/d" to expected), queue.added)
     }

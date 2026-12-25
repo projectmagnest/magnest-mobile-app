@@ -200,16 +200,20 @@ class UploadEngine internal constructor(
     /** `null`: the image cannot be read any more. */
     private suspend fun prepare(upload: Upload): Upload? {
         if (!SystemFileSystem.exists(upload.file)) return null
-        if (upload.image.format != ImageFormat.HEIC) return upload
-        // It may be a JPEG already: the app can end between the two files.
+        if (upload.image.format != ImageFormat.HEIC && upload.crop == null) return upload
+        // It may be done already: the app can end between the two files. The new one has another size or format than the description says.
         var image = inspector.inspect(upload.file) ?: return null
-        if (image.format == ImageFormat.HEIC) {
-            if (!renderer.toJpeg(upload.file, files.draftOf(upload))) return null
+        val crop = upload.crop.takeIf { image.width == upload.image.width && image.height == upload.image.height }
+        if (crop != null || image.format == ImageFormat.HEIC) {
+            val draft = files.draftOf(upload)
+            val isDrawn = if (crop != null) renderer.crop(upload.file, draft, crop) else renderer.toJpeg(upload.file, draft)
+            // Never the whole image instead: the user cut something away.
+            if (!isDrawn) return null
             files.replaceImage(upload)
             image = inspector.inspect(upload.file) ?: return null
         }
-        store.update(upload.id) { it.copy(image = image) }
-        return upload.copy(image = image)
+        store.update(upload.id) { it.copy(image = image, crop = null) }
+        return upload.copy(image = image, crop = null)
     }
 
     private suspend fun settle(upload: Upload, result: SendResult) {

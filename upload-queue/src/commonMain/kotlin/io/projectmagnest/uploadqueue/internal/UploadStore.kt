@@ -56,6 +56,7 @@ class UploadStore internal constructor(
                     file = file,
                     addedAt = now,
                     screenshot = new.screenshot,
+                    crop = new.crop,
                 )
             }
         }

@@ -36,6 +36,9 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestSegmentedControl
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.saving.domain.draft.Refusal
+import io.projectmagnest.saving.ui.crop.CropIntents
+import io.projectmagnest.saving.ui.crop.CropScreen
+import io.projectmagnest.saving.ui.crop.NoCropIntents
 import io.projectmagnest.savingui.resources.Res
 import io.projectmagnest.savingui.resources.saving_cancel
 import io.projectmagnest.savingui.resources.saving_close
@@ -85,6 +88,8 @@ internal fun SaveSheet(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     when (val state = uiState) {
+        SaveSheetUxState.Opening -> Unit
+        is SaveSheetUxState.Cropping -> CropScreen(state.pages, state.current, viewModel)
         is SaveSheetUxState.Saved -> {
             val currentOnSaved by rememberUpdatedState(onSaved)
             LaunchedEffect(Unit) { currentOnSaved() }
@@ -109,7 +114,7 @@ private fun SaveSheetContent(uiState: SaveSheetUxState, intents: SaveSheetViewMo
                     SheetNote(stringResource(Res.string.saving_not_connected_message))
                 }
                 is SaveSheetUxState.Images -> {
-                    SharedImages(uiState)
+                    SharedImages(uiState, intents::onCrop)
                     if (!uiState.isNothingToSave) SaveOptions(uiState, intents)
                 }
                 else -> SheetTitle(pluralStringResource(Res.plurals.saving_sheet_title, 1, 1))
@@ -197,7 +202,9 @@ internal fun SheetTitle(text: String) = Text(
 internal fun SheetNote(text: String) =
     Text(text = text, style = MagnestTheme.typography.bodySmall, color = MagnestTheme.colors.textSecondary)
 
-private object NoIntents : SaveSheetViewModelContract {
+private object NoIntents :
+    SaveSheetViewModelContract,
+    CropIntents by NoCropIntents {
     override val uiState get() = error("previews pass the state")
     override var uiCallbacks: SaveSheetViewModelContract.UiCallbacks? = null
     override fun onImagesShared(addresses: List<String>) = Unit
@@ -207,6 +214,7 @@ private object NoIntents : SaveSheetViewModelContract {
     override fun onNewCollectionNameChange(name: String) = Unit
     override fun onNewCollectionDismissed() = Unit
     override fun onQualityPicked(quality: SaveQuality) = Unit
+    override fun onCrop(index: Int) = Unit
     override fun onSave() = Unit
     override fun onCancel() = Unit
     override fun onConnect() = Unit
@@ -221,7 +229,7 @@ private fun SheetPreview(uiState: SaveSheetUxState) = MagnestTheme {
     }
 }
 
-private val PreviewImage = SheetImage.Ready("", 3024, 4032, "3.1 MB")
+private val PreviewImage = SheetImage.Ready("", 3024, 4032, "3.1 MB", canCrop = true)
 
 private val PreviewPicker = CollectionPicker(
     listOf(CollectionRow(null, null, false), CollectionRow("1", "Mountains", true), CollectionRow("2", "Autumn palette", false)),

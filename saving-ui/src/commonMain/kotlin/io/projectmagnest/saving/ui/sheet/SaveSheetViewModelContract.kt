@@ -1,10 +1,13 @@
 package io.projectmagnest.saving.ui.sheet
 
 import kotlinx.coroutines.flow.StateFlow
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.choices.CollectionName
 import io.projectmagnest.saving.domain.choices.NameProblem
 import io.projectmagnest.saving.domain.draft.Refusal
+import io.projectmagnest.saving.ui.crop.CropIntents
+import io.projectmagnest.saving.ui.crop.CropPage
 import io.projectmagnest.uploadqueue.SaveQuality
 
 /** Why an image cannot be saved (MOB-IMG-9). */
@@ -29,6 +32,8 @@ sealed interface SheetImage {
      * @param width `null` when this phone cannot read the size.
      * @param size such as "3.1 MB".
      * @param screenshot `null` for an ordinary image.
+     * @param crop the part that will be saved; `null`: all of it.
+     * @param canCrop not an image that moves, or that this phone cannot read.
      */
     data class Ready(
         val path: String,
@@ -36,6 +41,8 @@ sealed interface SheetImage {
         val height: Int?,
         val size: String,
         val screenshot: Screenshot? = null,
+        val crop: CropRect? = null,
+        val canCrop: Boolean = false,
     ) : SheetImage
 
     /** @param path `null` when there is nothing to show. */
@@ -79,6 +86,9 @@ data class QualityChoice(val quality: SaveQuality, val canChoose: Boolean, val m
 enum class WaitingNote { SERVER_UNREACHABLE, SIGNED_OUT }
 
 sealed interface SaveSheetUxState {
+    /** Nothing is drawn: the next moment shows whether the sheet or the crop screen comes first. */
+    data object Opening : SaveSheetUxState
+
     /** The stored session is being read: a moment after a cold start. */
     data object Loading : SaveSheetUxState
 
@@ -109,11 +119,14 @@ sealed interface SaveSheetUxState {
         val isNothingToSave: Boolean get() = savable == 0
     }
 
+    /** The crop screen covers everything. @param current the page on the screen. */
+    data class Cropping(val pages: List<CropPage>, val current: Int) : SaveSheetUxState
+
     /** The sheet is gone, and a short message says what happens (MOB-IMG-8). @param collection `null` for Unsorted. */
     data class Saved(val count: Int, val collection: String?) : SaveSheetUxState
 }
 
-interface SaveSheetViewModelContract {
+interface SaveSheetViewModelContract : CropIntents {
 
     interface UiCallbacks {
         fun close()
@@ -140,6 +153,9 @@ interface SaveSheetViewModelContract {
     fun onNewCollectionNameChange(name: String)
     fun onNewCollectionDismissed()
     fun onQualityPicked(quality: SaveQuality)
+
+    /** Opens the crop screen. @param index of the image in the sheet. */
+    fun onCrop(index: Int)
     fun onSave()
 
     /** Cancel, Close, a tap beside the sheet and "back": nothing is saved and nothing stays on the phone. */

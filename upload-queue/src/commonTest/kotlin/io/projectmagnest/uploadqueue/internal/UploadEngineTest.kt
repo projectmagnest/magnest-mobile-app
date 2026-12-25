@@ -14,7 +14,9 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readString
+import kotlinx.io.writeString
 import io.projectmagnest.auth.AuthState
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.uploadqueue.UploadProblem
 import io.projectmagnest.uploadqueue.UploadState
@@ -160,6 +162,69 @@ class UploadEngineTest {
 
         assertEquals(listOf<UploadState>(UploadState.Failed(UploadProblem.UNREADABLE)), env.states())
         assertEquals(emptyList(), env.sent)
+    }
+
+    // endregion
+
+    // region cropping, MOB-IMG-5 and 6
+
+    private val part = CropRect(1, 0, 2, 2)
+
+    @Test
+    fun `only the cropped part is sent and it is cut once`() = runTest {
+        val env = started()
+        env.sender.answers += SendResult.NotNow()
+        env.save("the whole screen", crop = part)
+        advanceTimeBy(6.seconds)
+
+        assertEquals(listOf(part), env.images.crops)
+        assertEquals(List(2) { CROPPED.length.toLong() }, env.sender.requests.map { it.upload.image.sizeBytes })
+        assertEquals(1, env.sender.requests.map { it.upload.key }.distinct().size)
+    }
+
+    @Test
+    fun `a heic is cropped without being converted before`() = runTest {
+        val env = started()
+        env.save("heic", crop = part)
+        runCurrent()
+
+        assertEquals(listOf(part), env.images.crops)
+        assertEquals(CROPPED.length.toLong(), env.sender.requests.single().upload.image.sizeBytes)
+    }
+
+    @Test
+    fun `an image that was cut before the app ended is not cut again`() = runTest {
+        val env = started()
+        env.server.lose()
+        env.save("the whole screen", crop = part)
+        SystemFileSystem.sink(env.store.uploads.value!!.single().file).buffered().use { it.writeString(CROPPED) }
+
+        env.server.connection.value = env.server.connected()
+        runCurrent()
+
+        assertEquals(emptyList(), env.images.crops)
+        assertEquals(2, env.sender.requests.single().upload.image.width)
+    }
+
+    @Test
+    fun `an image that cannot be cropped is never sent as a whole`() = runTest {
+        val env = started()
+        env.images.canRead = false
+        env.save("the whole screen", crop = part)
+        runCurrent()
+
+        assertEquals(listOf<UploadState>(UploadState.Failed(UploadProblem.UNREADABLE)), env.states())
+        assertEquals(emptyList(), env.sent)
+    }
+
+    @Test
+    fun `the queue shows only the part until it is cut`() = runTest {
+        val env = started()
+        env.server.lose()
+        env.save("the whole screen", crop = part)
+
+        assertEquals(part, env.only().crop)
+        assertEquals(part, UploadTestEnv(this, root).apply { store.load() }.store.uploads.value!!.single().crop, "after a restart")
     }
 
     // endregion

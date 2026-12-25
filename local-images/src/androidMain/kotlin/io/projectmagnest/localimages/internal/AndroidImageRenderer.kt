@@ -2,19 +2,25 @@ package io.projectmagnest.localimages.internal
 
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.graphics.Rect
 import androidx.exifinterface.media.ExifInterface
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlin.math.sqrt
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
+import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import io.projectmagnest.libcommon.coroutines.DispatcherProvider
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
+import io.projectmagnest.localimages.CropRect
+import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.ImageRenderer
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.io.files.SystemFileSystem
 
 /** `ImageDecoder` turns the picture upright and keeps its colour space, which `compress` writes into the file. */
 @Inject
@@ -34,6 +40,24 @@ class AndroidImageRenderer internal constructor(private val dispatchers: Dispatc
     override suspend fun toJpeg(source: Path, target: Path): Boolean = render(target) {
         write(decode(source) { _, _ -> }, target, QUALITY)
         copyMetadata(source, target)
+    }
+
+    override suspend fun crop(source: Path, target: Path, crop: CropRect): Boolean = render(target) {
+        val format = SystemFileSystem.source(source).buffered().use(ImageFormat::peek)
+        val bitmap = if (format in CUT_IN_STRIPS) StripCutter.cut(source, crop, MAX_PIXELS) else cutWhole(source, crop)
+        val keepsPng = format == ImageFormat.PNG || format == ImageFormat.GIF || bitmap.hasAlpha()
+        write(bitmap, target, QUALITY, if (keepsPng) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG)
+        copyMetadata(source, target)
+    }
+
+    /** For the formats that Android only unpacks as a whole. */
+    private fun cutWhole(source: Path, crop: CropRect): Bitmap = decode(source) { width, height ->
+        require(crop.right <= width && crop.bottom <= height) { "the frame lies outside of the image" }
+        val scale = minOf(1.0, sqrt(MAX_PIXELS.toDouble() / crop.pixels))
+        if (scale < 1) setTargetSize((width * scale).toInt(), (height * scale).toInt())
+        val left = (crop.left * scale).toInt()
+        val top = (crop.top * scale).toInt()
+        setCrop(Rect(left, top, left + (crop.width * scale).toInt().coerceAtLeast(1), top + (crop.height * scale).toInt().coerceAtLeast(1)))
     }
 
     private suspend fun render(target: Path, block: () -> Unit): Boolean = withContext(dispatchers.io) {
@@ -62,9 +86,14 @@ class AndroidImageRenderer internal constructor(private val dispatchers: Dispatc
             decoder.configure(info.size.width, info.size.height)
         }
 
-    private fun write(bitmap: Bitmap, target: Path, quality: Int) {
+    private fun write(
+        bitmap: Bitmap,
+        target: Path,
+        quality: Int,
+        format: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG,
+    ) {
         val isWritten = try {
-            FileOutputStream(target.toString()).use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
+            FileOutputStream(target.toString()).use { bitmap.compress(format, quality, it) }
         } finally {
             bitmap.recycle()
         }
@@ -74,13 +103,17 @@ class AndroidImageRenderer internal constructor(private val dispatchers: Dispatc
     private fun copyMetadata(source: Path, target: Path) {
         val from = ExifInterface(source.toString())
         val to = ExifInterface(target.toString())
-        KEPT_TAGS.forEach { tag -> from.getAttribute(tag)?.let { to.setAttribute(tag, it) } }
+        val kept = KEPT_TAGS.mapNotNull { tag -> from.getAttribute(tag)?.let { tag to it } }
+        if (kept.isEmpty()) return
+        kept.forEach { (tag, value) -> to.setAttribute(tag, value) }
         to.saveAttributes()
     }
 
     private companion object {
         const val QUALITY = 95
         const val THUMBNAIL_QUALITY = 85
+        const val MAX_PIXELS = 50_000_000L
+        val CUT_IN_STRIPS = setOf(ImageFormat.JPEG, ImageFormat.PNG, ImageFormat.WEBP)
 
         /** Date, place and camera. Not the orientation: the picture is upright now. */
         val KEPT_TAGS = listOf(

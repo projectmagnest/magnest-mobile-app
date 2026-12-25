@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -17,16 +18,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import io.projectmagnest.images.ui.MagnestLocalImage
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerStyle
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonSize
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.saving.domain.draft.Refusal
+import io.projectmagnest.saving.ui.SharedPicture
+import io.projectmagnest.saving.ui.imageArea
 import io.projectmagnest.saving.ui.imageTitle
 import io.projectmagnest.savingui.resources.Res
 import io.projectmagnest.savingui.resources.saving_image_cannot_save
+import io.projectmagnest.savingui.resources.saving_image_crop
+import io.projectmagnest.savingui.resources.saving_image_crop_adjust
+import io.projectmagnest.savingui.resources.saving_image_cropped_to
 import io.projectmagnest.savingui.resources.saving_image_number
 import io.projectmagnest.savingui.resources.saving_image_pixels
 import io.projectmagnest.savingui.resources.saving_image_preparing
@@ -45,7 +53,7 @@ import io.projectmagnest.savingui.resources.saving_sheet_title
 
 /** The upper part of the sheet: what was shared, and what of it cannot be saved. */
 @Composable
-internal fun SharedImages(state: SaveSheetUxState.Images) {
+internal fun SharedImages(state: SaveSheetUxState.Images, onCrop: (index: Int) -> Unit) {
     val dimens = MagnestTheme.dimens
     val images = state.images
     // Without anything to save, all of them are meant.
@@ -59,6 +67,15 @@ internal fun SharedImages(state: SaveSheetUxState.Images) {
                 SheetTitle(title)
                 SheetNote(only.describe())
             }
+        }
+        if (only is SheetImage.Ready && only.canCrop) {
+            MagnestButton(
+                text = stringResource(if (only.crop == null) Res.string.saving_image_crop else Res.string.saving_image_crop_adjust),
+                onClick = { onCrop(0) },
+                variant = MagnestButtonVariant.Secondary,
+                size = MagnestButtonSize.Small,
+                icon = MagnestIcons.Crop,
+            )
         }
     } else {
         Column {
@@ -114,8 +131,16 @@ private fun SheetImage.describe(): String = when (this) {
     is SheetImage.Refused -> stringResource(Res.string.saving_image_cannot_save)
     is SheetImage.Ready -> listOfNotNull(
         imageTitle(screenshot),
-        if (width != null && height != null) stringResource(Res.string.saving_image_pixels, width, height) else null,
-        size,
+        when {
+            crop != null -> stringResource(
+                Res.string.saving_image_cropped_to,
+                stringResource(Res.string.saving_image_pixels, crop.width, crop.height),
+            )
+            width != null && height != null -> stringResource(Res.string.saving_image_pixels, width, height)
+            else -> null
+        },
+        // Nobody knows the size of the cropped file yet.
+        size.takeIf { crop == null },
     ).joinToString(" · ")
 }
 
@@ -132,7 +157,9 @@ private fun Thumbnail(image: SheetImage, description: String?) {
         modifier = Modifier.size(dimens.thumbnail).clip(RoundedCornerShape(dimens.radiusMedium)).background(colors.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        if (path != null) MagnestLocalImage(path, description, Modifier.fillMaxSize())
+        val area = (image as? SheetImage.Ready)?.let { imageArea(it.width, it.height, it.crop) }
+        if (path != null) SharedPicture(path, area, description, Modifier.fillMaxSize())
+        if (area != null) CropMark(Modifier.align(Alignment.BottomStart))
         if (image is SheetImage.Refused) {
             if (path != null) Box(Modifier.fillMaxSize().background(colors.scrim))
             Icon(
@@ -143,4 +170,21 @@ private fun Thumbnail(image: SheetImage, description: String?) {
             )
         }
     }
+}
+
+/** Tells that only a part of the image is saved. */
+@Composable
+private fun CropMark(modifier: Modifier = Modifier) {
+    val dimens = MagnestTheme.dimens
+    Icon(
+        imageVector = MagnestIcons.Crop,
+        contentDescription = null,
+        tint = MagnestTheme.colors.primary,
+        modifier = modifier
+            .padding(dimens.spaceTiny)
+            .clip(RoundedCornerShape(dimens.radiusSmall))
+            .background(MagnestTheme.colors.scrim)
+            .padding(dimens.spaceTiny)
+            .size(dimens.spaceMedium),
+    )
 }

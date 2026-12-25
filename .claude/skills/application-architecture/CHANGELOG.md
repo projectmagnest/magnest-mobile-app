@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- PRJ-SAVE-18 to 20: cropping: where the frame lives, what the new file contains, the crop screen (MOB-IMG-5, 6)
 - PRJ-SAVE-17: the signs of a screenshot and the app's name (MOB-IMG-4); PRJ-SAVE-01 points to it
 - PRJ-SAVE-16: "+" uses the window for shared images (MOB-LIB-3)
 - PRJ-SAVE-14, 15, PRJ-CONN-02: "Wi-Fi only", and notifications decided in the module, drawn by the host (MOB-IMG-11, 13)

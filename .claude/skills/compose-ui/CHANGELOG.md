@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- images-ui: `MagnestLocalImagePart` shows the part of a file that will be saved (MOB-IMG-5, 6)
 - uikit: `MagnestFloatingButton`, token `floatingButton` (MOB-LIB-3)
 - uikit: `MagnestSwitchRow`; host chrome: `StatusBarAction.label` makes a mark with a number (MOB-IMG-11, 12)
 - dimens: token `stateIcon`, the round picture of an empty screen (MOB-IMG-12)

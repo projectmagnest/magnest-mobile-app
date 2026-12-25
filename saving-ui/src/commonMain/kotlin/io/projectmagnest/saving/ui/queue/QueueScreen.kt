@@ -1,5 +1,6 @@
 package io.projectmagnest.saving.ui.queue
 
+import io.projectmagnest.saving.ui.SharedPicture
 import io.projectmagnest.saving.ui.imageTitle
 import io.projectmagnest.savingui.resources.saving_queue_waiting_wifi
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -42,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import io.projectmagnest.images.ui.MagnestLocalImage
 import io.projectmagnest.libui.ui.compose.statusbar.AppStatusBarConfig
 import io.projectmagnest.libui.ui.compose.statusbar.SetAppStatusBar
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerAction
@@ -166,7 +166,7 @@ private fun UploadRow(row: QueueRow, actions: QueueViewModelContract, onOpenImag
     val colors = MagnestTheme.colors
     Row(Modifier.fillMaxWidth().padding(vertical = dimens.spaceMedium), horizontalArrangement = Arrangement.spacedBy(dimens.spaceMedium)) {
         Box(Modifier.size(dimens.thumbnail).clip(RoundedCornerShape(dimens.radiusMedium)).background(colors.surfaceVariant)) {
-            row.picture?.let { MagnestLocalImage(it, contentDescription = null, Modifier.fillMaxSize()) }
+            row.picture?.let { SharedPicture(it, row.area, contentDescription = null, Modifier.fillMaxSize()) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.spaceTiny)) {
             Text(imageTitle(row.screenshot), style = MagnestTheme.typography.labelLarge, color = colors.onSurface)

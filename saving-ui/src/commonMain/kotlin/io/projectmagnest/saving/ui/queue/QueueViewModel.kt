@@ -16,6 +16,7 @@ import io.projectmagnest.libui.base.BaseViewModel
 import io.projectmagnest.saving.domain.choices.SaveRules
 import io.projectmagnest.saving.domain.queue.QueueContent
 import io.projectmagnest.saving.domain.queue.QueueInteractor
+import io.projectmagnest.saving.ui.imageArea
 import io.projectmagnest.saving.ui.sheet.problemOf
 import io.projectmagnest.uploadqueue.QueuedUpload
 import io.projectmagnest.uploadqueue.UploadState
@@ -71,6 +72,7 @@ private fun QueuedUpload.toRow(rules: SaveRules?) = QueueRow(
     picture = picture?.toString(),
     collection = target.collectionName,
     screenshot = screenshot,
+    area = imageArea(image.width, image.height, crop),
     state = when (val state = state) {
         is UploadState.Uploading -> QueueRowState.Uploading(state.percent)
         UploadState.Waiting -> QueueRowState.Waiting
@@ -78,7 +80,7 @@ private fun QueuedUpload.toRow(rules: SaveRules?) = QueueRow(
         UploadState.WaitingForWifi -> QueueRowState.WaitingForWifi
         UploadState.WaitingForSignIn -> QueueRowState.WaitingForSignIn
         is UploadState.AlreadySaved -> QueueRowState.AlreadySaved(state.itemId)
-        is UploadState.Failed -> QueueRowState.Failed(state.problem, rules.problemOf(image))
+        is UploadState.Failed -> QueueRowState.Failed(state.problem, rules.problemOf(image, crop))
         is UploadState.Finished -> QueueRowState.Finished(state.at, state.itemId, missingCollection)
     },
 )

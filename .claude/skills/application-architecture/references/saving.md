@@ -16,7 +16,8 @@ interface ScreenshotDetector { suspend fun detect(file: Path, image: LocalImage,
 interface SharedImages { fun open(address: String): SharedImage? }          // :saving; null: refused or not readable
 interface Drafts { fun new(): String; suspend fun copy(draft, index, address): DraftResult; fun discard(draft: String)
                    suspend fun handOver(draft, take: suspend (Path) -> Boolean): Boolean }
-interface ImageRenderer { suspend fun thumbnail(source, target, side); suspend fun toJpeg(source, target): Boolean }   // :local-images
+interface ImageRenderer { suspend fun thumbnail(source, target, side); suspend fun toJpeg(source, target): Boolean
+                          suspend fun crop(source, target, crop: CropRect): Boolean }   // :local-images
 interface UploadQueue { val uploads: Flow<List<QueuedUpload>>               // of the signed-in user, or of the one whose session ended
                         suspend fun add(folder: Path, batch: NewBatch): Boolean; fun retryNow()
                         suspend fun retry(id); suspend fun saveAnyway(id); suspend fun delete(id); suspend fun deleteAll() }
@@ -69,6 +70,22 @@ saves; the picker needs no permission. Its file names are not the real ones on n
 file name, else from the package name if Android shows that app to us; no `<queries>` are added for it. Everything read from the block may be missing.
 *Why:* MOB-IMG-4: unclear means ordinary; and newer photo pickers hide the name, so the other signs have to do. A new sign needs a test
 with a file that has only this sign, and one with a camera.
+<!-- origin: project -->
+
+**PRJ-SAVE-18** — A crop is a `CropRect` in pixels of the upright image and travels next to the untouched file: `DraftImage.crop`,
+`NewUpload.crop`, the stored description. `UploadEngine` cuts once, before the first try, and replaces the file; whether that was done already
+shows in the size of the file. If cutting fails the upload fails: the whole image is never sent instead. *Why:* "Undo crop" costs nothing,
+Save stays quick, and what the user cut away must not leave the phone.
+<!-- origin: project -->
+
+**PRJ-SAVE-19** — `ImageRenderer.crop` writes a new file with the pixels and a fixed list of tags (date, place, camera). Never copy the
+metadata as a block: previews and Samsung's block show or name what was cut away. `StripCutter` reads the part in strips, so that memory
+follows the part and not the photo. *Checked by* `:local-images:connectedAndroidDeviceTest` (bitmaps need a device).
+<!-- origin: project -->
+
+**PRJ-SAVE-20** — The crop screen is a state of the sheet (`SaveSheetUxState.Cropping`), not a destination: both work on the same images, and
+the first screenshot opens it before the sheet. Its logic is in the pure classes `CropEditing` and `CropRect.moved`, its intents in
+`CropIntents`. `Opening` draws nothing until it is clear which of the two comes first.
 <!-- origin: project -->
 
 ## 5. Choices

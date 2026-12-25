@@ -18,11 +18,14 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
 import io.projectmagnest.coretesting.TestDispatcherProvider
 import io.projectmagnest.files.local.NoBackupFolder
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.ImageInspector
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.localimages.ScreenshotDetector
+import io.projectmagnest.saving.domain.frame.FoundFrame
+import io.projectmagnest.saving.domain.frame.FrameFinder
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -48,6 +51,10 @@ private class FakeSharedImages : SharedImages {
 private class FakeInspector(var isDamaged: Boolean = false) : ImageInspector {
     override suspend fun inspect(file: Path): LocalImage? =
         if (isDamaged) null else LocalImage(ImageFormat.JPEG, SystemFileSystem.metadataOrNull(file)!!.size, 40, 30, false)
+}
+
+private object FakeFrames : FrameFinder {
+    override suspend fun find(file: Path, image: LocalImage) = FoundFrame(CropRect(0, 1, 40, 20), isSure = true)
 }
 
 /** Says which name it was asked about. */
@@ -81,6 +88,7 @@ class FileDraftsTest {
         shared,
         inspector,
         FakeScreenshots,
+        FakeFrames,
         object : NoBackupFolder {
             override val path = root
         },
@@ -111,6 +119,7 @@ class FileDraftsTest {
         assertContentEquals(Jpeg, SystemFileSystem.source(ready.draft.file).buffered().use { it.readByteArray() })
         assertEquals("a.jpg", ready.draft.name)
         assertEquals(Screenshot("app of a.jpg"), ready.draft.screenshot)
+        assertEquals(CropRect(0, 1, 40, 20), ready.draft.frame?.rect)
         assertEquals(Jpeg.size.toLong(), ready.draft.image.sizeBytes)
         assertEquals(1, files().size)
     }

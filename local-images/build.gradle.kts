@@ -8,6 +8,10 @@ plugins {
 kotlin {
     android {
         namespace = "io.projectmagnest.localimages"
+        // Bitmaps need a device: `./gradlew :local-images:connectedAndroidDeviceTest`, not part of the default gate (TEST-05).
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
     }
 
     sourceSets {
@@ -21,6 +25,14 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":core-testing"))
+        }
+        getByName("androidDeviceTest").dependencies {
+            implementation(kotlin("test"))
+            implementation(project(":lib-common"))
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.androidx.exifinterface)
+            implementation(libs.androidx.junit)
+            implementation(libs.androidx.espresso.core) // brings the instrumentation runner
         }
     }
 }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.io.files.Path
 import io.projectmagnest.coretesting.runMainTest
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
@@ -22,6 +23,10 @@ import io.projectmagnest.saving.domain.choices.SaveServer
 import io.projectmagnest.saving.domain.draft.DraftImage
 import io.projectmagnest.saving.domain.draft.DraftResult
 import io.projectmagnest.saving.domain.draft.Refusal
+import io.projectmagnest.saving.domain.frame.FoundFrame
+import io.projectmagnest.saving.ui.crop.CropHandle
+import io.projectmagnest.saving.ui.crop.CropKind
+import io.projectmagnest.saving.ui.crop.CropPage
 import io.projectmagnest.uploadqueue.SaveQuality
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +47,8 @@ private val Rules = SaveRules(35 * MB, 100_000_000, 1024, 95, originalsAllowed =
 /** Copies come when the test hands them out. */
 private class FakeSavingInteractor(private val connected: Boolean = true) : SavingInteractor {
     data class Save(val draft: String, val files: List<String>, val collection: SaveCollection?, val quality: SaveQuality)
+
+    val savedCrops = mutableListOf<List<CropRect?>>()
 
     val copies = mutableMapOf<String, CompletableDeferred<DraftResult>>()
     val copied = mutableListOf<String>()
@@ -78,6 +85,7 @@ private class FakeSavingInteractor(private val connected: Boolean = true) : Savi
         return creation.await()
     }
     override suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean {
+        savedCrops += images.map { it.crop }
         if (hasRoom) saves += Save(draft, images.map { it.file.name }, collection, quality)
         return hasRoom
     }
@@ -118,17 +126,138 @@ class SaveSheetViewModelTest {
     private val SaveSheetViewModel.names get() = sheet.collections.rows.map { it.name }
     private val SaveSheetViewModel.selected get() = sheet.collections.rows.filter { it.isSelected }.map { it.name }
 
+    // region MOB-IMG-5 and 6 cropping
+
+    private val picture = CropRect(0, 351, 1080, 1076)
+    private fun screenshot(index: Int = 0, isSure: Boolean = true) = DraftResult.Ready(
+        DraftImage(
+            Path("/d/$index"),
+            "$index.jpg",
+            LocalImage(ImageFormat.JPEG, 5 * MB, 1080, 2340, isAnimated = false),
+            Screenshot("Instagram"),
+            FoundFrame(picture, isSure),
+        ),
+    )
+
+    private val SaveSheetViewModel.cropping get() = assertIs<SaveSheetUxState.Cropping>(uiState.value)
+    private val SaveSheetViewModel.page get() = cropping.run { pages[current] }
+    private val SaveSheetViewModel.only get() = sheet.images.single() as SheetImage.Ready
+
+    @Test
+    fun `one screenshot opens the crop screen first with the frame set`() = runMainTest {
+        val vm = sheet(screenshot())
+
+        assertEquals(CropPage("/d/0", 1080, 2340, Screenshot("Instagram"), picture, CropKind.FOUND), vm.page)
+        vm.onCropDone()
+
+        assertEquals(picture, vm.only.crop)
+        vm.onSave()
+        assertEquals(listOf(listOf<CropRect?>(picture)), interactor.savedCrops)
+    }
+
+    @Test
+    fun `an unsure frame says so until the user has seen it`() = runMainTest {
+        val vm = sheet(screenshot(isSure = false))
+        assertEquals(CropKind.UNSURE, vm.page.kind)
+
+        vm.onFrameMove(CropHandle.TOP, 0f, 500f)
+        vm.onCropDone()
+        vm.onCrop(0)
+
+        assertEquals(CropKind.FOUND, vm.page.kind)
+        assertEquals(CropRect.ofEdges(0, 500, 1080, 1427), vm.page.frame)
+    }
+
+    @Test
+    fun `the whole image of a screenshot is saved when the user says so`() = runMainTest {
+        val vm = sheet(screenshot())
+        vm.onWholeImage()
+
+        assertEquals(null, vm.only.crop)
+        vm.onSave()
+        assertEquals(listOf(listOf<CropRect?>(null)), interactor.savedCrops)
+    }
+
+    @Test
+    fun `back on the first crop screen leaves everything`() = runMainTest {
+        sheet(screenshot()).onCropBack()
+
+        assertEquals(listOf("close"), closed)
+        assertEquals(emptyList(), interactor.saves)
+    }
+
+    @Test
+    fun `a photo is cropped only when asked and starts with the whole image`() = runMainTest {
+        val vm = sheet(ready(0))
+        assertEquals(true, vm.only.canCrop)
+
+        vm.onCrop(0)
+        assertEquals(CropRect.whole(3024, 4032), vm.page.frame)
+        assertEquals(CropKind.PHOTO, vm.page.kind)
+        vm.onCropDone()
+        assertEquals(null, vm.only.crop, "an untouched frame is no crop")
+
+        vm.onCrop(0)
+        vm.onFrameMove(CropHandle.BOTTOM_RIGHT, 1000f, 2000f)
+        vm.onCropDone()
+        assertEquals(CropRect(0, 0, 1000, 2000), vm.only.crop)
+
+        vm.onCrop(0)
+        vm.onWholeImage()
+        assertEquals(null, vm.only.crop)
+    }
+
+    @Test
+    fun `back from the crop screen changes nothing`() = runMainTest {
+        val vm = sheet(ready(0))
+        vm.onCrop(0)
+        vm.onFrameMove(CropHandle.BOTTOM_RIGHT, 1000f, 2000f)
+
+        vm.onCropBack()
+
+        assertEquals(null, vm.only.crop)
+        assertEquals(emptyList(), closed)
+    }
+
+    @Test
+    fun `an animated image and one this phone cannot read are not cropped`() = runMainTest {
+        fun with(width: Int?, isAnimated: Boolean) =
+            DraftResult.Ready(DraftImage(Path("/d/0"), null, LocalImage(ImageFormat.AVIF, 5, width, width, isAnimated)))
+        listOf(with(null, false), with(40, true)).forEach { image ->
+            val interactor = FakeSavingInteractor().apply { answer("a", image) }
+            val vm = vm(interactor).apply { onImagesShared(listOf("a")) }
+
+            vm.onCrop(0)
+
+            assertEquals(false, vm.only.canCrop)
+        }
+    }
+
+    @Test
+    fun `nothing is drawn until it is clear what comes first and a slow copy is shown`() = runMainTest {
+        val vm = vm()
+        vm.onImagesShared(listOf("a"))
+        assertEquals(SaveSheetUxState.Opening, vm.uiState.value)
+
+        advanceTimeBy(500)
+
+        assertEquals(listOf<SheetImage>(SheetImage.Preparing), vm.sheet.images)
+    }
+
+    // endregion
+
     // region MOB-IMG-1 sharing
 
     @Test
     fun `an image is copied at once and then described`() = runMainTest {
         val vm = vm()
         vm.onImagesShared(listOf("a"))
+        advanceTimeBy(500)
         assertEquals(listOf<SheetImage>(SheetImage.Preparing), vm.sheet.images)
 
         interactor.answer("a", ready(0))
 
-        assertEquals(listOf<SheetImage>(SheetImage.Ready("/d/0", 3024, 4032, "3.1 MB")), vm.sheet.images)
+        assertEquals(listOf<SheetImage>(SheetImage.Ready("/d/0", 3024, 4032, "3.1 MB", canCrop = true)), vm.sheet.images)
     }
 
     @Test
@@ -138,6 +267,7 @@ class SaveSheetViewModelTest {
         val ready = ready(0)
 
         interactor.answer("a", ready.copy(draft = ready.draft.copy(screenshot = Screenshot("Instagram"))))
+        vm.onCropDone()
 
         assertEquals(Screenshot("Instagram"), (vm.sheet.images.single() as SheetImage.Ready).screenshot)
     }

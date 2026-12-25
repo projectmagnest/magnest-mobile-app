@@ -1,5 +1,6 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.uploadqueue.UploadSettings
 import io.projectmagnest.uploadqueue.UploadNotifier
 import io.projectmagnest.uploadqueue.SendingNotice
@@ -112,22 +113,30 @@ internal class FakeSender : ImageSender {
     }
 }
 
-/** A file that holds "heic" is a HEIC image, any other one a JPEG. */
+/** A file that holds "heic" is a HEIC image, any other one a JPEG. All of them are 4 x 3, except for one that was cropped. */
 internal class FakeImages :
     ImageInspector,
     ImageRenderer {
     var canRead = true
+    val crops = mutableListOf<CropRect>()
     override suspend fun inspect(file: Path): LocalImage {
         val size = SystemFileSystem.metadataOrNull(file)!!.size
-        return LocalImage(if (size == 4L) ImageFormat.HEIC else ImageFormat.JPEG, size, 4, 3, isAnimated = false)
+        val side = if (size == CROPPED.length.toLong()) 2 else null
+        return LocalImage(if (size == 4L) ImageFormat.HEIC else ImageFormat.JPEG, size, side ?: 4, side ?: 3, isAnimated = false)
     }
     override suspend fun thumbnail(source: Path, target: Path, side: Int) = write(target, "small")
     override suspend fun toJpeg(source: Path, target: Path) = canRead && write(target, "converted")
+    override suspend fun crop(source: Path, target: Path, crop: CropRect): Boolean {
+        crops += crop
+        return canRead && write(target, CROPPED)
+    }
     private fun write(target: Path, text: String): Boolean {
         SystemFileSystem.sink(target).buffered().use { it.writeString(text) }
         return true
     }
 }
+
+internal const val CROPPED = "the part"
 
 internal class FakeBackground : BackgroundUploads {
     val plans = mutableListOf<Boolean>()
@@ -185,13 +194,21 @@ internal class UploadTestEnv(private val test: TestScope, private val root: Path
     val notices = UploadNotices(store, engine, auth, notifier, test.backgroundScope)
     val queue = DefaultUploadQueue(store, engine, auth, server, notices)
 
-    suspend fun save(vararg contents: String, owner: String = "alex", target: UploadTarget = UploadTarget("m", "Mountains")): Boolean {
+    suspend fun save(
+        vararg contents: String,
+        owner: String = "alex",
+        target: UploadTarget = UploadTarget(
+            "m",
+            "Mountains",
+        ),
+        crop: CropRect? = null,
+    ): Boolean {
         val folder = Path(root, "drafts", "${contents.contentHashCode()}")
         SystemFileSystem.createDirectories(folder)
         val uploads = contents.mapIndexed { index, text ->
             val file = Path(folder, "$index")
             SystemFileSystem.sink(file).buffered().use { it.writeString(text) }
-            NewUpload("$index", images.inspect(file), text)
+            NewUpload("$index", images.inspect(file), text, crop = crop)
         }
         return queue.add(folder, NewBatch(SessionOwner("key", owner), target, SaveQuality.ORIGINAL, uploads))
     }
