@@ -20,6 +20,10 @@
     "THEME_MODE": "dark-only"
   },
   "components": {
+    "ai-layer": {
+      "spec_version": "0.3.0",
+      "tier": "core"
+    },
     "architecture": {
       "spec_version": "0.3.0",
       "tier": "core"
@@ -68,6 +72,46 @@
     "home"
   ],
   "files": {
+    ".claude/.gitignore": {
+      "sha": "3814d4fabf3b6d4e7fe265939e828fa988b035d1d6ac985b10e7ea29cdcd63e0",
+      "source": "ai-layer/.claude/.gitignore"
+    },
+    ".claude/rules/compose-ui.md": {
+      "sha": "5fe211b2bb784768af4a990d0525ea3dad846b000ecbddb4313f16b7a345f63e",
+      "source": "ai-layer/.claude/rules/compose-ui.md"
+    },
+    ".claude/rules/domain.md": {
+      "sha": "e19bfb39ae278fe77aab729bfb49a28cf6788cab69997ee7379ff6ef8f64f1f9",
+      "source": "ai-layer/.claude/rules/domain.md"
+    },
+    ".claude/rules/gradle.md": {
+      "sha": "a5db906dbb1191ab00ae0966ce4f4e43004e8cc5c926ec034bb111ca4e15d6dd",
+      "source": "ai-layer/.claude/rules/gradle.md"
+    },
+    ".claude/rules/tests.md": {
+      "sha": "fefb4b510d693e68e3526ebbe86c1242b6e8306a60db00ee9c0392cb8fb6ebbf",
+      "source": "ai-layer/.claude/rules/tests.md"
+    },
+    ".claude/settings.json": {
+      "sha": "91593395818841699d531938f590c62c031009a1f2d6936bd1a9ac1e2c7b6790",
+      "source": "ai-layer/.claude/settings.json"
+    },
+    ".claude/skills/add-feature/CHANGELOG.md": {
+      "sha": "3ee476a9268966f7eac189aa2af01ef6661865724195e1bda736877d08de61de",
+      "source": "ai-layer/.claude/skills/add-feature/CHANGELOG.md"
+    },
+    ".claude/skills/add-feature/SKILL.md": {
+      "sha": "6cf61b330d263f5f648703f29d4c2a0af77120794e61a9bf2f088f73240ea7d6",
+      "source": "ai-layer/.claude/skills/add-feature/SKILL.md"
+    },
+    ".claude/skills/application-architecture/CHANGELOG.md": {
+      "sha": "d3dd673d3344b2164c0fda26e9848702c45d056425d58936ff1b34e8c5b00521",
+      "source": "ai-layer/.claude/skills/application-architecture/CHANGELOG.md"
+    },
+    ".claude/skills/application-architecture/SKILL.md": {
+      "sha": "57f1ccb717706779531a816f691b94919c2d11a576e75c28aad3d740e09c25de",
+      "source": "ai-layer/.claude/skills/application-architecture/SKILL.md"
+    },
     ".claude/skills/application-architecture/references/build-system.md": {
       "sha": "02bff543a6143c3210e4546b7a24f7bfe2f48ba1ae374f59cc7cea83c7f6e198",
       "source": "foundation/.claude/skills/application-architecture/references/build-system.md"
@@ -104,6 +148,14 @@
       "sha": "20010b6a588feedd8807d44ca0f63c59d12b1ba4f6fe2bd2a8ccbbcc2a78006d",
       "source": "foundation/.claude/skills/application-architecture/references/toolchain.md"
     },
+    ".claude/skills/compose-ui/CHANGELOG.md": {
+      "sha": "7c11842c9d801f23dd57eb1b0567ad3273629fc9dbfc8a799bc7e40c6cf0c2bd",
+      "source": "ai-layer/.claude/skills/compose-ui/CHANGELOG.md"
+    },
+    ".claude/skills/compose-ui/SKILL.md": {
+      "sha": "664719f9ed4b32087e02b9dad3009980885b02e7e0a312595f19d65b90eeba7e",
+      "source": "ai-layer/.claude/skills/compose-ui/SKILL.md"
+    },
     ".claude/skills/compose-ui/references/host-chrome.md": {
       "sha": "078e2caca8653b11954aa4d43227e6179ed1e0e6326dd6ee97d754c4b6cd1a38",
       "source": "architecture/.claude/skills/compose-ui/references/host-chrome.md"
@@ -120,6 +172,78 @@
       "sha": "4cd282a65addfc365d4c7329bf955d70a19a8c78c9ac6310dceb85e27c5e634d",
       "source": "architecture/.claude/skills/compose-ui/references/uikit.md"
     },
+    ".claude/skills/skills-maintenance/CHANGELOG.md": {
+      "sha": "dddbb5a911bee9acd4140986b7e3b750803bccd83780a4b0a69c7e66a8eb8dcb",
+      "source": "ai-layer/.claude/skills/skills-maintenance/CHANGELOG.md"
+    },
+    ".claude/skills/skills-maintenance/SKILL.md": {
+      "sha": "b06be19f824ad8fd3a5b5a31f26812892e51a88252ba4f9fdd483bd2fd4e6cc3",
+      "source": "ai-layer/.claude/skills/skills-maintenance/SKILL.md"
+    },
+    ".claude/skills/skills-maintenance/references/amend.md": {
+      "sha": "76ad865ebf3230acec870f39bad73ab9d896f4d43cafa910be01214a053393b5",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/amend.md"
+    },
+    ".claude/skills/skills-maintenance/references/audit.md": {
+      "sha": "f825d76fe939ee8fb0fe8ed7d8770b1e26b8ccd5a4a43bf626fbd979a4462b06",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/audit.md"
+    },
+    ".claude/skills/skills-maintenance/references/capture.md": {
+      "sha": "699063c822c89bcbec17e53bba9013b3fb3947c30a8257806f9a7ad7764b9d1b",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/capture.md"
+    },
+    ".claude/skills/skills-maintenance/references/hygiene.md": {
+      "sha": "a7f8538cc3e163ecfd27d5cbe934e1331852241ef08fb48746cd377448fb476c",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/hygiene.md"
+    },
+    ".claude/skills/skills-maintenance/references/new-skill.md": {
+      "sha": "f9fe271c8aaacb51dac46ea20a3469e9b229237e2ec7c1d2b9962e8c94778c3f",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/new-skill.md"
+    },
+    ".claude/skills/skills-maintenance/references/rename-module.md": {
+      "sha": "3fdf4bdfd76095bec7f6243323ca1ec1e027e07ef1e03974da9669698e39cead",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/rename-module.md"
+    },
+    ".claude/skills/skills-maintenance/references/upgrade.md": {
+      "sha": "ff6c7fdae19b871e542ec62aea42dae2b2dec34f83ce362037f419877a07e821",
+      "source": "ai-layer/.claude/skills/skills-maintenance/references/upgrade.md"
+    },
+    ".claude/workflow/ba-round-rules.md": {
+      "sha": "db2af81c00747610e53676b7a9af755d547be90f01785bf52e439b1c03077669",
+      "source": "ai-layer/.claude/workflow/ba-round-rules.md"
+    },
+    ".claude/workflow/general.md": {
+      "sha": "809573ef5c4cd85894ca0fafa82360e58c5a4e8a47fdb037a09a33c60402fda7",
+      "source": "ai-layer/.claude/workflow/general.md"
+    },
+    ".claude/workflow/templates/analysis.md": {
+      "sha": "dc843a0b156419136b68089122ea0cee447e2f63f383e8a3d87f5286fb942672",
+      "source": "ai-layer/.claude/workflow/templates/analysis.md"
+    },
+    ".claude/workflow/templates/ba-round.md": {
+      "sha": "20e13104ed49e14d99ca553589755b952fbb2fa7279afde711aaca513104b6ce",
+      "source": "ai-layer/.claude/workflow/templates/ba-round.md"
+    },
+    ".claude/workflow/templates/implementation-log.md": {
+      "sha": "01bd0e9b8990d9f159e50d718c01cc3a0dbbcf331485881dccfe952ec89c744b",
+      "source": "ai-layer/.claude/workflow/templates/implementation-log.md"
+    },
+    ".claude/workflow/templates/plan.md": {
+      "sha": "faef35b6e40c3da17f6fc0ad51fd802ec38f09988471318127ab02df41c46154",
+      "source": "ai-layer/.claude/workflow/templates/plan.md"
+    },
+    ".claude/workflow/templates/questions.md": {
+      "sha": "ed1c926048a1021ac97c0222b1b0da0628c7bbfdb73be252f697f12ac89c4839",
+      "source": "ai-layer/.claude/workflow/templates/questions.md"
+    },
+    ".claude/workflow/templates/task.md": {
+      "sha": "e0891b0ce120b397dbf6d25b5b5cf52f051a96737bc2c3da79e1c1e428abf28b",
+      "source": "ai-layer/.claude/workflow/templates/task.md"
+    },
+    ".claude/workflow/templates/verification.md": {
+      "sha": "24e922e889d9f3c08de0b1dc423fd5f693a5f7a4b4c7db2513b231e4d56ae8b1",
+      "source": "ai-layer/.claude/workflow/templates/verification.md"
+    },
     ".editorconfig": {
       "sha": "618a3fcc81790de28dad88e820ea7ad184e2c91957237e7940ec521e5e9cbd43",
       "source": "foundation/.editorconfig"
@@ -127,6 +251,10 @@
     ".gitignore": {
       "sha": "6a6a19327a3fb183eef6d59ea674d57d5d24edf2a9e8731c501c65d65a056061",
       "source": "foundation/.gitignore"
+    },
+    "CLAUDE.md": {
+      "sha": "79c9e09e401ecc32afd1748a316f601114c854e8b16791fa81f21647b2368fc4",
+      "source": "ai-layer/CLAUDE.md"
     },
     "androidApp/build.gradle.kts": {
       "sha": "47b1c22d9228a42276b0635fd45267619f2cf82a7173877746c61bdad3fcdc0f",
@@ -724,6 +852,26 @@
       "sha": "f53285375d545db346aeca1be500fcdb3f9cb677b1c0b1e616f7b1f681668127",
       "source": "architecture/shared/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/SharedApp.kt"
     },
+    "tools/skills/check-refs.ignore": {
+      "sha": "d49e01eda8119e87138d607fbda8160a9e595f187c63bf41c1d840fe0b888998",
+      "source": "ai-layer/tools/skills/check-refs.ignore"
+    },
+    "tools/skills/check-refs.sh": {
+      "sha": "29ca40b689f12c7ec642a715f63e834816aa16bbbe5bb48eee1212c17d7aa2c9",
+      "source": "ai-layer/tools/skills/check-refs.sh"
+    },
+    "tools/skills/lint.sh": {
+      "sha": "e784d142e7b1309b25e4a3b7ede49a05e9bbd8c9005aa6d820c48b2deb481fa1",
+      "source": "ai-layer/tools/skills/lint.sh"
+    },
+    "tools/skills/remind-capture.sh": {
+      "sha": "4e4e5b1d59ac6e541fba6f266d7731b136839926366e641be1f1f4d435592819",
+      "source": "ai-layer/tools/skills/remind-capture.sh"
+    },
+    "tools/skills/skills_tool.py": {
+      "sha": "f2eab20446e22662e86e6c5dcab43049ceac8a79e1be7bdcdbb8841ffb9e0791",
+      "source": "ai-layer/tools/skills/skills_tool.py"
+    },
     "version.properties": {
       "sha": "3a710b2607c7dc4376093ebd153efae65edea79483b275029a322889bd8bd99c",
       "source": "foundation/version.properties"
@@ -731,7 +879,8 @@
   },
   "install_order": [
     "foundation",
-    "architecture"
+    "architecture",
+    "ai-layer"
   ],
   "spec_version": "0.3.0",
   "stock": {
