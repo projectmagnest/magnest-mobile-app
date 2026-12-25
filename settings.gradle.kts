@@ -42,4 +42,6 @@ include(":feature-api")
 include(":core-testing")
 include(":network")
 include(":auth")
+include(":files")
+include(":images")
 // </arch-spec:includes>

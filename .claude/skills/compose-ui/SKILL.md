@@ -87,6 +87,7 @@ only token **values** change — never token names or call sites; follow the tok
 - [uikit.md](references/uikit.md) — kit inventory, button and row, text field, banner data, sheets, dialogs, icons (component: architecture)
 - [host-chrome.md](references/host-chrome.md) — app bar, banners, app menu via Set… effects, banner layering, insets (component: architecture)
 - [screen-layout.md](references/screen-layout.md) — anatomy of a screen, structure, previews, branded surfaces, system bars (component: architecture)
+- [images-ui.md](references/images-ui.md) — MagnestRemoteImage, MagnestAvatar (initials fallback), plain AsyncImage uses the same loader (component: images)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill

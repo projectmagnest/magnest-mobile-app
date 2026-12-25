@@ -23,6 +23,8 @@ kotlin {
             implementation(libs.metrox.viewmodel.compose)
             implementation(project(":network")) // HTTP stack; the host decides the server (ServerBindings)
             implementation(project(":auth")) // session: AuthManager, SessionShell for the session host extension
+            implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
+            implementation(project(":images")) // the Coil singleton loader over the credential-aware client
             // </arch-spec:shared-dependencies>
         }
     }

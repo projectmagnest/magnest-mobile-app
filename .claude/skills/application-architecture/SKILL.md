@@ -188,6 +188,7 @@ own line when installed.
 - [testing.md](references/testing.md) — the shared test kit, core-testing, fakes, what to test per layer, naming (component: architecture)
 - [network.md](references/network.md) — ApiClient.call, the server address and switching it, ServerHeader / ApiObserver / ServerCache seams, envelope + error helpers, HTTP logging (component: network)
 - [auth-session.md](references/auth-session.md) — AuthManager.signIn (the sign-in seam), one token per server, token storage, when a 401 ends the session, session host extension (component: auth-session)
+- [images.md](references/images.md) — :files (FilesConfig, FileUrlResolver), :images (the one Coil loader, whose credentials go to the current server only; cache keys per server) (component: images)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill
