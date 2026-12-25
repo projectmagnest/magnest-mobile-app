@@ -27,7 +27,7 @@ Installed components (one line each; components add their own line on install):
 - **foundation** — root Gradle files, version catalog, `build-logic` convention plugins (`projectmagnest.kmp.*`, `.feature.*`, `.android.*`), one version for both apps, signing in `androidApp/build.gradle.kts`.
 - **architecture** — kernel modules, the shared host (`:shared`) and the thin Android app (`:androidApp`), design system and UI kit, `:core-testing`, the reference feature `home`; new features via the **add-feature** skill.
 - **ai-layer** — this file, the skills in `.claude/skills/`, path-scoped rules in `.claude/rules/`, the task workflow in `.claude/workflow/`, skill tooling in `tools/skills/`.
-- **network** — `:network`: `ApiClient` (Ktor) for every endpoint, the runtime server address (`ServerProvider`, bound in `:shared` `ServerBindings.kt`), the one `Json`, example envelope, debug HTTP logging. Skill ref: `application-architecture/references/network.md`.
+- **network** — `:network`: `ApiClient` (Ktor) for every endpoint, the runtime server address (`ServerProvider`, bound in `:shared` `ServerBindings.kt`), the one `Json`, problem+json errors, debug HTTP logging. Skill ref: `application-architecture/references/network.md`.
 - **auth-session** — `:auth`: one long-lived token per server, stored encrypted (Keystore / Keychain), no refresh. The app brings its own sign-in screen and calls `AuthManager.signIn`; `:shared` `session/` navigates and shows the notice. Skill ref: `application-architecture/references/auth-session.md`.
 - **images** — `:files` (addresses of files on the current server) and `:images` (the one Coil loader over a `ServerHttpClientFactory` client, `MagnestRemoteImage`, `MagnestAvatar`); host config in `:shared` `FilesBindings.kt`. Skill refs: `application-architecture/references/images.md`, `compose-ui/references/images-ui.md`.
 - **paging** — `Pager<K, P, T, F>` (page numbers or cursors) in `:lib-common` (`io.projectmagnest.libcommon.paging`) + `PagingScrollTrigger` / `pagingFooter` in `:lib-ui`; recipe `.arch-spec/spec/specs/patterns/paginated-picker.md`. Skill refs: `application-architecture/references/paging.md`, `compose-ui/references/paging-ui.md`.
@@ -48,6 +48,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:core-testing` `io.projectmagnest.coretesting` — runMainTest, recordReports, TestDispatcherProvider, FakeTimeSource (commonTest only)
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature (`home` is the start destination)
 - `:network` `io.projectmagnest.network` — HTTP stack and its DI seams; no Compose, no session knowledge
+- `:api-client` `io.projectmagnest.apiclient` — the server's API, generated at build time from `api-client/openapi/`; data layers only
 - `:auth` `io.projectmagnest.auth` — session infrastructure; no UI, no Compose; plugs the bearer header into `:network`
 - `:files` `io.projectmagnest.files` — server-file addresses (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables

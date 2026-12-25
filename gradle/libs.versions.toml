@@ -52,6 +52,8 @@ turbine = "1.2.1"
 # --- component: network (also used by auth-session, images) ---
 ktor = "3.6.3"
 kotlinxSerialization = "1.13.0"
+# The command line tool: its Gradle plugin is not published for this version.
+openapiGenerator = "7.29.0"
 
 # --- component: media-store (androidx.startup also used by images) ---
 # Runs a component's process-start work from its own manifest, so the host's App class needs no edit.
@@ -118,6 +120,7 @@ ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-conte
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+openapi-generator-cli = { group = "org.openapitools", name = "openapi-generator-cli", version.ref = "openapiGenerator" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 # --- component: media-store (androidx.startup also used by images) ---
@@ -146,6 +149,7 @@ projectmagnest-android-application-compose = { id = "projectmagnest.android.appl
 projectmagnest-kmp-library = { id = "projectmagnest.kmp.library", version = "unspecified" }
 projectmagnest-kmp-compose = { id = "projectmagnest.kmp.compose", version = "unspecified" }
 projectmagnest-kmp-metro = { id = "projectmagnest.kmp.metro", version = "unspecified" }
+projectmagnest-kmp-openapi = { id = "projectmagnest.kmp.openapi", version = "unspecified" }
 projectmagnest-kmp-shared = { id = "projectmagnest.kmp.shared", version = "unspecified" }
 projectmagnest-feature-api = { id = "projectmagnest.feature.api", version = "unspecified" }
 projectmagnest-feature-ui = { id = "projectmagnest.feature.ui", version = "unspecified" }

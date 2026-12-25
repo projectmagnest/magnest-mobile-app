@@ -16,7 +16,8 @@ Contents: 1. What lives where · 2. The server · 3. Switching the server · 4. 
 | call an endpoint | inject `ApiClient`, `api.call(request, onFailure) { response -> rung }` |
 | the path of a request | `endpoint("v1", "items", id)`: one argument per segment, each encoded |
 | decode a body | `response.decode<T>(api.json)` |
-| envelope / error | `ApiResponse<T>`, `apiError(json)`, `apiErrorCode(json)`, `HttpStatus` |
+| errors | `apiError(json)` (ProblemDto, RFC 9457), `apiErrorCode(json)`, `HttpStatus` |
+| a Magnest endpoint | the generated classes of `:api-client`, inside `api.exchange` (NET-02 override) |
 | the current server | inject `ServerProvider`, read `current` at the moment you need it |
 | send a header to the server | contribute a `ServerHeader` |
 | look at error responses | contribute an `ApiObserver` |
@@ -116,7 +117,7 @@ class KtorItemsService internal constructor(private val api: ApiClient) : ItemsS
         onFailure = { ItemResult.Transient(it) },          // no server, no connection, timeout, undecodable body, switch
     ) { r ->
         when (r.status.value) {
-            HttpStatus.OK -> ItemResult.Success(r.decode<ApiResponse<ItemDto>>(api.json).data.toDomain())
+            HttpStatus.OK -> ItemResult.Success(r.decode<ItemDto>(api.json).toDomain())
             HttpStatus.UNAUTHORIZED -> ItemResult.SessionExpired
             HttpStatus.FORBIDDEN -> ItemResult.Refused(r.apiErrorCode(api.json))
             HttpStatus.NOT_FOUND -> ItemResult.Unavailable
@@ -132,10 +133,22 @@ Code that needs the `HttpClient` (a generated client) runs inside `api.exchange(
 NET-08 (a mark that keeps background calls from refreshing the session) is not in this version: there is no token refresh.
 <!-- origin: arch-spec NET-08 -->
 
-**NET-09** — This module exposes raw wire codes (`String?`) only; each feature maps them to its own vocabulary and declares its own
-payload DTOs. The envelope is an example: replace it in `dto/ApiEnvelope.kt` and `ApiError.kt`, for instance with RFC 9457
-`problem+json`. *Why:* a shared module that knows feature codes becomes the module every feature edits (DATA-24).
+~~**NET-09** — This module exposes raw wire codes (`String?`) only; each feature maps them to its own vocabulary and declares its own
+payload DTOs. The envelope is an example: replace it in the envelope DTO file and `ApiError.kt`, for instance with RFC 9457
+`problem+json`. *Why:* a shared module that knows feature codes becomes the module every feature edits (DATA-24).~~
 <!-- origin: arch-spec NET-09 -->
+
+> **Project override** — NET-09 — 2026-12-25
+> Rule: this module exposes raw wire codes (`String?`) only, read from problem details (`ProblemDto`); each feature maps them to its
+> own vocabulary. Payload types come from the generated `:api-client` and stay in the data layer (`<Transport>XService` maps them).
+> Reason: the server publishes its API description, so hand-written payload DTOs would only drift from it.
+
+**PRJ-NET-01** — Endpoints of the Magnest server are called through the classes generated in `:api-client`, created inside
+`api.exchange(onFailure) { server -> LibraryApi(server.baseUrl, this)… }`. The description in `api-client/openapi/` is a copy and is
+never edited; its README says where it comes from. A new tag is added to `apis` in `api-client/build.gradle.kts`. The tag "Items" does
+not compile with this generator (a query parameter named `in`) and needs a template fix first. Generated models with a token in them are
+mapped at once: their `toString()` holds it. *Why:* one contract with the server, and every rule of the shared client still applies.
+<!-- origin: project -->
 
 ## 6. Logging
 

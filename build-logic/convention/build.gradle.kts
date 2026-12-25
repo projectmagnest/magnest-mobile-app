@@ -45,6 +45,10 @@ gradlePlugin {
             id = "projectmagnest.kmp.metro"
             implementationClass = "KmpMetroConventionPlugin"
         }
+        register("kmpOpenApi") {
+            id = "projectmagnest.kmp.openapi"
+            implementationClass = "KmpOpenApiConventionPlugin"
+        }
         register("kmpShared") {
             id = "projectmagnest.kmp.shared"
             implementationClass = "KmpSharedConventionPlugin"

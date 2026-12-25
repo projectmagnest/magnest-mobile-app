@@ -11,7 +11,6 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import io.projectmagnest.auth.AuthState.Reason
-import io.projectmagnest.auth.SessionEndReason
 import io.projectmagnest.auth.support.HOME
 import io.projectmagnest.auth.support.WORK
 import io.projectmagnest.network.server.Server
@@ -30,15 +29,14 @@ class SessionHttpTest {
     }
 
     private val tokens = FakeTokens(mapOf(HOME to "live"))
-    private val observer = RejectedTokenObserver(tokens, ExampleTokenVerdict(Json { ignoreUnknownKeys = true }))
+    private val observer = RejectedTokenObserver(tokens, MagnestTokenVerdict(Json { ignoreUnknownKeys = true }))
 
     private suspend fun answer(status: Int, body: String, authorization: String? = "Bearer sent"): HttpResponse =
         HttpClient(MockEngine { respond(body, HttpStatusCode.fromValue(status)) }).get("https://home.example.test/items") {
             authorization?.let { header(HttpHeaders.Authorization, it) }
         }
 
-    private fun error(code: String, reason: String? = null) =
-        """{"error":{"error":"$code","details":${reason?.let { """{"reason":"$it"}""" }}}}"""
+    private fun error(code: String) = """{"type":"about:blank","title":"t","status":401,"code":"$code"}"""
 
     @Test
     fun `the bearer header carries the server's token or nothing`() = runTest {
@@ -50,12 +48,9 @@ class SessionHttpTest {
 
     @Test
     fun `a definitive refusal reports the token the request carried`() = runTest {
-        observer.onErrorResponse(HOME, answer(401, error("SESSION_REVOKED", reason = "new_login")))
+        observer.onErrorResponse(HOME, answer(401, error("auth.token-invalid")))
 
-        assertEquals(
-            Triple(HOME, "sent", TokenRejection(Reason.SESSION_REVOKED, SessionEndReason.NEW_LOGIN)),
-            tokens.rejected.single(),
-        )
+        assertEquals(Triple(HOME, "sent", TokenRejection(Reason.SESSION_REVOKED)), tokens.rejected.single())
     }
 
     @Test
@@ -63,21 +58,14 @@ class SessionHttpTest {
         val answers = listOf(
             answer(401, "<html>Sign in to the hotel Wi-Fi</html>"),
             answer(401, ""),
-            answer(401, error("CODE_FROM_THE_FUTURE")),
-            answer(403, error("SESSION_REVOKED")),
-            answer(500, error("SESSION_REVOKED")),
-            answer(401, error("SESSION_REVOKED"), authorization = null),
+            answer(401, error("auth.code-from-the-future")),
+            answer(403, error("auth.scope-missing")),
+            answer(500, error("auth.token-invalid")),
+            answer(401, error("auth.token-invalid"), authorization = null),
         )
 
         answers.forEach { observer.onErrorResponse(HOME, it) }
 
         assertEquals(emptyList(), tokens.rejected)
-    }
-
-    @Test
-    fun `an unknown precise reason falls back to the coarse one`() = runTest {
-        observer.onErrorResponse(HOME, answer(401, error("SESSION_EXPIRED", reason = "from_the_future")))
-
-        assertEquals(TokenRejection(Reason.SESSION_EXPIRED, endReason = null), tokens.rejected.single().third)
     }
 }

@@ -14,7 +14,7 @@ Contents: 1. Surface · 2. Signing in · 3. Storage · 4. When a session ends ·
 | `AuthManager` | the only way into the session: `authState`, `signIn(server, token, userId)`, `signOut()`, `forget(serverId)` |
 | `AuthState` | `Initializing` · `Authenticated(serverId, userId)` · `Unauthenticated(serverId, reason, endReason, userId)` |
 | `SessionRevoker` | optional seam: tells the backend about a sign-out |
-| `TokenVerdict` | seam: does this answer mean "the token is no longer valid"? `ExampleTokenVerdict` follows the example envelope |
+| `TokenVerdict` | seam: does this answer mean "the token is no longer valid"? `MagnestTokenVerdict`: only 401 with `auth.token-invalid` |
 | `SessionShell` | the notice about an ended session; no UI |
 | `SessionPolicy` | pure functions: destination, route, notice |
 
@@ -122,7 +122,7 @@ Run: `./gradlew :auth:testAndroidHostTest`.
 
 ## 7. Changing it
 
-- **Example contract**, adapt to the backend: `ExampleTokenVerdict`, `SessionEndReason`, `BearerHeader`.
+- The server's contract lives in `MagnestTokenVerdict` and `BearerHeader`. `SessionEndReason` is unused: the server gives no reason.
 - An iOS app extension reads the session with `KeychainConfig(accessGroup, defaultsSuite)`.
 - Never: log a token or put it into a state; end a session on a transient failure; keep the token of a server the user removed (call
   `forget`).

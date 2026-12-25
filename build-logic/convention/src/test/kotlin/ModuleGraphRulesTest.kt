@@ -146,6 +146,8 @@ class ModuleGraphRulesTest {
         assertRule("KMP-03", check(":network", "commonMainImplementation" to ":lib-ui"))
         assertRule("KMP-03", check(":auth", "commonMainApi" to ":feature-api"))
         assertRule("KMP-03", check(":connectivity", "commonMainImplementation" to ":lib-ui"))
+        assertRule("KMP-03", ModuleGraphRules.libraryViolations(":api-client", listOf("org.jetbrains.compose.runtime")))
+        assertRule("KMP-03", ModuleGraphRules.libraryViolations(":server", listOf("org.jetbrains.compose.runtime")))
         // Indirectly too: another infra module may use Compose.
         assertRule("KMP-03", check(":auth", "commonMainImplementation" to ":input"))
         assertRule("KMP-03", ModuleGraphRules.libraryViolations(":network", listOf("io.ktor", "org.jetbrains.compose.runtime")))

@@ -38,7 +38,7 @@ import io.projectmagnest.network.server.whileCurrent
  *     onFailure = { ItemResult.Transient(it) },
  * ) { r ->
  *     when (r.status.value) {
- *         HttpStatus.OK -> ItemResult.Success(r.decode<ApiResponse<ItemDto>>(api.json).data.toDomain())
+ *         HttpStatus.OK -> ItemResult.Success(r.decode<ItemDto>(api.json).toDomain())
  *         HttpStatus.UNAUTHORIZED -> ItemResult.SessionExpired
  *         HttpStatus.NOT_FOUND -> ItemResult.Unavailable
  *         else -> ItemResult.Transient(null)
