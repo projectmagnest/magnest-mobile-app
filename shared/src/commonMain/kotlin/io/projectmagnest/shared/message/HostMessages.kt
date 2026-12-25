@@ -18,6 +18,8 @@ import io.projectmagnest.auth.AuthState
 import io.projectmagnest.server.AddressFailure
 import io.projectmagnest.server.ServerConnection
 import io.projectmagnest.server.ServerManager
+import io.projectmagnest.server.Tailscale
+import io.projectmagnest.server.TailscaleHelp
 import io.projectmagnest.server.di.ServerScope
 
 /** What the host tells the user about the server and the session, above the content that stays usable. */
@@ -27,6 +29,12 @@ internal sealed interface HostMessage {
     data object Offline : HostMessage
 
     data object ServerNotReached : HostMessage
+
+    /** The server has a Tailscale address, and Tailscale is not connected. The next three are the steps to get it back (MOB-CONN-7). */
+    data object TailscaleOff : HostMessage
+    data object TailscaleWaiting : HostMessage
+    data object TailscaleNeedsUser : HostMessage
+    data object TailscaleMissing : HostMessage
 
     /** @param address the home address that was not tried, because the user has not allowed the app to reach the home network. */
     data class HomeNetworkNeeded(val address: String) : HostMessage
@@ -47,12 +55,21 @@ internal sealed interface HostMessage {
 internal class HostMessages(
     servers: ServerManager,
     auth: AuthManager,
+    private val tailscale: Tailscale,
     @ServerScope scope: CoroutineScope,
 ) {
-    val current: StateFlow<HostMessage?> = combine(servers.connection.toMessages(), auth.authState) { server, session ->
+    val current: StateFlow<HostMessage?> = combine(servers.connection.toMessages(), auth.authState, tailscale.help) { lost, session, help ->
+        val server = lost?.with(help)
         val hasEnded = session is AuthState.Unauthenticated && session.isEnded
         if (hasEnded && (server == null || server == HostMessage.ConnectedAgain)) HostMessage.SignInAgain else server
     }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    private fun HostMessage.with(help: TailscaleHelp): HostMessage = when {
+        this == HostMessage.Offline || this == HostMessage.ConnectedAgain -> this
+        help == TailscaleHelp.Waiting -> HostMessage.TailscaleWaiting
+        help == TailscaleHelp.NeedsUser && this == HostMessage.TailscaleOff -> HostMessage.TailscaleNeedsUser
+        else -> this
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun Flow<ServerConnection>.toMessages(): Flow<HostMessage?> {
@@ -84,6 +101,10 @@ internal class HostMessages(
 
     private fun ServerConnection.Unreachable.toMessage(): HostMessage {
         if (offline) return HostMessage.Offline
+        // Before the home network: who refused it on purpose reaches the server through Tailscale.
+        if (attempts.any { it.failure == AddressFailure.TailscaleOff }) {
+            return if (tailscale.isInstalled()) HostMessage.TailscaleOff else HostMessage.TailscaleMissing
+        }
         val blocked = attempts.firstOrNull { it.failure == AddressFailure.HomeNetworkNotAllowed }
         return if (blocked == null) HostMessage.ServerNotReached else HostMessage.HomeNetworkNeeded(blocked.address.label)
     }

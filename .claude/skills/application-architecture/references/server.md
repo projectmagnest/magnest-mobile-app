@@ -68,6 +68,12 @@ state. *Why:* nothing announces that a server restarted, and one failed request 
 one message for one cause, and no screen that waits for a tap.
 <!-- origin: project -->
 
+**PRJ-SRV-12** — "Tailscale is off" is an address failure of its own (`TailscaleOff`): a Tailscale address gave no answer and the phone has no
+Tailscale address in any VPN (`LinkStatus.vpnAddresses`). Getting it back goes through `Tailscale` only (`help`: waiting, needs the user); the
+entry points of the Tailscale app are in `AndroidTailscaleApp`. Nothing waits for an answer of that app: a new VPN is a change of the network,
+and that starts a round. *Why:* Tailscale answers no caller, and another VPN is no Tailscale (MOB-CONN-7).
+<!-- origin: project -->
+
 **PRJ-SRV-07** — Talking to a server that is not trusted yet uses a client from `ServerHttpClientFactory.createUntrusted`: no token, no
 redirect. *Why:* the ordinary client waits for a proof that only this conversation can bring.
 <!-- origin: project -->

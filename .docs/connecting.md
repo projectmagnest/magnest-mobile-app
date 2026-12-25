@@ -29,6 +29,8 @@ address, a `.local` name, or a name without a dot.
 | Life of the one-time code | 60 s, works once | the server |
 | Trying again while nothing answers | after 3 s, 6 s, 12 s, 24 s, 48 s, then every 60 s; only while the app is in front | `DefaultServerManager` |
 | "Connected to your server again" | 4 s | `HostMessages` |
+| Waiting for Tailscale after "Turn on Tailscale" | 15 s, or 3 s after coming back from Tailscale | `DefaultTailscale` |
+| A server that stays silent on an open connection | noticed after up to 20 s, or at once by a change of the network | `ServerHttpClientFactory` |
 
 | # | Situation | Expected result | Pinned by |
 |---|---|---|---|
@@ -56,6 +58,11 @@ address, a `.local` name, or a name without a dot.
 | 22 | The app comes back to the front | The server proves itself again and the library is loaded again, without a message | `DefaultServerManagerTest` |
 | 23 | The access was ended in the web app | "Sign in again." above the library, also after a restart. "Sign in" opens the server's page at once | `HostMessagesTest`, `ConnectViewModelTest` |
 | 24 | Android 17, the home network is not allowed and nothing else works | "Magnest may not use your home network." with "Continue" | `HostMessagesTest` |
+| 25 | Nothing answers, one address is a Tailscale address, Tailscale is not connected | "Tailscale is off." with "Turn on Tailscale" and "Details" | `DefaultServerManagerTest`, `HostMessagesTest` |
+| 26 | "Turn on Tailscale", Tailscale is ready | "Waiting for Tailscale to connect."; then connected without a tap | `DefaultTailscaleTest` |
+| 27 | "Turn on Tailscale", Tailscale is signed out or its VPN is not allowed | Tailscale opens itself. Back in Magnest, or after 15 seconds: "Tailscale needs you." with "Open Tailscale" | `DefaultTailscaleTest` |
+| 28 | Tailscale is not installed | The message says so, with "Get Tailscale" | `HostMessagesTest` |
+| 29 | "Details" | Every address with the reason it did not work. The screen closes by itself when the server is reached | `DefaultReachInteractorTest`, `ReachViewModelTest` |
 
 Every message leaves the typed address in the field.
 

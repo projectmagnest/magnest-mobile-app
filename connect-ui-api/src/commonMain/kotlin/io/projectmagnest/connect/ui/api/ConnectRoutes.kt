@@ -25,6 +25,9 @@ object ConnectRoutes {
     /** Server and user, right after connecting. */
     const val CONNECTED = "connect/connected"
 
+    /** Which addresses were tried while the server is out of reach, and why each did not work. */
+    const val REACH = "connect/reach"
+
     /** Why Android asks about the home network, and what to do when the user refused. */
     const val HOME_NETWORK = "connect/home-network/{$ARG_ADDRESS}"
 

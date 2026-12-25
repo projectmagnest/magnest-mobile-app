@@ -14,6 +14,8 @@ import io.projectmagnest.server.AddressFailure
 import io.projectmagnest.server.ServerAddress
 import io.projectmagnest.server.ServerConnection
 import io.projectmagnest.server.ServerManager
+import io.projectmagnest.server.Tailscale
+import io.projectmagnest.server.TailscaleHelp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -25,12 +27,13 @@ class HostMessagesTest {
     private val home = requireNotNull(ServerAddress.ofBaseUrl("http://192.168.1.20:8080/"))
     private val servers = FakeServers()
     private val auth = FakeAuth()
+    private val tailscale = FakeTailscale()
     private val lost = ServerConnection.Unreachable(offline = false, listOf(AddressAttempt(home, AddressFailure.NoAnswer)))
 
     private fun connected() = ServerConnection.Connected(home, home.toServer("key"))
     private fun ended() = AuthState.Unauthenticated("key", AuthState.Reason.SESSION_REVOKED, userId = "alex")
 
-    private fun TestScope.messages() = HostMessages(servers, auth, backgroundScope).also { runCurrent() }
+    private fun TestScope.messages() = HostMessages(servers, auth, tailscale, backgroundScope).also { runCurrent() }
 
     private fun TestScope.show(connection: ServerConnection) {
         servers.connection.value = connection
@@ -112,6 +115,48 @@ class HostMessagesTest {
         show(ServerConnection.NoServer)
 
         assertNull(messages.current.value)
+    }
+
+    /** MOB-CONN-7. */
+    @Test
+    fun `Tailscale that is off leads from turning on to waiting and to the user`() = runTest {
+        val messages = messages()
+        val off = AddressAttempt(home, AddressFailure.TailscaleOff)
+        show(ServerConnection.Unreachable(offline = false, listOf(AddressAttempt(home, AddressFailure.HomeNetworkNotAllowed), off)))
+        assertEquals(HostMessage.TailscaleOff, messages.current.value)
+
+        tailscale.help.value = TailscaleHelp.Waiting
+        runCurrent()
+        assertEquals(HostMessage.TailscaleWaiting, messages.current.value)
+        show(lost)
+        assertEquals(HostMessage.TailscaleWaiting, messages.current.value, "it is on, the server follows")
+
+        show(ServerConnection.Unreachable(offline = false, listOf(off)))
+        tailscale.help.value = TailscaleHelp.NeedsUser
+        runCurrent()
+        assertEquals(HostMessage.TailscaleNeedsUser, messages.current.value)
+
+        tailscale.help.value = TailscaleHelp.None
+        show(connected())
+        assertEquals(HostMessage.ConnectedAgain, messages.current.value)
+    }
+
+    @Test
+    fun `without the Tailscale app the message says so`() = runTest {
+        tailscale.installed = false
+        val messages = messages()
+        show(ServerConnection.Unreachable(offline = false, listOf(AddressAttempt(home, AddressFailure.TailscaleOff))))
+
+        assertEquals(HostMessage.TailscaleMissing, messages.current.value)
+    }
+
+    private class FakeTailscale : Tailscale {
+        var installed = true
+        override val help = MutableStateFlow(TailscaleHelp.None)
+        override fun isInstalled() = installed
+        override fun turnOn() = Unit
+        override fun open() = Unit
+        override fun get() = Unit
     }
 
     private class FakeServers : ServerManager {

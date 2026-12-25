@@ -58,7 +58,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:files` `io.projectmagnest.files` — server-file addresses, text files outside of backups, the port for images kept on the phone (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
-- `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network; no UI, no Compose
+- `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network, getting back on Tailscale; no UI, no Compose
 <!-- </arch-spec:modules> -->
 
 Dependency direction (never invert; only `:androidApp` depends on the host `:shared`):

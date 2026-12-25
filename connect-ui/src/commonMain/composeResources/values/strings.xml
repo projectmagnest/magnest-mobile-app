@@ -40,6 +40,22 @@
     <string name="connect_home_network_settings">Open settings</string>
     <string name="connect_home_network_other_address">Use another address</string>
 
+    <string name="connect_reach_title">Server not reached</string>
+    <string name="connect_reach_intro">Magnest tried every address of your server, in order. It tries again by itself whenever the network changes.</string>
+    <string name="connect_reach_offline">This phone has no connection. Magnest tries again by itself when it is back.</string>
+    <string name="connect_reach_line">%1$s · %2$s</string>
+    <string name="connect_reach_place_home">Home network</string>
+    <string name="connect_reach_place_tailscale">Tailscale</string>
+    <string name="connect_reach_place_internet">Internet</string>
+    <string name="connect_reach_result_no_answer_home">no answer on this network</string>
+    <string name="connect_reach_result_no_answer">no answer</string>
+    <string name="connect_reach_result_tailscale_off">Tailscale is off</string>
+    <string name="connect_reach_result_not_allowed">Magnest may not use it on this phone</string>
+    <string name="connect_reach_result_other_server">another server answers here</string>
+    <string name="connect_reach_result_certificate">the certificate is not valid</string>
+    <string name="connect_reach_turn_on">Turn on Tailscale</string>
+    <string name="connect_reach_try_again">Try again</string>
+
     <string name="connect_connected_title">Connected</string>
     <string name="connect_connected_server">Server</string>
     <string name="connect_connected_user">Signed in as</string>

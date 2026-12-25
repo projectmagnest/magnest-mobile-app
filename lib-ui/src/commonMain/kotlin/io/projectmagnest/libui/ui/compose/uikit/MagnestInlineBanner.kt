@@ -38,6 +38,7 @@ data class InlineBannerAction(val label: String, val onClick: () -> Unit)
 /**
  * A message that is part of the page.
  *
+ * @param icon `null` shows a loader instead: something is running.
  * @param title shown in bold in front of [message].
  * @param primary the filled button, [secondary] the quiet one beside it.
  * @param primaryIsFilled `false` draws [primary] as a secondary button, for a hint that must not compete with the screen's action.
@@ -45,7 +46,7 @@ data class InlineBannerAction(val label: String, val onClick: () -> Unit)
 @Immutable
 data class InlineBannerData(
     val message: String,
-    val icon: ImageVector,
+    val icon: ImageVector?,
     val title: String? = null,
     val style: InlineBannerStyle = InlineBannerStyle.Warning,
     val primary: InlineBannerAction? = null,
@@ -80,7 +81,11 @@ fun MagnestInlineBanner(data: InlineBannerData, modifier: Modifier = Modifier, a
             modifier = Modifier.padding(horizontal = dimens.spaceRegular, vertical = dimens.spaceMedium),
             horizontalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
         ) {
-            Icon(data.icon, contentDescription = null, tint = full, modifier = Modifier.size(dimens.iconSizeSmall))
+            if (data.icon == null) {
+                MagnestLoader(color = full, diameter = dimens.iconSizeSmall)
+            } else {
+                Icon(data.icon, contentDescription = null, tint = full, modifier = Modifier.size(dimens.iconSizeSmall))
+            }
             Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
                 Text(data.text(), style = MagnestTheme.typography.bodyMedium, color = colors.onSurface)
                 Actions(data)

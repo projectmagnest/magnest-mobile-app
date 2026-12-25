@@ -10,6 +10,7 @@ import io.projectmagnest.connect.ui.api.ConnectFeatureApi
 import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.connect.ui.connected.ConnectedScreen
 import io.projectmagnest.connect.ui.homenetwork.HomeNetworkScreen
+import io.projectmagnest.connect.ui.reach.ReachScreen
 import io.projectmagnest.connect.ui.screen.ConnectScreen
 import io.projectmagnest.connect.ui.screen.ConnectViewModel
 import io.projectmagnest.libui.nav.ConsumeNavResult
@@ -40,6 +41,7 @@ class ConnectFeatureImpl(
                 onUseAnotherAddress = { navController.popBackStack() },
             )
         }
+        navGraphBuilder.composable(route = ConnectRoutes.REACH) { ReachScreen(onClose = { navController.popBackStack() }) }
         navGraphBuilder.composable(route = ConnectRoutes.CONNECTED) {
             ConnectedScreen(
                 onOpenContent = { contentRoute?.let(navController::navigateAsRoot) },

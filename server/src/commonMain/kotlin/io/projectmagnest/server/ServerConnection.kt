@@ -37,6 +37,9 @@ sealed interface AddressFailure {
     /** A home address, and the user did not allow the app to reach the home network. It was not tried (MOB-CONN-4). */
     data object HomeNetworkNotAllowed : AddressFailure
 
+    /** A Tailscale address, and Tailscale is not connected on this phone. */
+    data object TailscaleOff : AddressFailure
+
     /** Another device or another Magnest server. It got neither the token nor an image. */
     data object OtherServer : AddressFailure
 

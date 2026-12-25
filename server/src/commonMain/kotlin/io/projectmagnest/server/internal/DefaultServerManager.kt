@@ -33,6 +33,7 @@ import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
 import io.projectmagnest.libcommon.startup.StartupTask
 import io.projectmagnest.network.HttpConnections
+import io.projectmagnest.network.server.AddressKind
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerGate
 import io.projectmagnest.network.server.ServerNotProvenException
@@ -174,7 +175,7 @@ class DefaultServerManager internal constructor(
         }
         var pause = FIRST_PAUSE_MILLIS
         while (true) {
-            val result = tryAll(server)
+            val result = tryAll(server, link)
             finish(server, result)
             if (result is ServerConnection.Connected) return
             delay(pause)
@@ -183,14 +184,19 @@ class DefaultServerManager internal constructor(
         }
     }
 
-    private suspend fun tryAll(server: StoredServer): ServerConnection {
+    private suspend fun tryAll(server: StoredServer, link: LinkStatus): ServerConnection {
         val attempts = server.addresses.map { address ->
             val failure = tryAddress(address, server.identityKey)
                 ?: return ServerConnection.Connected(address, address.toServer(server.identityKey))
-            AddressAttempt(address, failure)
+            val needsTailscale = failure == AddressFailure.NoAnswer && address.kind == AddressKind.TAILSCALE
+            AddressAttempt(address, if (needsTailscale && link.isTailscaleOff()) AddressFailure.TailscaleOff else failure)
         }
         return ServerConnection.Unreachable(offline = false, attempts)
     }
+
+    /** Inside Tailscale the phone has one of its addresses. Another VPN is no Tailscale. */
+    private fun LinkStatus.isTailscaleOff() =
+        vpnAddresses?.none { AddressKind.of(it.substringBefore('%')) == AddressKind.TAILSCALE } == true
 
     /** `null` when the server proved its identity there. An address without an answer in time is skipped. */
     private suspend fun tryAddress(address: ServerAddress, identityKey: String): AddressFailure? {

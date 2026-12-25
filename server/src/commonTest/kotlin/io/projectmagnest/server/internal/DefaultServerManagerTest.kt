@@ -343,4 +343,24 @@ class DefaultServerManagerTest {
 
         assertEquals(MY_KEY, seen.await())
     }
+
+    /** MOB-CONN-7. */
+    @Test
+    fun `a Tailscale address without Tailscale says so`() = runTest {
+        val env = connectedEnv()
+        env.network.hosts.clear()
+        fun failures() = (env.manager.connection.value as ServerConnection.Unreachable).attempts.map { it.failure }
+
+        // A VPN of another kind does not count.
+        listOf(emptySet(), setOf("10.8.0.2")).forEach { vpn ->
+            env.link.value = LinkStatus(connected = true, fingerprint = "mobile", vpnAddresses = vpn)
+            settle()
+            assertEquals(listOf(AddressFailure.NoAnswer, AddressFailure.TailscaleOff), failures())
+        }
+        listOf(setOf("100.101.102.103", "fd7a:115c:a1e0::1"), null).forEach { vpn ->
+            env.link.value = LinkStatus(connected = true, fingerprint = "mobile", vpnAddresses = vpn)
+            settle()
+            assertEquals(listOf<AddressFailure>(AddressFailure.NoAnswer, AddressFailure.NoAnswer), failures())
+        }
+    }
 }

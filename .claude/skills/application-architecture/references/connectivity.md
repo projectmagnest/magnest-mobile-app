@@ -3,6 +3,10 @@
 Started from `.arch-spec/spec/specs/recommended/connectivity.md` (`CONN-*`). Module `:connectivity` (`io.projectmagnest.connectivity`; no
 UI, no Compose, KMP-03). Whether the server can be reached is decided in `:server`, see [server.md](server.md).
 
+**PRJ-CONN-01** — `LinkStatus.vpnAddresses` holds the phone's own addresses inside its VPNs, `null` where the platform does not say (iOS). It is
+for telling VPNs apart, never for deciding whether something is reachable. *Why:* CONN-01: only the server's answer decides that.
+<!-- origin: project -->
+
 ## 1. Surface
 
 `ConnectivityMonitor.linkStatus`: the current `LinkStatus` first, then every change. `connected` means that some network is up, not "has

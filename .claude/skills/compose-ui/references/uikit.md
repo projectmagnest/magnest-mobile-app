@@ -21,7 +21,7 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestDialog | confirmation dialog driven by state; actions are kit buttons |
 | MagnestBlockingMessageScreen (+ BlockingAction) | full-screen dead end / permission / failure body with actions |
 | MagnestLoader, MagnestLoadingFrame | progress indicator; full-body loading state |
-| MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `asCard` between other content |
+| MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
 | MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only |
 | MagnestPullToRefresh | pull down to load what is new; its content must scroll, also an empty state |
 | MagnestLogo | the provisional mark and name |

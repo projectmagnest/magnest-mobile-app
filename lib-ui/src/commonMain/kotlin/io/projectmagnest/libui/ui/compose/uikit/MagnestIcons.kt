@@ -97,6 +97,12 @@ object MagnestIcons {
         arcTo(4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16f, y1 = 8f); lineTo(16f, 11f)
     }
 
+    val Shield: ImageVector = strokeIcon("Shield") {
+        moveTo(12f, 3f); lineTo(19f, 7f); lineTo(19f, 12f)
+        curveTo(19f, 16f, 16f, 19f, 12f, 21f)
+        curveTo(8f, 19f, 5f, 16f, 5f, 12f); lineTo(5f, 7f); close()
+    }
+
     val Wifi: ImageVector = strokeIcon("Wifi") {
         moveTo(2f, 9f); arcTo(15f, 15f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 22f, y1 = 9f)
         moveTo(5f, 12.5f); arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 12.5f)

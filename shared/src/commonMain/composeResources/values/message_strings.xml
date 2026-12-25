@@ -6,6 +6,16 @@
     <string name="message_not_reached_title">Your server cannot be reached.</string>
     <string name="message_not_reached">Magnest keeps trying. What you have already seen is still here.</string>
     <string name="message_try_again">Try again</string>
+    <string name="message_details">Details</string>
+    <string name="message_tailscale_off_title">Tailscale is off.</string>
+    <string name="message_tailscale_off">You are away from home, and your server is reached through Tailscale. What you have already seen is still here.</string>
+    <string name="message_tailscale_turn_on">Turn on Tailscale</string>
+    <string name="message_tailscale_waiting">Waiting for Tailscale to connect. Magnest connects to your server by itself.</string>
+    <string name="message_tailscale_needs_user_title">Tailscale needs you.</string>
+    <string name="message_tailscale_needs_user">It could not turn on by itself, for example because you are signed out of it. Open Tailscale and connect there; Magnest waits and connects by itself.</string>
+    <string name="message_tailscale_open">Open Tailscale</string>
+    <string name="message_tailscale_missing">Your server is reached through Tailscale away from home, but the Tailscale app is not installed on this phone.</string>
+    <string name="message_tailscale_get">Get Tailscale</string>
     <string name="message_home_network_title">Magnest may not use your home network.</string>
     <string name="message_home_network">Without it, your server cannot be reached at home. What you have already seen is still here.</string>
     <string name="message_home_network_action">Continue</string>
