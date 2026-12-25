@@ -12,7 +12,10 @@ import io.projectmagnest.server.TypedAddress
 
 @Inject
 @ContributesBinding(AppScope::class)
-class DefaultServerChecker internal constructor(private val probe: ServerProbe) : ServerChecker {
+class DefaultServerChecker internal constructor(
+    private val probe: ServerProbe,
+    private val homeNetwork: HomeNetworkGuard,
+) : ServerChecker {
 
     override suspend fun check(typed: String): ServerCheck = when (val address = TypedAddress.parse(typed)) {
         TypedAddress.Invalid -> ServerCheck.InvalidAddress
@@ -24,6 +27,9 @@ class DefaultServerChecker internal constructor(private val probe: ServerProbe) 
         withTimeoutOrNull(TIMEOUT_MILLIS) { probe.proves(address, identityKey) } == ProbeAnswer.Answer(true)
 
     private suspend fun checkAll(candidates: List<ServerAddress>): ServerCheck {
+        // They differ only in the scheme, so one answer holds for all.
+        val host = candidates.first()
+        if (withTimeoutOrNull(TIMEOUT_MILLIS) { homeNetwork.blocks(host) } == true) return ServerCheck.HomeNetworkNotAllowed(host)
         var result: ServerCheck = ServerCheck.NoAnswer
         for (address in candidates) {
             when (val check = withTimeoutOrNull(TIMEOUT_MILLIS) { check(address) } ?: ServerCheck.NoAnswer) {

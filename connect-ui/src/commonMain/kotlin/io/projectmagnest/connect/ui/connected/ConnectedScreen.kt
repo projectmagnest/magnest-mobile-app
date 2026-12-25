@@ -3,7 +3,6 @@ package io.projectmagnest.connect.ui.connected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,24 +10,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
+import io.projectmagnest.connect.ui.components.ScreenBadge
 import io.projectmagnest.connectui.resources.Res
 import io.projectmagnest.connectui.resources.connect_connected_address
 import io.projectmagnest.connectui.resources.connect_connected_server
@@ -46,9 +41,6 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
-
-private val BadgeSize = 72.dp
-private val BadgeIconSize = 34.dp
 
 /** Which server and user the app is now connected to (MOB-CONN-1), with the hint about home addresses (MOB-CONN-5). */
 @Composable
@@ -81,9 +73,7 @@ private fun ConnectedContent(
             .padding(horizontal = dimens.screenEdge, vertical = dimens.spaceXLarge),
         verticalArrangement = Arrangement.spacedBy(dimens.screenEdge),
     ) {
-        Box(Modifier.size(BadgeSize).background(colors.successContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(MagnestIcons.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(BadgeIconSize))
-        }
+        ScreenBadge(MagnestIcons.CheckCircle, colors.success, colors.successContainer)
         Text(
             stringResource(Res.string.connect_connected_title),
             style = MagnestTheme.typography.headlineMedium,

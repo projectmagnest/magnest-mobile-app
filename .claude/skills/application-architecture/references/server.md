@@ -1,7 +1,7 @@
 # Server — addresses and identity (project module)
 
 Module `:server`, package `io.projectmagnest.server`; no UI, no Compose (KMP-03). It is the `ServerProvider` and the `ServerGate` of
-`:network`. Stories: MOB-CONN-1 to 3, 5, 6 and 8 in the product documentation.
+`:network`. Stories: MOB-CONN-1 to 6 and 8 in the product documentation.
 
 Contents: 1. Surface · 2. Rules · 3. Testing · 4. Changing it
 
@@ -16,10 +16,12 @@ Contents: 1. Surface · 2. Rules · 3. Testing · 4. Changing it
 | the addresses in order | `ServerManager.addresses` |
 | make a server the app's server | sign in with `AuthManager.signIn` first, then `ServerManager.connect(address, identityKey)` |
 | the user pressed "Try again" | `ServerManager.tryAgain()` |
+| may the app reach the home network | `HomeNetworkAccess.isAllowed`; `refresh()` after asking the user |
 | home, Tailscale or internet | `AddressKind` (in `:network`, where the rule about plain HTTP is enforced) |
 
 Internal: `DefaultServerManager` (the rounds and the gate), `ServerProbe` (the two public questions), `ServerStore` (in the
-`SecureStore` of `:auth`), `SignatureVerifier` (Tink on Android), `CertificateProblems`.
+`SecureStore` of `:auth`), `SignatureVerifier` (Tink on Android), `CertificateProblems`,
+`HomeNetworkGuard` with `NameLookup` (which addresses the phone would block).
 
 ## 2. Rules
 
@@ -53,6 +55,12 @@ round cancels an older one, so no stale answer wins; a connection of the old net
 
 **PRJ-SRV-07** — Talking to a server that is not trusted yet uses a client from `ServerHttpClientFactory.createUntrusted`: no token, no
 redirect. *Why:* the ordinary client waits for a proof that only this conversation can bring.
+<!-- origin: project -->
+
+**PRJ-SRV-08** — Every place that opens a connection to a server address asks `HomeNetworkGuard.blocks` first and reports a blocked address
+as its own outcome (`HomeNetworkNotAllowed`), never as "no answer". The screen `ConnectRoutes.homeNetwork(address)` explains, asks once and
+returns when access is allowed. *Why:* without Android's permission a connection to a home address does not fail, it runs into its
+time-out, and the user would look for the fault at the server.
 <!-- origin: project -->
 
 A secret that is sent before the server is the app's server (the sign-in code) is preceded by `ServerChecker.proves`.

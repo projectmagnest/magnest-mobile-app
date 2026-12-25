@@ -29,6 +29,6 @@ internal object SessionHostBindings {
     fun provideSessionHostConfig(): SessionHostConfig = SessionHostConfig(
         signInRoute = ConnectRoutes.MAIN,
         onEnded = EndedSessionBehavior.GoToSignIn,
-        launchRoutes = setOf(ConnectRoutes.MAIN),
+        launchRoutes = setOf(ConnectRoutes.MAIN, ConnectRoutes.HOME_NETWORK),
     )
 }

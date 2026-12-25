@@ -21,6 +21,9 @@ sealed interface StartResult {
     /** @param url the server's own page, to be opened in the browser. */
     data class OpenPage(val url: String) : StartResult
     data class Refused(val problem: ConnectProblem) : StartResult
+
+    /** The server is at home, and the app may not reach the home network yet. See [HomeNetworkInteractor]. */
+    data class NeedsHomeNetwork(val address: String) : StartResult
 }
 
 enum class FinishResult {

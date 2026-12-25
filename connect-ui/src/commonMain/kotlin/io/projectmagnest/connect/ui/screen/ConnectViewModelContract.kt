@@ -22,6 +22,9 @@ interface ConnectViewModelContract {
         /** Returns `false` when the phone has no browser. */
         fun openSignInPage(url: String): Boolean
         fun openConnected()
+
+        /** Explains why the app has to reach the home network, and asks for it. */
+        fun openHomeNetwork(address: String)
     }
 
     val uiState: StateFlow<ConnectUxState>
@@ -29,6 +32,9 @@ interface ConnectViewModelContract {
 
     fun onAddressChanged(address: String)
     fun onConnect()
+
+    /** The user allowed the home network for [address]: connecting goes on without another tap. */
+    fun onHomeNetworkAllowed(address: String)
 
     /** The screen is in front again, possibly because the user closed the browser tab. */
     fun onResumed()

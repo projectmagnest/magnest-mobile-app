@@ -26,6 +26,9 @@ sealed interface ServerCheck {
     /** `http://` for an address on the internet. Nothing was sent. */
     data object NeedsHttps : ServerCheck
 
+    /** [address] is in the home network, which the app may not reach yet. Nothing was sent (MOB-CONN-4). */
+    data class HomeNetworkNotAllowed(val address: ServerAddress) : ServerCheck
+
     data object NoAnswer : ServerCheck
 
     /** Something answers, but it is not Magnest. */

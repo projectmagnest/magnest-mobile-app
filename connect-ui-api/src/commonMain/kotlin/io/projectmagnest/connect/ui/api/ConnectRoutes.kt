@@ -1,5 +1,7 @@
 package io.projectmagnest.connect.ui.api
 
+import io.projectmagnest.libcommon.text.UrlEncoder
+
 /**
  * Route strings of the connect feature, namespaced `"connect/<screen>"`.
  *
@@ -12,9 +14,17 @@ package io.projectmagnest.connect.ui.api
  * - a result key (`NavResultKey`) is owned by the screen that **reads** it.
  */
 object ConnectRoutes {
+    const val ARG_ADDRESS = "address"
+
     /** The address field. The feature itself decides when to leave it. */
     const val MAIN = "connect/main"
 
     /** Server and user, right after connecting. */
     const val CONNECTED = "connect/connected"
+
+    /** Why Android asks about the home network, and what to do when the user refused. */
+    const val HOME_NETWORK = "connect/home-network/{$ARG_ADDRESS}"
+
+    /** @param address the home address that is needed, as people write it. */
+    fun homeNetwork(address: String) = "connect/home-network/${UrlEncoder.encode(address)}"
 }

@@ -67,6 +67,7 @@ class DefaultConnectInteractor internal constructor(
                 StartResult.OpenPage(attempt.pageUrl())
             }
             is ServerCheck.BadCertificate -> StartResult.Refused(check.problem.toConnectProblem())
+            is ServerCheck.HomeNetworkNotAllowed -> StartResult.NeedsHomeNetwork(check.address.label)
             ServerCheck.InvalidAddress -> StartResult.Refused(ConnectProblem.InvalidAddress)
             ServerCheck.NeedsHttps -> StartResult.Refused(ConnectProblem.NeedsHttps)
             ServerCheck.NoAnswer -> StartResult.Refused(ConnectProblem.NoAnswer)

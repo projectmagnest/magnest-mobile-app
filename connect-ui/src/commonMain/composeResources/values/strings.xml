@@ -25,6 +25,16 @@
     <string name="connect_notice_failed">Connecting did not work. Press Connect to try again.</string>
     <string name="connect_notice_no_browser">Magnest needs a browser to sign in. Install one, then press Connect.</string>
 
+    <string name="connect_home_network_title">Allow access to your home network</string>
+    <string name="connect_home_network_why">Your server is at a home address. Android asks whether Magnest may reach devices on your network. Magnest only talks to your server.</string>
+    <string name="connect_home_network_without">Without it, Magnest can still reach your server through Tailscale or an internet address.</string>
+    <string name="connect_home_network_continue">Continue</string>
+    <string name="connect_home_network_refused_title">Magnest cannot reach your home network</string>
+    <string name="connect_home_network_refused_address">Access to devices on your network is turned off for Magnest, so the address %1$s cannot work.</string>
+    <string name="connect_home_network_refused_help">Allow Magnest to reach your local network in Android’s settings, or connect with a Tailscale or internet address.</string>
+    <string name="connect_home_network_settings">Open settings</string>
+    <string name="connect_home_network_other_address">Use another address</string>
+
     <string name="connect_connected_title">Connected</string>
     <string name="connect_connected_server">Server</string>
     <string name="connect_connected_user">Signed in as</string>

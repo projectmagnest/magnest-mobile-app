@@ -48,7 +48,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:core-testing` `io.projectmagnest.coretesting` — runMainTest, recordReports, TestDispatcherProvider, FakeTimeSource (commonTest only)
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature (`home` is the start destination)
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
-- `:connect-ui` `io.projectmagnest.connect.ui` — entering the server's address, "Connected", and the browser tab for signing in
+- `:connect-ui` `io.projectmagnest.connect.ui` — entering the server's address, the question about the home network, "Connected", and the browser tab for signing in
 - `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out
 - `:network` `io.projectmagnest.network` — HTTP stack and its DI seams; no Compose, no session knowledge
 - `:api-client` `io.projectmagnest.apiclient` — the server's API, generated at build time from `api-client/openapi/`; data layers only
@@ -56,7 +56,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:files` `io.projectmagnest.files` — server-file addresses (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
-- `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home; no UI, no Compose
+- `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network; no UI, no Compose
 <!-- </arch-spec:modules> -->
 
 Dependency direction (never invert; only `:androidApp` depends on the host `:shared`):

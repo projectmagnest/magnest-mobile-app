@@ -138,6 +138,33 @@ class DefaultServerManagerTest {
     }
 
     @Test
+    fun `home addresses are skipped at once until the home network is allowed`() = runTest {
+        val env = connectedEnv()
+        env.network.hosts[homeHost] = Host.Silent
+        env.network.hosts -= awayHost
+        env.homeNetwork.isAllowed.value = false
+        settle()
+        val expected = listOf(AddressAttempt(home, AddressFailure.HomeNetworkNotAllowed), AddressAttempt(away, AddressFailure.NoAnswer))
+        assertEquals(ServerConnection.Unreachable(offline = false, expected), env.manager.connection.value)
+
+        env.network.hosts[homeHost] = Host.Magnest()
+        env.homeNetwork.isAllowed.value = true
+        settle()
+
+        assertEquals(home, env.usedAddress())
+    }
+
+    @Test
+    fun `other addresses keep working without the home network`() = runTest {
+        val env = connectedEnv()
+
+        env.homeNetwork.isAllowed.value = false
+        settle()
+
+        assertEquals(away, env.usedAddress())
+    }
+
+    @Test
     fun `without a network the app says so after a moment and recovers with the network`() = runTest {
         val env = connectedEnv()
 

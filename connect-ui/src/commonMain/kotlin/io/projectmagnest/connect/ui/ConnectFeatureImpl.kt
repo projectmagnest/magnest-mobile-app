@@ -3,11 +3,20 @@ package io.projectmagnest.connect.ui
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import io.projectmagnest.connect.ui.api.ConnectFeatureApi
 import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.connect.ui.connected.ConnectedScreen
+import io.projectmagnest.connect.ui.homenetwork.HomeNetworkScreen
 import io.projectmagnest.connect.ui.screen.ConnectScreen
+import io.projectmagnest.connect.ui.screen.ConnectViewModel
+import io.projectmagnest.libui.nav.ConsumeNavResult
+import io.projectmagnest.libui.nav.NavResultKey
 import io.projectmagnest.libui.nav.navigateAsRoot
+import io.projectmagnest.libui.nav.popBackStackWithResult
+
+/** The home network was allowed; the value is the address that needed it. */
+private val HomeNetworkAllowed = NavResultKey<String>("home-network-allowed")
 
 /**
  * Attaches the connect destinations to the app's `NavHost`.
@@ -21,8 +30,20 @@ class ConnectFeatureImpl(
 ) : ConnectFeatureApi {
 
     override fun registerGraph(navGraphBuilder: NavGraphBuilder, navController: NavHostController) {
-        navGraphBuilder.composable(route = ConnectRoutes.MAIN) {
-            ConnectScreen(onConnected = { navController.navigateAsRoot(ConnectRoutes.CONNECTED) })
+        navGraphBuilder.composable(route = ConnectRoutes.MAIN) { entry ->
+            val viewModel: ConnectViewModel = metroViewModel()
+            entry.ConsumeNavResult(HomeNetworkAllowed, viewModel::onHomeNetworkAllowed)
+            ConnectScreen(
+                onConnected = { navController.navigateAsRoot(ConnectRoutes.CONNECTED) },
+                onHomeNetworkNeeded = { address -> navController.navigate(ConnectRoutes.homeNetwork(address)) },
+                viewModel = viewModel,
+            )
+        }
+        navGraphBuilder.composable(route = ConnectRoutes.HOME_NETWORK) {
+            HomeNetworkScreen(
+                onAllowed = { address -> navController.popBackStackWithResult(HomeNetworkAllowed, address) },
+                onUseAnotherAddress = { navController.popBackStack() },
+            )
         }
         navGraphBuilder.composable(route = ConnectRoutes.CONNECTED) {
             ConnectedScreen(

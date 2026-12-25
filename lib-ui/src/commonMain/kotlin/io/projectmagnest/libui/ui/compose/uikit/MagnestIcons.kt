@@ -73,6 +73,13 @@ object MagnestIcons {
         moveTo(15f, 9f); lineTo(9f, 15f)
         moveTo(9f, 9f); lineTo(15f, 15f)
     }
+
+    val Wifi: ImageVector = strokeIcon("Wifi") {
+        moveTo(2f, 9f); arcTo(15f, 15f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 22f, y1 = 9f)
+        moveTo(5f, 12.5f); arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 12.5f)
+        moveTo(8.5f, 16f); arcTo(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 15.5f, y1 = 16f)
+        moveTo(12f, 19.5f); lineTo(12.01f, 19.5f)
+    }
 }
 
 private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {

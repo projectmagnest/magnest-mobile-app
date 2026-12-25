@@ -25,9 +25,12 @@ import io.projectmagnest.connectivity.ConnectivityMonitor
 import io.projectmagnest.connectivity.LinkStatus
 import io.projectmagnest.network.HttpConnections
 import io.projectmagnest.server.CertificateProblem
+import io.projectmagnest.server.HomeNetworkAccess
 import io.projectmagnest.server.ServerAddress
 import io.projectmagnest.server.internal.CertificateProblems
 import io.projectmagnest.server.internal.DefaultServerManager
+import io.projectmagnest.server.internal.HomeNetworkGuard
+import io.projectmagnest.server.internal.NameLookup
 import io.projectmagnest.server.internal.ServerProbe
 import io.projectmagnest.server.internal.ServerStore
 import io.projectmagnest.server.internal.SignatureVerifier
@@ -107,6 +110,23 @@ class FakeNetwork(private val dispatcher: CoroutineDispatcher) {
         }
 }
 
+/** The phone's answer about the home network, and which name leads where. */
+class FakeHomeNetwork(allowed: Boolean = true) :
+    HomeNetworkAccess,
+    NameLookup {
+    override val isAllowed = MutableStateFlow(allowed)
+    val ips = mutableMapOf<String, List<String>>()
+    val lookedUp = mutableListOf<String>()
+
+    override fun refresh() = Unit
+    override suspend fun ipsOf(host: String): List<String> {
+        lookedUp += host
+        return ips[host].orEmpty()
+    }
+
+    internal val guard = HomeNetworkGuard(this, this)
+}
+
 val TestJson = Json { ignoreUnknownKeys = true }
 
 class InMemorySecureStore : SecureStore {
@@ -124,6 +144,7 @@ class InMemorySecureStore : SecureStore {
 class ServerTestEnv(scope: CoroutineScope, dispatcher: CoroutineDispatcher, val disk: InMemorySecureStore = InMemorySecureStore()) {
     val network = FakeNetwork(dispatcher)
     val link = MutableStateFlow(LinkStatus(connected = true, fingerprint = "home"))
+    val homeNetwork = FakeHomeNetwork()
     var drops = 0
 
     val manager = DefaultServerManager(
@@ -137,6 +158,7 @@ class ServerTestEnv(scope: CoroutineScope, dispatcher: CoroutineDispatcher, val 
             }
         },
         probe = { network.probe },
+        homeNetwork = homeNetwork.guard,
         scope = scope,
     ).also { it.start() }
 }

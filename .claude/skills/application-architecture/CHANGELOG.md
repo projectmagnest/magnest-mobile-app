@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-SRV-08: added, blocked home addresses are an outcome of their own (Android 17, MOB-CONN-4)
 - PRJ-AUTH-01 to 03: signing in on the server's page (MOB-CONN-1, 6)
 - AUTH-12: override, a refused sign-out is not a success (found with a real server: 406 left the token valid)
 - PRJ-NET-02: requests accept problem details (same finding)

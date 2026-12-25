@@ -15,6 +15,7 @@ class ConnectViewModelTest {
 
     private class RecordingCallbacks(private val hasBrowser: Boolean = true) : ConnectViewModelContract.UiCallbacks {
         val pages = mutableListOf<String>()
+        val homeNetwork = mutableListOf<String>()
         var connected = 0
         override fun openSignInPage(url: String): Boolean {
             pages += url
@@ -22,6 +23,9 @@ class ConnectViewModelTest {
         }
         override fun openConnected() {
             connected++
+        }
+        override fun openHomeNetwork(address: String) {
+            homeNetwork += address
         }
     }
 
@@ -127,6 +131,30 @@ class ConnectViewModelTest {
         vm.onResumed()
 
         assertEquals(ConnectNotice.NoBrowser, vm.uiState.value.notice)
+    }
+
+    @Test
+    fun `a home address asks for the home network first and then goes on by itself`() = runMainTest {
+        interactor.start = StartResult.NeedsHomeNetwork("nas")
+        val callbacks = RecordingCallbacks()
+        val vm = vm(callbacks)
+        vm.connectTo("http://nas")
+        assertEquals(listOf("nas"), callbacks.homeNetwork)
+        assertEquals(emptyList(), callbacks.pages)
+        assertEquals(ConnectUxState("http://nas"), vm.uiState.value)
+
+        interactor.start = StartResult.OpenPage("http://nas/connect")
+        vm.onHomeNetworkAllowed("nas")
+
+        assertEquals(listOf("http://nas", "http://nas"), interactor.typed)
+        assertEquals(listOf("http://nas/connect"), callbacks.pages)
+    }
+
+    @Test
+    fun `a new start of the app takes the allowed address`() = runMainTest {
+        vm().onHomeNetworkAllowed("nas")
+
+        assertEquals(listOf("nas"), interactor.typed)
     }
 
     @Test

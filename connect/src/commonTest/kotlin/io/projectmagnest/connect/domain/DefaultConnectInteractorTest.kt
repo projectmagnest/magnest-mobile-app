@@ -117,6 +117,13 @@ class DefaultConnectInteractorTest {
     private fun comeBack(query: String) = returns.receive("io.projectmagnest.android:/connected?$query")
 
     @Test
+    fun `a blocked home network is told apart from a server that does not answer`() = runTest {
+        checker.check = ServerCheck.HomeNetworkNotAllowed(home)
+
+        assertEquals(StartResult.NeedsHomeNetwork("192.168.1.20:8080"), interactor().startSignIn("nas"))
+    }
+
+    @Test
     fun `the page is opened with everything the server asks for`() = runTest {
         val url = interactor().openPage()
         comeBack("code=c&state=${url.parameters["state"]}")

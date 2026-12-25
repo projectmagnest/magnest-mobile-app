@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +30,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import io.projectmagnest.connect.domain.ConnectProblem
+import io.projectmagnest.connect.ui.components.withMonoAddresses
 import io.projectmagnest.connect.ui.rememberSignInBrowser
 import io.projectmagnest.connectui.resources.Res
 import io.projectmagnest.connectui.resources.connect_action
@@ -69,16 +69,19 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 @Composable
 fun ConnectScreen(
     onConnected: () -> Unit,
+    onHomeNetworkNeeded: (address: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ConnectViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val latestOnConnected by rememberUpdatedState(onConnected)
+    val latestOnHomeNetworkNeeded by rememberUpdatedState(onHomeNetworkNeeded)
     val latestBrowser by rememberUpdatedState(rememberSignInBrowser())
     DisposableEffect(viewModel) {
         viewModel.uiCallbacks = object : ConnectViewModelContract.UiCallbacks {
             override fun openSignInPage(url: String): Boolean = latestBrowser.open(url)
             override fun openConnected() = latestOnConnected()
+            override fun openHomeNetwork(address: String) = latestOnHomeNetworkNeeded(address)
         }
         onDispose { viewModel.uiCallbacks = null }
     }
@@ -158,19 +161,10 @@ private fun ConnectContent(
     }
 }
 
-/** The example addresses are monospaced, as addresses are everywhere in Magnest. */
 @Composable
 private fun introText(): AnnotatedString {
     val examples = listOf(stringResource(Res.string.connect_example_home), stringResource(Res.string.connect_example_public))
-    val text = stringResource(Res.string.connect_intro, examples[0], examples[1])
-    val mono = SpanStyle(fontFamily = MagnestTheme.typography.mono.fontFamily)
-    return AnnotatedString(
-        text,
-        examples.map { example ->
-            val start = text.indexOf(example)
-            AnnotatedString.Range(mono, start, start + example.length)
-        },
-    )
+    return withMonoAddresses(stringResource(Res.string.connect_intro, examples[0], examples[1]), examples)
 }
 
 private fun ConnectNotice.text(): StringResource = when (this) {

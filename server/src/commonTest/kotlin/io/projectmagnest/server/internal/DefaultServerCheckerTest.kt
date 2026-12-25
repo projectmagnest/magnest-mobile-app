@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import io.projectmagnest.server.CertificateProblem
 import io.projectmagnest.server.ServerCheck
+import io.projectmagnest.server.support.FakeHomeNetwork
 import io.projectmagnest.server.support.FakeNetwork
 import io.projectmagnest.server.support.Host
 import io.projectmagnest.server.support.MY_KEY
@@ -15,15 +16,18 @@ import io.projectmagnest.server.support.address
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** MOB-CONN-1, 2 and 3: every answer the connect screen can give before a sign-in page opens. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultServerCheckerTest {
 
+    private val homeNetwork = FakeHomeNetwork()
+
     private suspend fun TestScope.check(typed: String, vararg hosts: Pair<String, Host>): Pair<ServerCheck, List<String>> {
         val network = FakeNetwork(StandardTestDispatcher(testScheduler)).apply { this.hosts += hosts }
-        return DefaultServerChecker(network.probe).check(typed) to network.asked
+        return DefaultServerChecker(network.probe, homeNetwork.guard).check(typed) to network.asked
     }
 
     @Test
@@ -100,12 +104,25 @@ class DefaultServerCheckerTest {
     @Test
     fun `a proof can be asked for again before a secret is sent`() = runTest {
         val network = FakeNetwork(StandardTestDispatcher(testScheduler)).apply { hosts["http://nas:80"] = Host.Magnest() }
-        val checker = DefaultServerChecker(network.probe)
+        val checker = DefaultServerChecker(network.probe, homeNetwork.guard)
 
         assertTrue(checker.proves(address("http://nas/"), MY_KEY))
         assertFalse(checker.proves(address("http://nas/"), OTHER_KEY))
         network.hosts.clear()
         assertFalse(checker.proves(address("http://nas/"), MY_KEY))
+    }
+
+    @Test
+    fun `a home address is not even tried before the home network is allowed`() = runTest {
+        val magnest = "http://192.168.1.20:8080" to Host.Magnest()
+        homeNetwork.isAllowed.value = false
+        val (refused, asked) = check("192.168.1.20:8080", magnest)
+        homeNetwork.isAllowed.value = true
+        val (allowed, _) = check("192.168.1.20:8080", magnest)
+
+        assertEquals("192.168.1.20:8080", assertIs<ServerCheck.HomeNetworkNotAllowed>(refused).address.label)
+        assertEquals(emptyList(), asked)
+        assertIs<ServerCheck.Ready>(allowed)
     }
 
     @Test

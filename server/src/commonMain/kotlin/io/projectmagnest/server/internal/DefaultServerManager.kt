@@ -42,7 +42,7 @@ import io.projectmagnest.server.di.ServerScope
 /**
  * Picks the address to use and holds the proof that the right server answers there.
  *
- * Every trigger (the network changed, the addresses changed, [tryAgain]) goes through one `collectLatest`, so a newer one cancels the
+ * Every trigger (the network changed, the home network was allowed, the addresses changed, [tryAgain]) goes through one `collectLatest`, so a newer one cancels the
  * round that is running. A round starts by ending the old proof, and only then drops the old connections and tries the addresses: from
  * the first moment on, no request passes the [ServerGate].
  *
@@ -61,6 +61,7 @@ class DefaultServerManager internal constructor(
     private val connections: HttpConnections,
     // A function: the probe's HTTP client comes from the factory that asks this class for the server.
     private val probe: () -> ServerProbe,
+    private val homeNetwork: HomeNetworkGuard,
     @param:ServerScope private val scope: CoroutineScope,
 ) : ServerManager,
     ServerProvider,
@@ -87,7 +88,7 @@ class DefaultServerManager internal constructor(
     override fun start() {
         scope.launch {
             mutex.withLock { publish(store.read()) }
-            combine(monitor.linkStatus, rounds) { link, _ -> link }.collectLatest(::findAddress)
+            combine(monitor.linkStatus, homeNetwork.isAllowed, rounds) { link, _, _ -> link }.collectLatest(::findAddress)
         }
     }
 
@@ -147,14 +148,22 @@ class DefaultServerManager internal constructor(
         finish(server, ServerConnection.Unreachable(offline = false, attempts))
     }
 
-    /** `null` when the server proved its identity there. */
-    private suspend fun tryAddress(address: ServerAddress, identityKey: String): AddressFailure? =
-        when (val proof = withTimeoutOrNull(ADDRESS_TIMEOUT_MILLIS) { probe().proves(address, identityKey) }) {
-            null, ProbeAnswer.NoAnswer -> AddressFailure.NoAnswer
-            ProbeAnswer.NotMagnest -> AddressFailure.OtherServer
-            is ProbeAnswer.BadCertificate -> AddressFailure.BadCertificate(proof.problem)
-            is ProbeAnswer.Answer -> if (proof.value) null else AddressFailure.OtherServer
+    /** `null` when the server proved its identity there. An address without an answer in time is skipped. */
+    private suspend fun tryAddress(address: ServerAddress, identityKey: String): AddressFailure? {
+        var failure: AddressFailure? = AddressFailure.NoAnswer
+        withTimeoutOrNull(ADDRESS_TIMEOUT_MILLIS) {
+            failure =
+                if (homeNetwork.blocks(address)) AddressFailure.HomeNetworkNotAllowed else probe().proves(address, identityKey).failure()
         }
+        return failure
+    }
+
+    private fun ProbeAnswer<Boolean>.failure(): AddressFailure? = when (this) {
+        ProbeAnswer.NoAnswer -> AddressFailure.NoAnswer
+        ProbeAnswer.NotMagnest -> AddressFailure.OtherServer
+        is ProbeAnswer.BadCertificate -> AddressFailure.BadCertificate(problem)
+        is ProbeAnswer.Answer -> if (value) null else AddressFailure.OtherServer
+    }
 
     private suspend fun finish(server: StoredServer, result: ServerConnection) = mutex.withLock {
         // The server was changed meanwhile: its own round follows.

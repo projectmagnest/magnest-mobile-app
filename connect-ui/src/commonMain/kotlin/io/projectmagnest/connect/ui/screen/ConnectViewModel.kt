@@ -87,9 +87,19 @@ class ConnectViewModel(private val interactor: ConnectInteractor) :
                     mState.upd { copy(isBusy = false) }
                     navigate { open(result.url) }
                 }
+                is StartResult.NeedsHomeNetwork -> {
+                    mState.upd { copy(isBusy = false) }
+                    navigate { openHomeNetwork(result.address) }
+                }
                 is StartResult.Refused -> mState.upd { copy(isBusy = false, problem = result.problem) }
             }
         }
+    }
+
+    override fun onHomeNetworkAllowed(address: String) {
+        // What was typed is still there, unless Android ended the app meanwhile.
+        mState.upd { if (this.address.isBlank()) copy(address = address) else this }
+        onConnect()
     }
 
     override fun onResumed() {

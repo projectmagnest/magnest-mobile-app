@@ -34,6 +34,9 @@ data class AddressAttempt(val address: ServerAddress, val failure: AddressFailur
 sealed interface AddressFailure {
     data object NoAnswer : AddressFailure
 
+    /** A home address, and the user did not allow the app to reach the home network. It was not tried (MOB-CONN-4). */
+    data object HomeNetworkNotAllowed : AddressFailure
+
     /** Another device or another Magnest server. It got neither the token nor an image. */
     data object OtherServer : AddressFailure
 
