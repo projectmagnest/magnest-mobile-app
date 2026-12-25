@@ -32,7 +32,8 @@ Magnest recognises screenshots by the name of the file, by what Samsung phones w
 the file names no camera. The sheet, the queue and the details in the web app then say "Screenshot from Instagram", or "Screenshot" when the
 app is not known. If the signs are not clear, the image is an ordinary one.
 
-One shared screenshot opens the crop screen first. The frame can be moved by its corners and edges; "Use whole image" skips cropping, "Done"
+One shared screenshot opens the crop screen first, with the frame already on the picture. If Magnest is not sure where the picture is, the
+frame leaves out only the system bars, and a note asks to check it. This is measured on the phone. The frame can be moved by its corners and edges; "Use whole image" skips cropping, "Done"
 goes on to the sheet. Any other image has "Crop" in the sheet, and then "Adjust crop" and "Undo crop". Images that move cannot be cropped.
 Only the part inside the frame leaves the phone, with date, place and camera but without anything else of the file.
 
@@ -94,6 +95,8 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 36 | A part of more than 50 megapixels | It is scaled down to 50 | `CropOnDeviceTest` |
 | 37 | A cropped PNG, a transparent WebP, any other image | PNG, PNG, JPEG of 95% | `CropOnDeviceTest` |
 | 38 | The part cannot be cut out | "Could not be saved"; the whole image is never sent | `UploadEngineTest` |
+| 39 | A picture between plain areas of an app, light or dark, with or without side margins | "Crop: screenshot found", the frame is exact to a few pixels | `PictureSearchTest` |
+| 40 | A picture that fills the screen, two of about the same height, a nearly black photo in a dark app | "Crop: frame not sure" | `PictureSearchTest` |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
 opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.
@@ -117,7 +120,7 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 | Real format, animation | `ImageFormatTest`, `DefaultImageInspectorTest` |
 | Signs of a screenshot, the app's name | `DefaultScreenshotDetectorTest` |
 | Cutting and metadata, on a device | `CropOnDeviceTest` (`./gradlew :local-images:connectedAndroidDeviceTest`) |
-| The frame and the crop screen | `CropFrameTest`, `SaveSheetViewModelTest`, `DefaultFrameFinderTest` |
+| The frame and the crop screen | `CropFrameTest`, `SaveSheetViewModelTest`, `DefaultFrameFinderTest`, `PictureSearchTest` |
 | Copies and their end | `FileDraftsTest` |
 | Collections, rules, last choice | `DefaultSavingInteractorTest`, `SaveChoicesServiceTest` |
 | The queue on the disk | `UploadStoreTest` |

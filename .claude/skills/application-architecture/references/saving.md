@@ -88,6 +88,12 @@ the first screenshot opens it before the sheet. Its logic is in the pure classes
 `CropIntents`. `Opening` draws nothing until it is clear which of the two comes first.
 <!-- origin: project -->
 
+**PRJ-SAVE-21** — `PictureSearch` measures the frame on a reduced copy (`PixelReader`) and answers `null` on every doubt; `DefaultFrameFinder`
+then takes the screen without the system bars and `isSure = false`. A frame is sure only between two edges with the same plain colour outside, when it is
+high enough, clearly the tallest block and not almost plain. *Why:* MOB-IMG-5; in a batch a sure frame is applied without asking, so a wrong
+one costs more than an unsure one. A new rule needs a generated screen in `PictureSearchTest`; real screenshots are never committed.
+<!-- origin: project -->
+
 ## 5. Choices
 
 **PRJ-SAVE-06** — What the sheet offers (collections, the server's rules, the last choice) is remembered per `SessionOwner` in `LocalFiles` and
