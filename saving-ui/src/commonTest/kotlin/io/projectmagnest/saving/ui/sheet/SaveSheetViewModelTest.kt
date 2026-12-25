@@ -46,6 +46,9 @@ private class FakeSavingInteractor(private val connected: Boolean = true) : Savi
     val copied = mutableListOf<String>()
     val discarded = mutableListOf<String>()
     private var drafts = 0
+    var asksForNotifications = false
+    override suspend fun shouldAskForNotifications() = asksForNotifications
+    override fun onNotificationsAnswered() = Unit
 
     override val choices = MutableStateFlow(SaveChoices(listOf(Skies, Mountains), Rules, lastCollectionId = "m"))
     override val server = MutableStateFlow(SaveServer.ANSWERS)
@@ -94,6 +97,9 @@ class SaveSheetViewModelTest {
             }
             override fun connect() {
                 closed += "connect"
+            }
+            override fun askForNotifications() {
+                closed += "ask"
             }
             override fun seeUploads() {
                 closed += "uploads"
@@ -306,6 +312,22 @@ class SaveSheetViewModelTest {
     // endregion
 
     // region MOB-IMG-8 save
+
+    /** MOB-IMG-13. */
+    @Test
+    fun `the message stays while the phone asks about notifications`() = runMainTest {
+        interactor.asksForNotifications = true
+        val vm = sheet(ready(0))
+        vm.onSave()
+        advanceTimeBy(60_000)
+        assertEquals(listOf("ask"), closed)
+
+        vm.onNotificationsAnswered()
+        advanceTimeBy(7_000)
+        runCurrent()
+
+        assertEquals(listOf("ask", "close"), closed)
+    }
 
     @Test
     fun `after save a message replaces the sheet and goes away by itself`() = runMainTest {

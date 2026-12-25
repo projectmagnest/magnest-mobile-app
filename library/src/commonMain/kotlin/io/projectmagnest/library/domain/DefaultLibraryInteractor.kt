@@ -44,6 +44,9 @@ class DefaultLibraryInteractor internal constructor(
         if (owner == null || server == null) null else LibrarySource(owner, server.baseUrl)
     }.distinctUntilChanged()
 
+    override val openUploads: Flow<Int> =
+        uploads.uploads.map { queue -> queue.count { it.state !is UploadState.Finished } }.distinctUntilChanged()
+
     /** Uploads of the phone that arrived since the last time, once nothing more is on its way: a batch reloads the grid once. */
     private val arrivals: Flow<Unit> = flow {
         var known: Set<String>? = null

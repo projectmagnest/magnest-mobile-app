@@ -11,9 +11,13 @@ import io.projectmagnest.libcommon.build.AppBuild
  * The shared app as the Android app sees it, and all of `:shared` that is public on Android. Creating it builds the
  * dependency graph and runs the shared startup, so create it exactly once, in `Application.onCreate`.
  */
-public class SharedApp(context: Context, isDebug: Boolean) {
+public class SharedApp(context: Context, isDebug: Boolean, uploadNotifications: UploadNotifications) {
 
-    private val graph = createGraphFactory<AndroidAppGraph.Factory>().create(context.applicationContext, AppBuild(isDebug))
+    private val graph = createGraphFactory<AndroidAppGraph.Factory>().create(
+        context.applicationContext,
+        AppBuild(isDebug),
+        uploadNotifications,
+    )
 
     init {
         startShared(graph.startupTasks, isDebug)

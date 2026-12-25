@@ -48,6 +48,9 @@ sealed interface UploadState {
     /** The server cannot be reached, or asked to come back later. It is tried again by itself. */
     data object WaitingForServer : UploadState
 
+    /** The user wants to send on Wi-Fi only, and the phone has none. */
+    data object WaitingForWifi : UploadState
+
     /** The session has ended. It goes on when the same user has signed in again. */
     data object WaitingForSignIn : UploadState
 
@@ -60,7 +63,7 @@ sealed interface UploadState {
     data class Finished(val at: Instant, val itemId: String? = null) : UploadState
 
     /** Still on its way, without the user. */
-    val isWaiting: Boolean get() = this is Waiting || this is Uploading || this is WaitingForServer || this is WaitingForSignIn
+    val isWaiting: Boolean get() = !needsUser && this !is Finished
 
     val needsUser: Boolean get() = this is AlreadySaved || this is Failed
 }
@@ -106,6 +109,12 @@ interface UploadQueue {
 
     /** Does nothing while the image is being sent. */
     suspend fun delete(id: String)
+
+    /** The user sees the queue, or does not any more. What they see is not announced in a notification. */
+    fun onShown(isShown: Boolean)
+
+    /** The phone asked the user whether notifications are allowed, and got an answer. */
+    fun onNotificationsAnswered()
 
     /** Everything of everybody: the user signs out or changes the server, and was asked before. Ends an upload that runs. */
     suspend fun deleteAll()

@@ -25,6 +25,9 @@ data class QueueContent(val uploads: List<QueuedUpload>, val rules: SaveRules?)
 interface QueueInteractor {
     val content: Flow<QueueContent>
     fun retryNow()
+
+    /** See [UploadQueue.onShown]. */
+    fun onShown(isShown: Boolean)
     suspend fun retry(id: String)
     suspend fun saveAnyway(id: String)
     suspend fun delete(id: String)
@@ -48,6 +51,7 @@ class DefaultQueueInteractor internal constructor(
 
     override val content: Flow<QueueContent> = combine(queue.uploads, rules, ::QueueContent)
     override fun retryNow() = queue.retryNow()
+    override fun onShown(isShown: Boolean) = queue.onShown(isShown)
     override suspend fun retry(id: String) = queue.retry(id)
     override suspend fun saveAnyway(id: String) = queue.saveAnyway(id)
     override suspend fun delete(id: String) = queue.delete(id)

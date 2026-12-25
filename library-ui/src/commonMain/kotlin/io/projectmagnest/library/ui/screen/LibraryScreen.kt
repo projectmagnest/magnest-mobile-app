@@ -1,5 +1,9 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.libraryui.resources.library_uploads
+import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,11 +65,19 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 private val MinColumnWidth = 200.dp
 
 @Composable
-fun LibraryScreen(modifier: Modifier = Modifier, viewModel: LibraryViewModel = metroViewModel()) {
+fun LibraryScreen(onUploads: () -> Unit, modifier: Modifier = Modifier, viewModel: LibraryViewModel = metroViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val title = stringResource(Res.string.library_title)
-    SetAppStatusBar(remember(title) { AppStatusBarConfig(title) })
+    val openUploads by viewModel.openUploads.collectAsStateWithLifecycle()
+    val uploadsText = pluralStringResource(Res.plurals.library_uploads, openUploads, openUploads)
+    val currentOnUploads by rememberUpdatedState(onUploads)
+    SetAppStatusBar(
+        remember(title, openUploads, uploadsText) {
+            val mark = StatusBarAction(MagnestIcons.ArrowUp, uploadsText, label = "$openUploads") { currentOnUploads() }
+            AppStatusBarConfig(title, actions = if (openUploads > 0) listOf(mark) else emptyList())
+        },
+    )
     val hasRefreshFailed = (uiState as? LibraryUxState.Content)?.hasRefreshFailed == true
     SetAppSnackbar(
         data = if (hasRefreshFailed) refreshFailedNotice() else null,

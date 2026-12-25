@@ -27,6 +27,9 @@ class QueueViewModelTest {
     private val interactor = object : QueueInteractor {
         override val content = MutableStateFlow(QueueContent(emptyList(), SaveRules(35 * MB, 100_000_000, 1024, 95, true)))
         val calls = mutableListOf<String>()
+        override fun onShown(isShown: Boolean) {
+            calls += "shown $isShown"
+        }
         override fun retryNow() {
             calls += "retry now"
         }
@@ -66,6 +69,7 @@ class QueueViewModelTest {
             UploadState.Uploading(60),
             UploadState.Waiting,
             UploadState.WaitingForServer,
+            UploadState.WaitingForWifi,
             UploadState.WaitingForSignIn,
             UploadState.AlreadySaved("item"),
         )
@@ -75,6 +79,7 @@ class QueueViewModelTest {
                 QueueRowState.Uploading(60),
                 QueueRowState.Waiting,
                 QueueRowState.WaitingForServer,
+                QueueRowState.WaitingForWifi,
                 QueueRowState.WaitingForSignIn,
                 QueueRowState.AlreadySaved("item"),
             ),
@@ -82,6 +87,13 @@ class QueueViewModelTest {
         )
         assertEquals(QueueRow("0", "/q/0", "Mountains", QueueRowState.Uploading(60)), state.open.first())
         assertTrue(state.waitsForServer)
+    }
+
+    @Test
+    fun `what moves is above what needs the user`() = runMainTest {
+        val state = show(UploadState.AlreadySaved("i"), UploadState.WaitingForWifi, UploadState.Uploading(1), UploadState.Waiting)
+
+        assertEquals(listOf("2", "1", "3", "0"), state.open.map { it.id })
     }
 
     @Test
@@ -111,11 +123,12 @@ class QueueViewModelTest {
     @Test
     fun `the buttons reach the queue`() = runMainTest {
         val vm = QueueViewModel(interactor)
+        vm.onShown(true)
         vm.onRetryNow()
         vm.onRetry("a")
         vm.onSaveAnyway("b")
         vm.onDelete("c")
 
-        assertEquals(listOf("retry now", "retry a", "save b", "delete c"), interactor.calls)
+        assertEquals(listOf("shown true", "retry now", "retry a", "save b", "delete c"), interactor.calls)
     }
 }

@@ -22,6 +22,10 @@ internal interface AndroidAppGraph : SharedGraph {
     @DependencyGraph.Factory
     fun interface Factory {
         /** @param context the **application** context; it lives as long as the graph. */
-        fun create(@Provides context: Context, @Provides build: AppBuild): AndroidAppGraph
+        fun create(
+            @Provides context: Context,
+            @Provides build: AppBuild,
+            @Provides notifications: UploadNotifications,
+        ): AndroidAppGraph
     }
 }

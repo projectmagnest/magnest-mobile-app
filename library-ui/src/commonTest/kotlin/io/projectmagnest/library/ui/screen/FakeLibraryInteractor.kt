@@ -23,6 +23,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     val loads = mutableListOf<Pair<String?, CompletableDeferred<LibraryPageResult>>>()
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
+    override val openUploads = MutableStateFlow(0)
     var searches = 0
     override fun findServer() {
         searches++

@@ -19,6 +19,8 @@ interface ImageRenderer { suspend fun thumbnail(source, target, side); suspend f
 interface UploadQueue { val uploads: Flow<List<QueuedUpload>>               // of the signed-in user, or of the one whose session ended
                         suspend fun add(folder: Path, batch: NewBatch): Boolean; fun retryNow()
                         suspend fun retry(id); suspend fun saveAnyway(id); suspend fun delete(id); suspend fun deleteAll() }
+interface UploadSettings { val wifiOnly: StateFlow<Boolean?>; suspend fun setWifiOnly(isOn: Boolean) }   // null: not read yet, nothing is sent
+interface UploadNotifier { suspend fun showSending(SendingNotice?); suspend fun showAttention(AttentionNotice?): Boolean }  // bound in :shared
 SharedApp.ShareContent(images, onSaved, onClose, onConnect, onSeeUploads)   // :shared, shown by ShareActivity
 ```
 
@@ -105,9 +107,20 @@ which waits for the content route, and through `MainActivity.open(context)`, whi
 the first one of the task makes the launcher put a second `MainActivity` on top.
 <!-- origin: project -->
 
+**PRJ-SAVE-14** — "Wi-Fi only" is checked in two places: `UploadEngine` holds back and ends a running upload (`LinkStatus.onWifi`), and the
+constraint of the job asks for Wi-Fi or a cable, not for an "unmetered" network. *Why:* the engine alone would not wake up a closed app, the
+job alone does not stop an engine that runs because the app is open; and a hotspot is Wi-Fi for the user, although Android calls it metered.
+<!-- origin: project -->
+
+**PRJ-SAVE-15** — `UploadNotices` decides what is told and when, the host's `UploadNotifier` only how it looks. An image that needs the user is
+told once (`Upload.isTold`, stored in one change for the whole batch), never while the queue is on the screen, and not marked as told while
+notifications are not allowed. *Why:* MOB-IMG-13; a second change of the store in between made the phone sound twice.
+<!-- origin: project -->
+
 ## 8. Testing
 
 `FileDraftsTest` uses real files in the temporary folder and a scripted `SharedImages`; `UploadStoreTest` real files and a counting `FileSync`;
+`UploadNoticesTest` and
 `UploadEngineTest` a scripted `ImageSender` and virtual time; `ImageSenderTest` Ktor's mock engine. The background needs a device: kill the
 process, restart the phone, switch the network off during an upload (`.docs/saving-images.md`, rows 17 to 23). `ContentSharedImages`, the activity and the size
 reader need a device: share an image from another app, a text file with an image's type, and an address of the app's own files.

@@ -38,6 +38,9 @@ sealed interface LibraryUxState {
 interface LibraryViewModelContract {
     val uiState: StateFlow<LibraryUxState>
 
+    /** The number at the mark in the app bar; 0: no mark. */
+    val openUploads: StateFlow<Int>
+
     fun onRefresh()
 
     /** From the full failure, the footer and the message about a failed refresh. */

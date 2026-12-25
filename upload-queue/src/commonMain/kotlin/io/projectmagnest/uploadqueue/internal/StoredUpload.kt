@@ -16,6 +16,7 @@ import kotlin.time.Instant
  *
  * @param key identifies this save for the server: a repeated request with it never makes a second copy.
  * @param file the image; after it was sent, the small picture that is left.
+ * @param isTold the user knows that this image needs them.
  * @param outcome `null` while it has to be sent.
  */
 data class Upload(
@@ -30,6 +31,7 @@ data class Upload(
     val addedAt: Instant,
     val savesDuplicate: Boolean = false,
     val missingCollection: String? = null,
+    val isTold: Boolean = false,
     val outcome: Outcome? = null,
 )
 
@@ -66,6 +68,7 @@ internal data class StoredUpload(
     val addedAt: Instant,
     val savesDuplicate: Boolean = false,
     val missingCollection: String? = null,
+    val isTold: Boolean = false,
     val outcome: Outcome? = null,
 )
 
@@ -85,6 +88,7 @@ internal fun Upload.toStored() = StoredUpload(
     addedAt = addedAt,
     savesDuplicate = savesDuplicate,
     missingCollection = missingCollection,
+    isTold = isTold,
     outcome = outcome,
 )
 
@@ -100,5 +104,6 @@ internal fun StoredUpload.toUpload(id: String, file: Path) = Upload(
     addedAt = addedAt,
     savesDuplicate = savesDuplicate,
     missingCollection = missingCollection,
+    isTold = isTold,
     outcome = outcome,
 )

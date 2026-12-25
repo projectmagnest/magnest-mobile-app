@@ -46,6 +46,9 @@
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_change_server">Change server</string>
     <string name="settings_uploads">Uploads</string>
+    <string name="settings_wifi_only">Upload on Wi-Fi only</string>
+    <string name="settings_wifi_only_off">Off: saved images are sent on any connection.</string>
+    <string name="settings_wifi_only_on">On: saved images wait until this phone is on Wi-Fi.</string>
     <string name="settings_upload_queue">Upload queue</string>
     <string name="settings_uploads_waiting">%1$d waiting</string>
     <string name="settings_uploads_none">Nothing waiting</string>

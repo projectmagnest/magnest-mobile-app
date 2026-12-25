@@ -20,6 +20,7 @@ kotlin {
             implementation(project(":files")) // the folder outside of backups
             implementation(project(":network"))
             implementation(project(":api-client")) // the shape of the server's answer
+            implementation(project(":connectivity")) // "Wi-Fi only"
             implementation(project(":server")) // whether the server is reached
             implementation(libs.kotlinx.serialization.json)
         }

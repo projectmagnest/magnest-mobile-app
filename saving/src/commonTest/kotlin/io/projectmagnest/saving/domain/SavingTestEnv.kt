@@ -75,6 +75,8 @@ internal class FakeQueue(var hasRoom: Boolean = true) : UploadQueue {
         return hasRoom
     }
     override fun retryNow() = Unit
+    override fun onNotificationsAnswered() = Unit
+    override fun onShown(isShown: Boolean) = Unit
     override suspend fun retry(id: String) = Unit
     override suspend fun saveAnyway(id: String) = Unit
     override suspend fun delete(id: String) = Unit

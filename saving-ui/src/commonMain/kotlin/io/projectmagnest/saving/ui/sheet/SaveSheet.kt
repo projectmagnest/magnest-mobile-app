@@ -71,11 +71,13 @@ internal fun SaveSheet(
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnConnect by rememberUpdatedState(onConnect)
     val currentOnSeeUploads by rememberUpdatedState(onSeeUploads)
+    val askForNotifications by rememberUpdatedState(rememberNotificationQuestion(viewModel::onNotificationsAnswered))
     DisposableEffect(viewModel) {
         viewModel.uiCallbacks = object : SaveSheetViewModelContract.UiCallbacks {
             override fun close() = currentOnClose()
             override fun connect() = currentOnConnect()
             override fun seeUploads() = currentOnSeeUploads()
+            override fun askForNotifications() = askForNotifications.invoke()
         }
         onDispose { viewModel.uiCallbacks = null }
     }
@@ -209,6 +211,7 @@ private object NoIntents : SaveSheetViewModelContract {
     override fun onCancel() = Unit
     override fun onConnect() = Unit
     override fun onSeeUploads() = Unit
+    override fun onNotificationsAnswered() = Unit
 }
 
 @Composable

@@ -51,10 +51,13 @@ class UploadStore internal constructor(
     }
 
     /** Changes what [id] stands for right now. `false`: it is gone, or the phone did not store the change. */
-    internal suspend fun update(id: String, block: (Upload) -> Upload): Boolean {
+    internal suspend fun update(id: String, block: (Upload) -> Upload): Boolean = update(setOf(id), block)
+
+    /** One change for all of them. `true`: at least one was still there. */
+    internal suspend fun update(ids: Set<String>, block: (Upload) -> Upload): Boolean {
         var isChanged = false
         change { queued ->
-            queued.map { upload -> if (upload.id == id) files.update(block(upload)).also { isChanged = true } else upload }
+            queued.map { upload -> if (upload.id in ids) files.update(block(upload)).also { isChanged = true } else upload }
         }
         return isChanged
     }

@@ -43,7 +43,7 @@ class DefaultSavingInteractorTest {
     /** Every call is a restart of the app: only the files stay. */
     private fun TestScope.interactor(): DefaultSavingInteractor {
         val remembered = RememberedChoices(auth, files, Json { ignoreUnknownKeys = true }, backgroundScope).apply { start() }
-        return DefaultSavingInteractor(auth, FakeDrafts(), remembered, service, queue, server)
+        return DefaultSavingInteractor(auth, FakeDrafts(), remembered, service, queue, NotificationQuestion(files), server)
     }
 
     // region connected
@@ -209,4 +209,11 @@ class DefaultSavingInteractorTest {
     }
 
     // endregion
+
+    /** MOB-IMG-13: the phone's question comes once, whatever the answer was. */
+    @Test
+    fun `the user is asked about notifications only once`() = runTest {
+        assertEquals(true, interactor().shouldAskForNotifications())
+        assertEquals(false, interactor().shouldAskForNotifications())
+    }
 }

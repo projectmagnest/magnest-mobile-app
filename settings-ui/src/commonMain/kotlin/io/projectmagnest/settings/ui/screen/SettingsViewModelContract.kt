@@ -30,6 +30,8 @@ data class SettingsUxState(
     val menu: AddressMenuUxState? = null,
     val adding: AddAddressUxState? = null,
     val openUploads: Int = 0,
+    /** `null`: not known yet. */
+    val uploadsOnWifiOnly: Boolean? = null,
     val asksSignOut: Boolean = false,
     val asksChangeServer: Boolean = false,
     val isSigningOut: Boolean = false,
@@ -63,6 +65,8 @@ interface SettingsViewModelContract {
     fun onRemove()
 
     fun onHintDismissed()
+
+    fun onUploadsOnWifiOnlyChange(isOn: Boolean)
 
     /** Asks first when images would be lost. */
     fun onSignOut()

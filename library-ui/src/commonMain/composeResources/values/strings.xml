@@ -11,4 +11,8 @@
     <string name="library_loading_more">Loading more…</string>
     <string name="library_load_more_failed">More images could not be loaded.</string>
     <string name="library_untitled">Image without a title</string>
+    <plurals name="library_uploads">
+        <item quantity="one">%1$d image in the upload queue</item>
+        <item quantity="other">%1$d images in the upload queue</item>
+    </plurals>
 </resources>

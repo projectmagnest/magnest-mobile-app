@@ -18,6 +18,12 @@ phone, also when the server cannot be reached. They are sent one after another, 
 is closed or the phone was restarted, and wait as long as it takes. "See uploads" and Settings lead to the upload queue: what waits and why,
 what needs the user, and what arrived in the last day.
 
+With "Upload on Wi-Fi only" in Settings, images wait until the phone is on Wi-Fi; any Wi-Fi counts, also the hotspot of another phone.
+A mark in the library shows how many images are not there yet, and opens the queue.
+
+While images are sent, one quiet notification shows the progress. A second one comes only when an image needs the user, once for a batch and
+never while the queue is on the screen. The phone asks whether Magnest may show notifications after the first "Save". Uploads work without.
+
 An image that is in the library already is not saved twice: the queue offers to open it, to save it anyway or to delete it. If the chosen
 collection was deleted meanwhile, the image goes to Unsorted, and the queue says so. HEIC photos become JPEG on the phone, because the
 server does not accept HEIC. Everything else is sent as it is.
@@ -37,7 +43,8 @@ Without a server the sheet offers to connect, and the images are not kept.
 | Pause after a failed try, app running | 5 s, doubled up to 60 s; none once the server answers again | `UploadEngine` |
 | Pause between tries in the background | 30 s, doubled up to 15 min | `WorkManagerUploads` |
 | Finished uploads stay in the list | 1 day | `UploadEngine` |
-| Message after "Save" | 7 s | `SaveSheetViewModel` |
+| Progress notification: appears, stays between two images | after 1 s, 2 s | `UploadNotices` |
+| Message after "Save" | 7 s, from the answer on if the phone asks about notifications | `SaveSheetViewModel` |
 
 | # | Situation | Expected result | Pinned by |
 |---|---|---|---|
@@ -65,6 +72,10 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 22 | The session was ended | "Waiting until you sign in"; sent after signing in as the same user | `UploadEngineTest` |
 | 23 | "Sign out" while images wait | Asks with their number; then nothing of them is left on the phone | `SettingsViewModelTest` |
 | 24 | A batch arrives, or the app is opened again | The library shows the new images without a pull | `DefaultLibraryInteractorTest` |
+| 25 | "Wi-Fi only" on, mobile data only | "Waiting for Wi-Fi"; an upload that runs ends; sent as soon as there is Wi-Fi, also with the app closed | `UploadEngineTest`, by hand |
+| 26 | A batch with two duplicates | One notification "2 images need you" after the batch; a tap opens the queue | `UploadNoticesTest` |
+| 27 | Notifications not allowed | Uploads work, nothing is shown | `UploadNoticesTest` |
+| 28 | First "Save" on Android 13 and later | The phone's question, once; the message stays until it is answered | `SaveSheetViewModelTest` |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
 opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.
@@ -80,7 +91,8 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 6. When the ViewModel is cleared, a draft that was not saved is deleted.
 7. `UploadEngine` sends while the process lives; `WorkManagerUploads` starts the process again and keeps it alive.
 8. `ImageSender` streams the file and turns the answer into a `SendResult`; `UploadStore` keeps the outcome next to the image.
-9. `EntryRequests` in the host opens the queue for "See uploads" once the library is there.
+9. `UploadNotices` decides what is told; `AndroidUploadNotifier` in the host shows it.
+10. `EntryRequests` in the host opens the queue for "See uploads" once the library is there.
 
 | Area | Test class |
 |---|---|
@@ -91,4 +103,6 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 | Order, pauses, outcomes, other users | `UploadEngineTest` |
 | The request and its answers | `ImageSenderTest` |
 | What the queue shows | `QueueViewModelTest` |
+| "Wi-Fi only" is remembered | `DefaultUploadSettingsTest` |
+| What notifications tell | `UploadNoticesTest` |
 | What the sheet shows | `SaveSheetViewModelTest` |

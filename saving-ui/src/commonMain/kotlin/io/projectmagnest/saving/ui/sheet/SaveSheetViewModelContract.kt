@@ -111,6 +111,9 @@ interface SaveSheetViewModelContract {
         fun close()
         fun connect()
         fun seeUploads()
+
+        /** Asks whether the app may show notifications, and reports back with [onNotificationsAnswered]. */
+        fun askForNotifications()
     }
 
     val uiState: StateFlow<SaveSheetUxState>
@@ -135,4 +138,5 @@ interface SaveSheetViewModelContract {
     fun onCancel()
     fun onConnect()
     fun onSeeUploads()
+    fun onNotificationsAnswered()
 }

@@ -1,5 +1,11 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.uploadqueue.UploadSettings
+import io.projectmagnest.uploadqueue.UploadNotifier
+import io.projectmagnest.uploadqueue.SendingNotice
+import io.projectmagnest.uploadqueue.AttentionNotice
+import io.projectmagnest.connectivity.LinkStatus
+import io.projectmagnest.connectivity.ConnectivityMonitor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,6 +136,26 @@ internal class FakeBackground : BackgroundUploads {
     }
 }
 
+internal class FakeUploadSettings : UploadSettings {
+    override val wifiOnly = MutableStateFlow<Boolean?>(false)
+    override suspend fun setWifiOnly(isOn: Boolean) {
+        wifiOnly.value = isOn
+    }
+}
+
+internal class FakeNotifier : UploadNotifier {
+    val sending = mutableListOf<SendingNotice?>()
+    val attention = mutableListOf<AttentionNotice?>()
+    override suspend fun showSending(notice: SendingNotice?) {
+        sending += notice
+    }
+    var isAllowed = true
+    override suspend fun showAttention(notice: AttentionNotice?): Boolean {
+        if (isAllowed) attention += notice
+        return isAllowed
+    }
+}
+
 /** The queue as the app builds it, over real files. A second one with the same [root] is the app after a restart. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class UploadTestEnv(private val test: TestScope, private val root: Path) {
@@ -145,12 +171,19 @@ internal class UploadTestEnv(private val test: TestScope, private val root: Path
     private val time = object : TimeSource {
         override fun elapsedRealtimeMillis() = test.testScheduler.currentTime
     }
+    val settings = FakeUploadSettings()
+    val link = MutableStateFlow(LinkStatus(connected = true, onWifi = true))
+    private val monitor = object : ConnectivityMonitor {
+        override val linkStatus = link
+    }
     private val files = queueFiles(root, sync)
     val store = UploadStore(files, TestDispatcherProvider(StandardTestDispatcher(test.testScheduler)), clock)
     val engine = UploadEngine(
-        store, files, sender, images, images, auth, server, server, background, time, clock, test.backgroundScope,
+        store, files, sender, images, images, auth, server, server, background, settings, monitor, time, clock, test.backgroundScope,
     )
-    val queue = DefaultUploadQueue(store, engine, auth, server)
+    val notifier = FakeNotifier()
+    val notices = UploadNotices(store, engine, auth, notifier, test.backgroundScope)
+    val queue = DefaultUploadQueue(store, engine, auth, server, notices)
 
     suspend fun save(vararg contents: String, owner: String = "alex", target: UploadTarget = UploadTarget("m", "Mountains")): Boolean {
         val folder = Path(root, "drafts", "${contents.contentHashCode()}")

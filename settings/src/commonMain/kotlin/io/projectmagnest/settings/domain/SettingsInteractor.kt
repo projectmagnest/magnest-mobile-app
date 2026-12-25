@@ -69,6 +69,10 @@ interface SettingsInteractor {
     /** Images in the upload queue that have not reached the server, also those that need the user. */
     val openUploads: Flow<Int>
 
+    /** `null` until it was read (MOB-IMG-11). */
+    val uploadsOnWifiOnly: Flow<Boolean?>
+    suspend fun setUploadsOnWifiOnly(isOn: Boolean)
+
     /** Checks what the user typed and adds it as the last address, if the app's server answers there. Needs no new sign-in. */
     suspend fun addAddress(typed: String): AddResult
 

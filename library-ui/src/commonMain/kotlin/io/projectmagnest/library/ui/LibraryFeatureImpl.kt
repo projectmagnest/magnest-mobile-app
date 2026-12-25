@@ -7,10 +7,12 @@ import io.projectmagnest.library.ui.api.LibraryFeatureApi
 import io.projectmagnest.library.ui.api.LibraryRoutes
 import io.projectmagnest.library.ui.screen.LibraryScreen
 
-/** Attaches the library to the app's `NavHost`. It is one of the app's main parts, so it leads nowhere by itself yet. */
-class LibraryFeatureImpl : LibraryFeatureApi {
+/** Attaches the library to the app's `NavHost`. @param uploadsRoute the upload queue. */
+class LibraryFeatureImpl(private val uploadsRoute: String) : LibraryFeatureApi {
 
     override fun registerGraph(navGraphBuilder: NavGraphBuilder, navController: NavHostController) {
-        navGraphBuilder.composable(route = LibraryRoutes.MAIN) { LibraryScreen() }
+        navGraphBuilder.composable(route = LibraryRoutes.MAIN) {
+            LibraryScreen(onUploads = { navController.navigate(uploadsRoute) { launchSingleTop = true } })
+        }
     }
 }

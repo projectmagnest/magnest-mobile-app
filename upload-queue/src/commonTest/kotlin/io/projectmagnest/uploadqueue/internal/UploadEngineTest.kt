@@ -1,5 +1,6 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.connectivity.LinkStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -441,6 +442,92 @@ class UploadEngineTest {
         assertEquals(1, env.sent.size)
         advanceTimeBy(6.seconds)
         assertIs<UploadState.Finished>(env.only().state)
+    }
+
+    // endregion
+
+    // region Wi-Fi only (MOB-IMG-11)
+
+    private val mobile = LinkStatus(connected = true, fingerprint = "mobile")
+    private val wifi = LinkStatus(connected = true, fingerprint = "wifi", onWifi = true)
+
+    @Test
+    fun `with wi-fi only images wait without wi-fi and go as soon as there is one`() = runTest {
+        val env = started()
+        env.settings.wifiOnly.value = true
+        env.link.value = mobile
+        runCurrent()
+        env.save("a")
+        runCurrent()
+        assertEquals(listOf<UploadState>(UploadState.WaitingForWifi), env.states())
+        assertEquals(emptyList(), env.sent)
+
+        env.link.value = wifi
+        runCurrent()
+
+        assertEquals(listOf("a"), env.sent)
+    }
+
+    @Test
+    fun `without the setting any connection will do`() = runTest {
+        val env = started()
+        env.link.value = mobile
+        env.save("a")
+        runCurrent()
+
+        assertEquals(listOf("a"), env.sent)
+    }
+
+    @Test
+    fun `an upload ends when the wi-fi goes and starts again with the next one`() = runTest {
+        val env = started()
+        env.settings.wifiOnly.value = true
+        env.sender.gate = CompletableDeferred()
+        env.save("a")
+        runCurrent()
+
+        env.link.value = mobile
+        runCurrent()
+        assertEquals(1, env.sender.ended)
+        assertEquals(listOf<UploadState>(UploadState.WaitingForWifi), env.states())
+
+        env.sender.gate = null
+        env.link.value = wifi
+        runCurrent()
+        assertEquals(listOf("a", "a"), env.sent)
+        assertEquals(1, env.sender.requests.map { it.upload.key }.distinct().size)
+    }
+
+    @Test
+    fun `nothing is sent before the setting was read`() = runTest {
+        val env = env()
+        env.settings.wifiOnly.value = null
+        env.engine.start()
+        env.save("a")
+        runCurrent()
+        assertEquals(emptyList(), env.sent)
+
+        env.settings.wifiOnly.value = false
+        runCurrent()
+
+        assertEquals(listOf("a"), env.sent)
+    }
+
+    @Test
+    fun `changing the setting plans the background anew while something waits`() = runTest {
+        val env = started()
+        env.settings.wifiOnly.value = true
+        runCurrent()
+        assertEquals(emptyList(), env.background.plans)
+
+        env.link.value = mobile
+        runCurrent()
+        env.save("a")
+        runCurrent()
+        env.settings.wifiOnly.value = false
+        runCurrent()
+
+        assertEquals(listOf(true, true), env.background.plans)
     }
 
     // endregion

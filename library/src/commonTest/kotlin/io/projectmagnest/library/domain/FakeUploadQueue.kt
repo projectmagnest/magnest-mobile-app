@@ -15,6 +15,8 @@ internal class FakeUploadQueue : UploadQueue {
     override val uploads = MutableStateFlow(emptyList<QueuedUpload>())
     override suspend fun add(folder: Path, batch: NewBatch) = true
     override fun retryNow() = Unit
+    override fun onNotificationsAnswered() = Unit
+    override fun onShown(isShown: Boolean) = Unit
     override suspend fun retry(id: String) = Unit
     override suspend fun saveAnyway(id: String) = Unit
     override suspend fun delete(id: String) = Unit

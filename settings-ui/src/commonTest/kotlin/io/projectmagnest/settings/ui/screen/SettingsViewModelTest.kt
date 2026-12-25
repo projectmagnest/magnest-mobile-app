@@ -26,6 +26,10 @@ class SettingsViewModelTest {
         val gate = CompletableDeferred<Unit>()
         var addResult: AddResult = AddResult.Added
         override val openUploads = MutableStateFlow(0)
+        override val uploadsOnWifiOnly = MutableStateFlow<Boolean?>(null)
+        override suspend fun setUploadsOnWifiOnly(isOn: Boolean) {
+            uploadsOnWifiOnly.value = isOn
+        }
         override suspend fun addAddress(typed: String): AddResult {
             calls += "add $typed"
             return addResult
@@ -80,6 +84,17 @@ class SettingsViewModelTest {
 
         assertEquals(listOf("sign out"), interactor.calls)
         assertEquals(false, vm.uiState.value.isSigningOut)
+    }
+
+    @Test
+    fun `wi-fi only shows what is stored`() = runMainTest {
+        val vm = viewModel()
+        assertNull(vm.uiState.value.uploadsOnWifiOnly)
+        interactor.uploadsOnWifiOnly.value = false
+
+        vm.onUploadsOnWifiOnlyChange(true)
+
+        assertEquals(true, vm.uiState.value.uploadsOnWifiOnly)
     }
 
     @Test

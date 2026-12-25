@@ -42,12 +42,18 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
 
     private val mState = MutableStateFlow(State())
 
-    override val uiState: StateFlow<SettingsUxState> = combine(mState, interactor.server, interactor.openUploads, ::toUxState)
+    override val uiState: StateFlow<SettingsUxState> = combine(
+        mState,
+        interactor.server,
+        interactor.openUploads,
+        interactor.uploadsOnWifiOnly,
+        ::toUxState,
+    )
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUxState())
 
     override var uiCallbacks: SettingsViewModelContract.UiCallbacks? = null
 
-    private fun toUxState(state: State, server: ServerSettings?, openUploads: Int): SettingsUxState {
+    private fun toUxState(state: State, server: ServerSettings?, openUploads: Int, wifiOnly: Boolean?): SettingsUxState {
         val addresses = server?.addresses.orEmpty()
         val index = addresses.indexOfFirst { it.id == state.menuFor }
         return SettingsUxState(
@@ -61,6 +67,7 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
             },
             adding = state.adding,
             openUploads = openUploads,
+            uploadsOnWifiOnly = wifiOnly,
             asksSignOut = state.asksSignOut,
             asksChangeServer = state.asksChangeServer,
             isSigningOut = state.leaving == Leaving.SignOut,
@@ -135,6 +142,10 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
 
     override fun onHintDismissed() {
         viewModelScope.launch { interactor.dismissHomeHint() }
+    }
+
+    override fun onUploadsOnWifiOnlyChange(isOn: Boolean) {
+        viewModelScope.launch { interactor.setUploadsOnWifiOnly(isOn) }
     }
 
     override fun onSignOut() {

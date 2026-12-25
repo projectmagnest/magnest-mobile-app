@@ -1,5 +1,6 @@
 package io.projectmagnest.settings.domain
 
+import io.projectmagnest.uploadqueue.UploadSettings
 import io.projectmagnest.uploadqueue.UploadState
 import io.projectmagnest.uploadqueue.UploadQueue
 import kotlinx.coroutines.flow.map
@@ -40,6 +41,7 @@ class DefaultSettingsInteractor internal constructor(
     private val files: LocalFiles,
     private val dispatchers: DispatcherProvider,
     private val uploads: UploadQueue,
+    private val uploadSettings: UploadSettings,
 ) : SettingsInteractor {
 
     /** The id of the server whose hint was dismissed. */
@@ -115,6 +117,10 @@ class DefaultSettingsInteractor internal constructor(
     override val openUploads: Flow<Int> = uploads.uploads.map { queue ->
         queue.count { it.state !is UploadState.Finished }
     }.distinctUntilChanged()
+
+    override val uploadsOnWifiOnly: Flow<Boolean?> = uploadSettings.wifiOnly
+
+    override suspend fun setUploadsOnWifiOnly(isOn: Boolean) = uploadSettings.setWifiOnly(isOn)
 
     /** The queue first: images that are still there after a sign-out would be sent once the same user is back. */
     override suspend fun signOut() = withContext(NonCancellable) {

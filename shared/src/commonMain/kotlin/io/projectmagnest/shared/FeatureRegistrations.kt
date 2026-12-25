@@ -17,7 +17,7 @@ internal fun registerFeatures() {
         contentRoute = CONTENT_ROUTE,
         addAddressRoute = SettingsRoutes.ADD_ADDRESS,
     ).addToRegistry()
-    io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()
+    io.projectmagnest.library.ui.LibraryFeatureImpl(uploadsRoute = SavingRoutes.QUEUE).addToRegistry()
     io.projectmagnest.settings.ui.SettingsFeatureImpl(
         homeNetworkRoute = ConnectRoutes::homeNetwork,
         uploadsRoute = SavingRoutes.QUEUE,

@@ -7,6 +7,10 @@ UI, no Compose, KMP-03). Whether the server can be reached is decided in `:serve
 for telling VPNs apart, never for deciding whether something is reachable. *Why:* CONN-01: only the server's answer decides that.
 <!-- origin: project -->
 
+**PRJ-CONN-02** — `LinkStatus.onWifi` says that traffic goes over Wi-Fi or a cable and not over mobile data, also below a VPN. It is for
+costs ("Wi-Fi only"), never for deciding whether the server is at home. *Why:* any Wi-Fi counts, and a home server can be far away.
+<!-- origin: project -->
+
 ## 1. Surface
 
 `ConnectivityMonitor.linkStatus`: the current `LinkStatus` first, then every change. `connected` means that some network is up, not "has

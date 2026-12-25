@@ -1,5 +1,6 @@
 package io.projectmagnest.app
 
+import androidx.lifecycle.Lifecycle
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -43,6 +44,8 @@ class ShareActivity : ComponentActivity() {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action != MotionEvent.ACTION_OUTSIDE) return super.onTouchEvent(event)
+        // The phone's question about notifications lies on top: its buttons are outside too.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
         finish()
         return true
     }

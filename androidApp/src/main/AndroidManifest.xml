@@ -3,6 +3,9 @@
 
     <!-- Permissions are added by the components / features that need them, each with a comment saying why. -->
 
+    <!-- Asked for after the first save. Uploads work without it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".App"
         android:allowBackup="true"

@@ -210,6 +210,11 @@ class SaveSheetViewModel(
         uiCallbacks?.seeUploads()
     }
 
+    override fun onNotificationsAnswered() {
+        interactor.onNotificationsAnswered()
+        closeLater()
+    }
+
     // endregion
 
     override fun onCleared() {
@@ -225,6 +230,11 @@ class SaveSheetViewModel(
         val images = state.savable
         if (!interactor.save(draft, images, state.collection, state.effectiveQuality)) return mState.upd { copy(isPhoneFull = true) }
         mState.upd { copy(saved = SaveSheetUxState.Saved(images.size, state.collection?.name)) }
+        // The message must not go away below the question.
+        if (interactor.shouldAskForNotifications()) uiCallbacks?.askForNotifications() ?: closeLater() else closeLater()
+    }
+
+    private fun closeLater() {
         viewModelScope.launch {
             delay(MESSAGE_TIME)
             uiCallbacks?.close()

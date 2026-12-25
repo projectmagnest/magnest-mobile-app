@@ -1,5 +1,6 @@
 package io.projectmagnest.app
 
+import io.projectmagnest.shared.UploadNotifications
 import android.app.Application
 import io.projectmagnest.shared.SharedApp
 
@@ -14,6 +15,10 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        shared = SharedApp(context = this, isDebug = BuildConfig.DEBUG)
+        shared = SharedApp(
+            context = this,
+            isDebug = BuildConfig.DEBUG,
+            uploadNotifications = UploadNotifications(R.drawable.ic_notification, MainActivity.uploads(this)),
+        )
     }
 }

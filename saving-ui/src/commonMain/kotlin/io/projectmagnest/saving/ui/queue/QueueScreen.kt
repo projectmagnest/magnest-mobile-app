@@ -1,5 +1,7 @@
 package io.projectmagnest.saving.ui.queue
 
+import io.projectmagnest.savingui.resources.saving_queue_waiting_wifi
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +95,10 @@ internal fun QueueScreen(
     viewModel: QueueViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onShown(true)
+        onPauseOrDispose { viewModel.onShown(false) }
+    }
     val latestOnBack by rememberUpdatedState(onBack)
     val title = stringResource(Res.string.saving_queue_title)
     SetAppStatusBar(remember(title) { AppStatusBarConfig(title, onBack = { latestOnBack() }) })
@@ -223,6 +229,7 @@ private fun QueueRow.describe(): String {
         is QueueRowState.Uploading -> stringResource(Res.string.saving_queue_uploading, collection, state.percent)
         QueueRowState.Waiting -> stringResource(Res.string.saving_queue_waiting, collection)
         QueueRowState.WaitingForServer -> stringResource(Res.string.saving_queue_waiting_server, collection)
+        QueueRowState.WaitingForWifi -> stringResource(Res.string.saving_queue_waiting_wifi, collection)
         QueueRowState.WaitingForSignIn -> stringResource(Res.string.saving_queue_waiting_sign_in, collection)
         is QueueRowState.AlreadySaved -> stringResource(Res.string.saving_queue_already_saved)
         is QueueRowState.Failed -> stringResource(Res.string.saving_queue_failed, state.describe())
@@ -286,6 +293,7 @@ private fun NothingWaiting() {
 
 private object NoActions : QueueViewModelContract {
     override val uiState get() = error("previews pass the state")
+    override fun onShown(isShown: Boolean) = Unit
     override fun onRetryNow() = Unit
     override fun onRetry(id: String) = Unit
     override fun onSaveAnyway(id: String) = Unit

@@ -1,6 +1,10 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.uploadqueue.internal.UploadNotices
+import io.projectmagnest.uploadqueue.internal.UploadEngine
+import io.projectmagnest.uploadqueue.UploadSettings
 import android.content.ContextWrapper
+import android.content.Intent
 import dev.zacsweers.metro.createGraphFactory
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.lifecycle.AndroidAppForegroundWatch
@@ -18,7 +22,11 @@ import kotlin.test.assertEquals
  */
 class AndroidAppGraphTest {
 
-    private val graph = createGraphFactory<AndroidAppGraph.Factory>().create(ContextWrapper(null), AppBuild(isDebug = false))
+    private val graph = createGraphFactory<AndroidAppGraph.Factory>().create(
+        ContextWrapper(null),
+        AppBuild(isDebug = false),
+        UploadNotifications(icon = 0, openUploads = Intent()),
+    )
 
     @Test
     fun `the start destination's ViewModel comes from the graph`() {
@@ -43,5 +51,12 @@ class AndroidAppGraphTest {
     @Test
     fun `the images of a sheet that was killed are deleted without a screen`() {
         assertEquals(1, graph.startupTasks.count { it is FileDrafts })
+    }
+
+    @Test
+    fun `the upload queue starts with the app`() {
+        assertEquals(1, graph.startupTasks.count { it is UploadEngine })
+        assertEquals(1, graph.startupTasks.count { it is UploadNotices })
+        assertEquals(1, graph.startupTasks.count { it is UploadSettings })
     }
 }

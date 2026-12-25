@@ -41,4 +41,8 @@ interface SavingInteractor {
      * @param collection `null` for Unsorted.
      */
     suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean
+
+    /** After a save. `true` only once in the life of the app: the caller asks then. */
+    suspend fun shouldAskForNotifications(): Boolean
+    fun onNotificationsAnswered()
 }

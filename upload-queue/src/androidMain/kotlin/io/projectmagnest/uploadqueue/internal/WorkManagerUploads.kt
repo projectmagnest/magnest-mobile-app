@@ -1,5 +1,6 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.uploadqueue.UploadSettings
 import android.content.Context
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -41,6 +42,7 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoSet(AppScope::class, binding = binding<StartupTask>())
 class WorkManagerUploads internal constructor(
     private val context: Context,
+    private val settings: UploadSettings,
     // A function: the round is the engine, which needs this class.
     private val round: () -> UploadRound,
 ) : BackgroundUploads,
@@ -70,7 +72,7 @@ class WorkManagerUploads internal constructor(
 
     private fun enqueue(policy: ExistingWorkPolicy, tries: Int, after: Duration) {
         val request = OneTimeWorkRequest.Builder(UploadWorker::class.java)
-            .setConstraints(Constraints.Builder().setRequiredNetworkRequest(anyNetwork(), NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkRequest(network(), NetworkType.CONNECTED).build())
             .setInputData(workDataOf(UploadWorker.TRIES to tries))
             .apply {
                 if (after > Duration.ZERO) {
@@ -84,7 +86,13 @@ class WorkManagerUploads internal constructor(
         WorkManager.getInstance(context).enqueueUniqueWork(NAME, policy, request)
     }
 
-    private fun anyNetwork() = NetworkRequest.Builder().removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build()
+    /** Not "with internet", and also a VPN. With "Wi-Fi only", one of the two transports is enough. */
+    private fun network() = NetworkRequest.Builder().removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).apply {
+        if (settings.wifiOnly.value == true) {
+            addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+        }
+    }.build()
 
     private companion object {
         const val NAME = "uploads"

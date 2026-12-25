@@ -43,6 +43,7 @@ class DefaultSavingInteractor internal constructor(
     private val remembered: RememberedChoices,
     private val service: SaveChoicesService,
     private val queue: UploadQueue,
+    private val notificationQuestion: NotificationQuestion,
     serverManager: ServerManager,
 ) : SavingInteractor {
 
@@ -53,6 +54,10 @@ class DefaultSavingInteractor internal constructor(
     override suspend fun copy(draft: String, index: Int, address: String): DraftResult = drafts.copy(draft, index, address)
 
     override fun discard(draft: String) = drafts.discard(draft)
+
+    override suspend fun shouldAskForNotifications(): Boolean = notificationQuestion.take()
+
+    override fun onNotificationsAnswered() = queue.onNotificationsAnswered()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val choices: Flow<SaveChoices> =

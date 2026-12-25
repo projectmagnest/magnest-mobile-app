@@ -31,6 +31,8 @@ class QueueViewModel(private val interactor: QueueInteractor) :
         .map { it.toUxState() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, QueueUxState())
 
+    override fun onShown(isShown: Boolean) = interactor.onShown(isShown)
+
     override fun onRetryNow() = interactor.retryNow()
 
     override fun onRetry(id: String) {
@@ -50,7 +52,16 @@ private fun QueueContent.toUxState(): QueueUxState {
     val (finished, open) = uploads.partition { it.state is UploadState.Finished }
     return QueueUxState(
         isLoading = false,
-        open = open.map { it.toRow(rules) },
+        // What moves is on top. What needs the user can stay for weeks and must not hide it.
+        open = open.sortedBy {
+            if (it.state is UploadState.Uploading) {
+                0
+            } else if (it.state.isWaiting) {
+                1
+            } else {
+                2
+            }
+        }.map { it.toRow(rules) },
         finished = finished.sortedByDescending { (it.state as UploadState.Finished).at }.map { it.toRow(rules) },
     )
 }
@@ -63,6 +74,7 @@ private fun QueuedUpload.toRow(rules: SaveRules?) = QueueRow(
         is UploadState.Uploading -> QueueRowState.Uploading(state.percent)
         UploadState.Waiting -> QueueRowState.Waiting
         UploadState.WaitingForServer -> QueueRowState.WaitingForServer
+        UploadState.WaitingForWifi -> QueueRowState.WaitingForWifi
         UploadState.WaitingForSignIn -> QueueRowState.WaitingForSignIn
         is UploadState.AlreadySaved -> QueueRowState.AlreadySaved(state.itemId)
         is UploadState.Failed -> QueueRowState.Failed(state.problem, rules.problemOf(image))

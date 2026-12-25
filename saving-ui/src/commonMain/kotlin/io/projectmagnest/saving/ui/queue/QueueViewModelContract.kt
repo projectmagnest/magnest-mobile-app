@@ -12,6 +12,7 @@ sealed interface QueueRowState {
     data class Uploading(val percent: Int) : QueueRowState
     data object Waiting : QueueRowState
     data object WaitingForServer : QueueRowState
+    data object WaitingForWifi : QueueRowState
     data object WaitingForSignIn : QueueRowState
     data class AlreadySaved(val itemId: String) : QueueRowState
 
@@ -24,6 +25,7 @@ sealed interface QueueRowState {
 
 /**
  * @param isLoading the queue is being read; an empty screen says something else.
+ * @param open what is being sent, then what waits, then what needs the user.
  * @param finished the newest first.
  */
 data class QueueUxState(
@@ -36,6 +38,9 @@ data class QueueUxState(
 
 interface QueueViewModelContract {
     val uiState: StateFlow<QueueUxState>
+
+    /** Whether the user sees the screen. */
+    fun onShown(isShown: Boolean)
     fun onRetryNow()
     fun onRetry(id: String)
     fun onSaveAnyway(id: String)

@@ -1,5 +1,9 @@
 package io.projectmagnest.settings.ui.screen
 
+import io.projectmagnest.settingsui.resources.settings_wifi_only_off
+import io.projectmagnest.settingsui.resources.settings_wifi_only_on
+import io.projectmagnest.settingsui.resources.settings_wifi_only
+import io.projectmagnest.libui.ui.compose.uikit.MagnestSwitchRow
 import io.projectmagnest.settingsui.resources.settings_uploads_waiting
 import io.projectmagnest.settingsui.resources.settings_uploads_none
 import io.projectmagnest.settingsui.resources.settings_upload_queue
@@ -128,6 +132,7 @@ fun SettingsScreen(
         onAddAddress = viewModel::onAddAddress,
         onHintDismissed = viewModel::onHintDismissed,
         onUploads = onUploads,
+        onWifiOnlyChange = viewModel::onUploadsOnWifiOnlyChange,
         onSignOut = viewModel::onSignOut,
         onChangeServer = viewModel::onChangeServer,
         modifier = modifier,
@@ -175,6 +180,7 @@ private fun SettingsContent(
     onAddAddress: () -> Unit,
     onHintDismissed: () -> Unit,
     onUploads: () -> Unit,
+    onWifiOnlyChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -189,15 +195,7 @@ private fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(dimens.screenEdge),
     ) {
         Section(stringResource(Res.string.settings_server)) {
-            val shape = RoundedCornerShape(dimens.radiusLarge)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.background, shape)
-                    .border(dimens.borderWidth, colors.outline, shape)
-                    .padding(dimens.spaceRegular),
-                verticalArrangement = Arrangement.spacedBy(dimens.spaceMedium),
-            ) {
+            Panel {
                 Fact(stringResource(Res.string.settings_server), uiState.server)
                 uiState.userName?.let { Fact(stringResource(Res.string.settings_user), it) }
             }
@@ -223,15 +221,26 @@ private fun SettingsContent(
             )
         }
         Section(stringResource(Res.string.settings_uploads)) {
-            LinkRow(
-                name = stringResource(Res.string.settings_upload_queue),
-                value = if (uiState.openUploads == 0) {
-                    stringResource(Res.string.settings_uploads_none)
-                } else {
-                    stringResource(Res.string.settings_uploads_waiting, uiState.openUploads)
-                },
-                onClick = onUploads,
-            )
+            Panel {
+                val isWifiOnly = uiState.uploadsOnWifiOnly == true
+                MagnestSwitchRow(
+                    text = stringResource(Res.string.settings_wifi_only),
+                    note = stringResource(if (isWifiOnly) Res.string.settings_wifi_only_on else Res.string.settings_wifi_only_off),
+                    isOn = isWifiOnly,
+                    onChange = onWifiOnlyChange,
+                    enabled = uiState.uploadsOnWifiOnly != null,
+                )
+                HorizontalDivider(thickness = dimens.borderWidth, color = colors.outline)
+                LinkRow(
+                    name = stringResource(Res.string.settings_upload_queue),
+                    value = if (uiState.openUploads == 0) {
+                        stringResource(Res.string.settings_uploads_none)
+                    } else {
+                        stringResource(Res.string.settings_uploads_waiting, uiState.openUploads)
+                    },
+                    onClick = onUploads,
+                )
+            }
         }
         Section(stringResource(Res.string.settings_account)) {
             val isLeaving = uiState.isSigningOut || uiState.isChangingServer
@@ -279,6 +288,22 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
     }
 }
 
+/** The frame around facts and settings that belong together. */
+@Composable
+private fun Panel(content: @Composable ColumnScope.() -> Unit) {
+    val dimens = MagnestTheme.dimens
+    val shape = RoundedCornerShape(dimens.radiusLarge)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MagnestTheme.colors.background, shape)
+            .border(dimens.borderWidth, MagnestTheme.colors.outline, shape)
+            .padding(dimens.spaceRegular),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceMedium),
+        content = content,
+    )
+}
+
 @Composable
 private fun LinkRow(name: String, value: String, onClick: () -> Unit) = Row(
     modifier = Modifier
@@ -289,7 +314,7 @@ private fun LinkRow(name: String, value: String, onClick: () -> Unit) = Row(
     horizontalArrangement = Arrangement.spacedBy(MagnestTheme.dimens.spaceMedium),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(name, style = MagnestTheme.typography.bodyLarge, color = MagnestTheme.colors.onSurface, modifier = Modifier.weight(1f))
+    Text(name, style = MagnestTheme.typography.labelLarge, color = MagnestTheme.colors.onSurface, modifier = Modifier.weight(1f))
     Text(value, style = MagnestTheme.typography.bodyMedium, color = MagnestTheme.colors.textSecondary)
 }
 
@@ -384,11 +409,11 @@ private val previewAddresses = listOf(
 @ReferenceDevicePreview
 @Composable
 private fun SettingsPreview() = MagnestTheme {
-    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses, canEditAddresses = true), {}, {}, {}, {}, {}, {})
+    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses, canEditAddresses = true), {}, {}, {}, {}, {}, {}, {})
 }
 
 @ReferenceDevicePreview
 @Composable
 private fun SettingsHintPreview() = MagnestTheme {
-    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses.take(1), showsHomeHint = true), {}, {}, {}, {}, {}, {})
+    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses.take(1), showsHomeHint = true), {}, {}, {}, {}, {}, {}, {})
 }

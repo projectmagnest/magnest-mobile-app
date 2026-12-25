@@ -1,5 +1,9 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.uploadqueue.UploadSettings
+import io.projectmagnest.connectivity.ConnectivityMonitor
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesIntoSet
@@ -72,6 +76,8 @@ class UploadEngine internal constructor(
     private val servers: ServerProvider,
     private val manager: ServerManager,
     private val background: BackgroundUploads,
+    private val settings: UploadSettings,
+    monitor: ConnectivityMonitor,
     private val time: TimeSource,
     private val clock: Clock,
     @UploadScope private val scope: CoroutineScope,
@@ -93,17 +99,27 @@ class UploadEngine internal constructor(
     private val pauses = MutableStateFlow(emptyMap<String, Pause>())
     internal val paused: Flow<Set<String>> = pauses.map { it.keys }.distinctUntilChanged()
 
+    /** "Wi-Fi only" is on, and there is no Wi-Fi; `null` until both are known. */
+    private val holdsBack: StateFlow<Boolean?> = combine(settings.wifiOnly, monitor.linkStatus) { wifiOnly, link ->
+        wifiOnly?.let { it && !link.onWifi }
+    }.stateIn(scope, SharingStarted.Lazily, null)
+    internal val isHeldBack: Flow<Boolean> = holdsBack.map { it == true }.distinctUntilChanged()
+
+    /** The server that may be asked right now. */
+    private val open: Flow<Server?> = combine(manager.connection, servers.current, holdsBack) { connection, server, holdsBack ->
+        server?.takeIf { connection is ServerConnection.Connected && holdsBack == false }
+    }
+
     private val situation: Flow<Situation> = combine(
         store.uploads.filterNotNull(),
         auth.authState,
-        manager.connection,
-        servers.current,
+        open,
         pauses,
-    ) { uploads, session, connection, server, pauses ->
+    ) { uploads, session, server, pauses ->
         val user = (session as? AuthState.Authenticated)?.owner
         Situation(
             pending = uploads.filter { it.outcome == null && it.owner == user },
-            server = server?.takeIf { connection is ServerConnection.Connected && it.id == user?.serverId },
+            server = server?.takeIf { it.id == user?.serverId },
             pauses = pauses,
         )
     }
@@ -128,6 +144,7 @@ class UploadEngine internal constructor(
     override suspend fun run(): Boolean {
         pauses.value = emptyMap()
         val session = auth.authState.first { it != AuthState.Initializing }
+        holdsBack.first { it != null }
         // An ended session is no reason to come back: signing in again plans a new round.
         if (session !is AuthState.Authenticated || situation.first().pending.isEmpty()) return false
         // In the background nobody else looks for the server.
@@ -167,11 +184,12 @@ class UploadEngine internal constructor(
         }
     }.first()
 
-    /** `null` when the upload was deleted or its user is not signed in any more. */
+    /** `null` when the upload was deleted, its user is not signed in any more, or the Wi-Fi it needs is gone. */
     private suspend fun <T : Any> whileAllowed(upload: Upload, block: suspend () -> T): T? = merge<T?>(
         flow { emit(block()) },
-        combine(store.uploads, auth.authState) { uploads, session ->
-            session is AuthState.Authenticated && session.owner == upload.owner && uploads.orEmpty().any { it.id == upload.id }
+        combine(store.uploads, auth.authState, holdsBack) { uploads, session, holdsBack ->
+            holdsBack != true && session is AuthState.Authenticated && session.owner == upload.owner &&
+                uploads.orEmpty().any { it.id == upload.id }
         }.filter { isAllowed -> !isAllowed }.map { null },
     ).first()
 
@@ -232,13 +250,20 @@ class UploadEngine internal constructor(
         store.delete { upload -> (upload.outcome as? Outcome.Finished)?.let { it.at + KEPT <= clock.now() } == true }
     }
 
-    /** After every start, and whenever something new has to be sent. */
+    /** After every start, whenever something new has to be sent, and when it may use other networks than before. */
     private suspend fun planBackground() {
         var known: Set<Pair<SessionOwner, String>>? = null
-        situation.map { now -> now.pending.map { it.owner to it.id }.toSet() }.distinctUntilChanged().collect { pending ->
-            val isNew = known != null
-            if ((pending - known.orEmpty()).isNotEmpty()) background.schedule(isNew)
+        var knownWifiOnly: Boolean? = null
+        val pending = situation.map { now -> now.pending.map { it.owner to it.id }.toSet() }.distinctUntilChanged()
+        combine(pending, settings.wifiOnly.filterNotNull(), ::Pair).collect { (pending, wifiOnly) ->
+            val hasOtherRules = known != null && wifiOnly != knownWifiOnly
+            if ((pending - known.orEmpty()).isNotEmpty() ||
+                (hasOtherRules && pending.isNotEmpty())
+            ) {
+                background.schedule(isNew = known != null)
+            }
             known = pending
+            knownWifiOnly = wifiOnly
         }
     }
 

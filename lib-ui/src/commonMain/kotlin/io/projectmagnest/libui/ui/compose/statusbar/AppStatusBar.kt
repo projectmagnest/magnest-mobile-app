@@ -1,5 +1,11 @@
 package io.projectmagnest.libui.ui.compose.statusbar
 
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +90,11 @@ fun AppStatusBar(
                 }
             }
             config.actions.forEach { action ->
-                BarIconButton(action.icon, action.contentDescription, action.onClick)
+                if (action.label == null) {
+                    BarIconButton(action.icon, action.contentDescription, action.onClick)
+                } else {
+                    BarMark(action.icon, action.label, action.contentDescription, action.onClick)
+                }
             }
             if (onMenuClick != null) {
                 BarIconButton(MagnestIcons.Menu, menuContentDescription, onMenuClick)
@@ -113,6 +123,35 @@ private fun BarIconButton(icon: ImageVector, contentDescription: String?, onClic
     }
 }
 
+@Composable
+private fun BarMark(icon: ImageVector, label: String, contentDescription: String?, onClick: () -> Unit) {
+    val dimens = MagnestTheme.dimens
+    val colors = MagnestTheme.colors
+    Row(
+        modifier = Modifier
+            .padding(end = dimens.spaceSmall)
+            .heightIn(min = dimens.touchTarget)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription?.let { this.contentDescription = it }
+                role = Role.Button
+                onClick {
+                    onClick()
+                    true
+                }
+            }
+            .padding(vertical = dimens.spaceTiny)
+            .background(colors.primaryContainer, CircleShape)
+            .padding(horizontal = dimens.spaceMedium, vertical = dimens.spaceSmall),
+        horizontalArrangement = Arrangement.spacedBy(dimens.spaceTiny),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(dimens.iconSizeSmall))
+        Text(label, style = MagnestTheme.typography.labelLarge, color = colors.primary)
+    }
+}
+
 @ReferenceWidthPreview
 @Composable
 private fun AppStatusBarPreview() = MagnestTheme {
@@ -121,7 +160,11 @@ private fun AppStatusBarPreview() = MagnestTheme {
             title = "Details",
             subtitle = "Item 42",
             onBack = {},
-            actions = listOf(StatusBarAction(MagnestIcons.Refresh, "Refresh") {}),
+            actions = listOf(
+                StatusBarAction(MagnestIcons.Refresh, "Refresh") {
+                },
+                StatusBarAction(MagnestIcons.ArrowUp, "3 images", "3") {},
+            ),
         ),
         onMenuClick = {},
     )
