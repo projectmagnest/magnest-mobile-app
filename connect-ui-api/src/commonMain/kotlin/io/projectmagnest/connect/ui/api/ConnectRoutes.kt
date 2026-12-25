@@ -14,6 +14,9 @@ import io.projectmagnest.libcommon.text.UrlEncoder
  * - a result key (`NavResultKey`) is owned by the screen that **reads** it.
  */
 object ConnectRoutes {
+    /** The artwork at the start of the app. Leads to the content or to [MAIN] by itself. */
+    const val LAUNCH = "connect/launch"
+
     const val ARG_ADDRESS = "address"
 
     /** The address field. The feature itself decides when to leave it. */

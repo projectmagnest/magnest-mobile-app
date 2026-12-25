@@ -1,6 +1,8 @@
 package io.projectmagnest.shared
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +24,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import org.jetbrains.compose.resources.stringResource
 import io.projectmagnest.featureapi.FeaturesHolder
+import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.library.ui.api.LibraryRoutes
 import io.projectmagnest.libui.host.HostExtension
 import io.projectmagnest.libui.nav.AppTransitions
@@ -40,10 +43,11 @@ import io.projectmagnest.shared.message.HostBanner
 import io.projectmagnest.shared.resources.Res
 import io.projectmagnest.shared.resources.app_menu
 
-/**
- * Where the app opens. A launch screen goes here: its feature waits for `StartupReadiness`, then calls `navigateAsRoot`.
- */
-internal const val START_ROUTE = LibraryRoutes.MAIN
+/** Where the app opens: the launch screen, which waits for `StartupReadiness` and then leads on as the new root. */
+internal const val START_ROUTE = ConnectRoutes.LAUNCH
+
+/** The first screen of the app itself, for a user who is connected. */
+internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
 
 /**
  * The app's single `NavHost` and the host chrome around it.
@@ -106,7 +110,8 @@ internal fun AppNavHost(
             ) {
                 val barConfig = statusBarController.config
                 val entry by navController.currentBackStackEntryAsState()
-                val isMainPart = entry?.destination?.isMainPart() == true
+                // The launch screen fills the window until the next screen has taken over: bars that came earlier would squeeze it.
+                val isMainPart = entry?.destination?.isMainPart() == true && !statusBarController.isFullBleed
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (barConfig != null) {
                         AppStatusBar(
@@ -125,8 +130,20 @@ internal fun AppNavHost(
                         navController = navController,
                         startDestination = startRoute,
                         modifier = contentModifier,
-                        enterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.enter(this) },
-                        exitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.exit(this) },
+                        enterTransition = {
+                            when {
+                                isLaunch() -> EnterTransition.None
+                                isBetweenParts() -> AppTransitions.partEnter
+                                else -> AppTransitions.enter(this)
+                            }
+                        },
+                        exitTransition = {
+                            when {
+                                isLaunch() -> ExitTransition.None
+                                isBetweenParts() -> AppTransitions.partExit
+                                else -> AppTransitions.exit(this)
+                            }
+                        },
                         popEnterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.popEnter(this) },
                         popExitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.popExit(this) },
                         predictivePopEnterTransition = AppTransitions.predictivePopEnter,
@@ -136,7 +153,7 @@ internal fun AppNavHost(
                             feature.registerGraph(navGraphBuilder = this, navController = navController)
                         }
                     }
-                    MainPartsBar(navController)
+                    if (isMainPart) MainPartsBar(navController)
                 }
 
                 if (menuController.isOpen) {
@@ -151,6 +168,9 @@ internal fun AppNavHost(
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBetweenParts(): Boolean =
     initialState.destination.isMainPart() && targetState.destination.isMainPart()
+
+/** Without a transition: during one, the next screen would be there without its app bar, and then jump. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isLaunch(): Boolean = initialState.destination.route == START_ROUTE
 
 /** Nests [extensions] (sorted, outermost first) around [content]. */
 @Composable

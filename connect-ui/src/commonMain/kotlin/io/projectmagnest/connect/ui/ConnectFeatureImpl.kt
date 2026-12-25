@@ -10,6 +10,7 @@ import io.projectmagnest.connect.ui.api.ConnectFeatureApi
 import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.connect.ui.connected.ConnectedScreen
 import io.projectmagnest.connect.ui.homenetwork.HomeNetworkScreen
+import io.projectmagnest.connect.ui.launch.LaunchScreen
 import io.projectmagnest.connect.ui.reach.ReachScreen
 import io.projectmagnest.connect.ui.screen.ConnectScreen
 import io.projectmagnest.connect.ui.screen.ConnectViewModel
@@ -24,7 +25,7 @@ private val HomeNetworkAllowed = NavResultKey<String>("home-network-allowed")
 /**
  * Attaches the connect destinations to the app's `NavHost`.
  *
- * @param contentRoute where "Open my library" leads.
+ * @param contentRoute where "Open my library" and the launch screen lead.
  * @param addAddressRoute where another address is added; without it the hint offers no such button.
  */
 class ConnectFeatureImpl(
@@ -33,6 +34,12 @@ class ConnectFeatureImpl(
 ) : ConnectFeatureApi {
 
     override fun registerGraph(navGraphBuilder: NavGraphBuilder, navController: NavHostController) {
+        navGraphBuilder.composable(route = ConnectRoutes.LAUNCH) {
+            LaunchScreen(
+                onOpenContent = { contentRoute?.let(navController::navigateAsRoot) },
+                onOpenConnect = { navController.navigateAsRoot(ConnectRoutes.MAIN) },
+            )
+        }
         navGraphBuilder.composable(route = ConnectRoutes.MAIN) { entry -> Connect(entry, navController) }
         navGraphBuilder.composable(route = ConnectRoutes.SIGN_IN_AGAIN) { entry -> Connect(entry, navController, startsAtOnce = true) }
         navGraphBuilder.composable(route = ConnectRoutes.HOME_NETWORK) {

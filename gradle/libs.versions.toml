@@ -58,6 +58,7 @@ openapiGenerator = "7.29.0"
 tink = "1.24.0"
 # Android host only. Custom Tabs, for signing in on the server's own page.
 androidxBrowser = "1.10.0"
+coreSplashscreen = "1.2.0"
 
 # --- component: media-store (androidx.startup also used by images) ---
 # Runs a component's process-start work from its own manifest, so the host's App class needs no edit.
@@ -124,6 +125,7 @@ ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-conte
 ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version.ref = "ktor" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktor" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidxBrowser" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 openapi-generator-cli = { group = "org.openapitools", name = "openapi-generator-cli", version.ref = "openapiGenerator" }

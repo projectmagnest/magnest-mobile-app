@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Keys are prefixed with the feature package so modules never collide. Texts follow the product's mockups. -->
 <resources>
+    <string name="connect_launch_connecting">Connecting to %1$s</string>
+    <string name="connect_launch_ready">Getting ready</string>
+    <string name="connect_launch_artwork">Artwork “Nest”</string>
+    <string name="connect_launch_artwork_description">Release artwork “Nest”: a girl with feathers in her hair sitting in a nest of cables</string>
+
     <string name="connect_title">Connect to your server</string>
     <string name="connect_intro">The address you open Magnest at in a browser, such as %1$s or %2$s.</string>
     <string name="connect_example_home">192.168.1.20:8080</string>

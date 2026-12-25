@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  */
 @Inject
 @SingleIn(AppScope::class)
-class StartupReadiness internal constructor(private val tasks: Set<StartupTask>) {
+class StartupReadiness(private val tasks: Set<StartupTask>) {
 
     /** Returns when every [StartupTask] is ready; they are awaited in parallel. */
     suspend fun await() = coroutineScope {

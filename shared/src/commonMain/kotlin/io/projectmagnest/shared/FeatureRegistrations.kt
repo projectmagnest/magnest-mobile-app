@@ -13,7 +13,7 @@ import io.projectmagnest.settings.ui.api.SettingsRoutes
 internal fun registerFeatures() {
     // <arch-spec:feature-registrations>
     io.projectmagnest.connect.ui.ConnectFeatureImpl(
-        contentRoute = START_ROUTE,
+        contentRoute = CONTENT_ROUTE,
         addAddressRoute = SettingsRoutes.ADD_ADDRESS,
     ).addToRegistry()
     io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()

@@ -173,6 +173,13 @@ with `SharedApp.Content(startRoute = …)` and never shows it. *Why:* as a desti
 accessibility for free, and the entry point that must be fast simply starts elsewhere.
 <!-- origin: arch-spec UI-33 -->
 
+**PRJ-UI-04** — The launch screen is `ConnectRoutes.LAUNCH` (`START_ROUTE`); the app's first real screen is `CONTENT_ROUTE`, and whatever leads "to
+the app" uses that one. `LaunchInteractor.destination()` picks the next screen after the wait, not before it. The launch screen is in
+`SessionHostConfig.launchRoutes`, and the host leaves it without a transition and shows no bars before that. Android's own splash comes first (`Theme.Magnest.Starting`,
+`core-splashscreen`) and has the same background. *Why:* the session may change during the two seconds, and a route that meant both "start" and
+"content" would show the artwork again after signing in (MOB-CONN-12).
+<!-- origin: project -->
+
 ## 5. Permissions and platform APIs
 
 **UI-29** — Runtime permissions and other system requests are platform code behind one shared shape. A

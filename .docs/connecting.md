@@ -13,6 +13,9 @@ updated with the code.
 | Home addresses need a permission | From Android 17 on. The app explains it first and asks once; Tailscale and internet addresses work without it |
 | A bad certificate is never ignored | There is no button or setting for it |
 
+When the app starts, it shows the release artwork for two seconds with "Connecting to" and the host, or "Getting ready" when the user has to
+connect first. It never waits for the server.
+
 The user enters the address they open Magnest at in a browser. The app checks it, opens the server's page, and the user signs in and
 confirms there. The app then shows the server, the user and the address. "Sign out" also ends the access on the server. In the settings
 the user adds more addresses of the same server, orders and removes them; the first that answers is used. "Change server" also removes the
@@ -25,6 +28,7 @@ address, a `.local` name, or a name without a dot.
 
 | Constant | Value | Where |
 |---|---|---|
+| The artwork at the start | 2 s; up to 5 s while the phone's own storage is slow | `LaunchViewModel` |
 | Time to check a typed address | 5 s | `DefaultServerChecker` |
 | Time per known address when the network changes | 2 s | `DefaultServerManager` |
 | Proof before the code is sent | 3 tries, 1 s apart | `DefaultConnectInteractor` |
@@ -72,6 +76,9 @@ address, a `.local` name, or a name without a dot.
 | 34 | Another device answers at an address | "Another server answers here" in the settings; the next address is used | `DefaultServerManagerTest`, `DefaultSettingsInteractorTest` |
 | 35 | All addresses work only at home | The hint in the settings; "Not now" hides it for this server for good | `DefaultSettingsInteractorTest` |
 | 36 | "Change server" | The connect screen with an empty field; the library is gone from the phone | `DefaultSettingsInteractorTest` |
+| 37 | The app starts, a user is signed in, or their session ended by itself | "Connecting to" and the host, then the library, also when the server is out of reach | `LaunchViewModelTest`, `DefaultLaunchInteractorTest` |
+| 38 | The app starts, nobody is signed in | "Getting ready", then the connect screen | `DefaultLaunchInteractorTest` |
+| 39 | Coming back to the app while it is open | No artwork | by hand |
 
 Every message leaves the typed address in the field.
 
@@ -80,6 +87,8 @@ Every message leaves the typed address in the field.
 - The browser that shows the sign-in page needs its own permission for the home network and may ask for it.
 - An address that gave no answer has no remark in the settings, and the ones after the address in use are not tried at all.
 - "Change server" does not ask first: it would only ask if saves were waiting, and there is no queue yet.
+- Before the artwork Android shows its own short splash with the logo. An app cannot turn it off.
+- Up to Android 11, "back" on the library closes the app; opening it again is a new start with the artwork.
 - Signing out without a connection takes a few seconds and says nothing; the entry in Settings › Devices then stays on the server.
 - The browser keeps its own sign-in, so after signing out of the app the page may ask only for the confirmation.
 - Android's system log shows the return address with the one-time code. It is used up by then and useless without the app's verifier.
