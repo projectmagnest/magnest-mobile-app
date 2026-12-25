@@ -44,4 +44,5 @@ include(":network")
 include(":auth")
 include(":files")
 include(":images")
+include(":connectivity")
 // </arch-spec:includes>

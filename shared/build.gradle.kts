@@ -25,6 +25,7 @@ kotlin {
             implementation(project(":auth")) // session: AuthManager, SessionShell for the session host extension
             implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
+            implementation(project(":connectivity")) // NetworkStateWatch; the banner layer of the host
             // </arch-spec:shared-dependencies>
         }
     }
