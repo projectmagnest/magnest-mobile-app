@@ -28,6 +28,10 @@ An image that is in the library already is not saved twice: the queue offers to 
 collection was deleted meanwhile, the image goes to Unsorted, and the queue says so. HEIC photos become JPEG on the phone, because the
 server does not accept HEIC. Everything else is sent as it is.
 
+Magnest recognises screenshots by the name of the file, by what Samsung phones write into it, or by the exact size of the screen, as long as
+the file names no camera. The sheet, the queue and the details in the web app then say "Screenshot from Instagram", or "Screenshot" when the
+app is not known. If the signs are not clear, the image is an ordinary one.
+
 The images belong to the server and the user they were saved for. When a session ends by itself they wait for the next sign-in. "Sign out",
 "Change server" and signing in as somebody else delete them; the app asks before.
 
@@ -76,6 +80,10 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 26 | A batch with two duplicates | One notification "2 images need you" after the batch; a tap opens the queue | `UploadNoticesTest` |
 | 27 | Notifications not allowed | Uploads work, nothing is shown | `UploadNoticesTest` |
 | 28 | First "Save" on Android 13 and later | The phone's question, once; the message stays until it is answered | `SaveSheetViewModelTest` |
+| 29 | `Screenshot_20261225_112906_Instagram.jpg` | "Screenshot from Instagram" in the sheet, the queue and the web app | `DefaultScreenshotDetectorTest`, `ImageSenderTest` |
+| 30 | A screenshot chosen with "+" on a newer phone, which hides the name | "Screenshot", with the app only if Samsung's block names one that Magnest may see | `DefaultScreenshotDetectorTest`, by hand |
+| 31 | A camera photo, whatever its name and size | "Photo" | `DefaultScreenshotDetectorTest` |
+| 32 | A downloaded picture of exactly the screen's size, without camera data | "Screenshot": it cannot be told apart | `DefaultScreenshotDetectorTest` |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
 opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.
@@ -85,7 +93,7 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 1. `ShareActivity` takes the addresses out of the intent and shows `ShareFlow`.
 2. `SaveSheetViewModel` asks whether there is a user to save for, then lets `Drafts` copy one image after another.
 3. `ContentSharedImages` refuses addresses that could lead to the app's own files. `FileDrafts` looks at the first bytes, copies in pieces
-   and lets `ImageInspector` describe the result.
+   and lets `ImageInspector` describe the result and `ScreenshotDetector` look for the signs of a screenshot.
 4. `RememberedChoices` shows what is known, `SaveChoicesService` asks the server.
 5. "Save" waits for the copies, creates the new collection and moves the draft's folder into `UploadQueue`.
 6. When the ViewModel is cleared, a draft that was not saved is deleted.
@@ -97,6 +105,7 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 | Area | Test class |
 |---|---|
 | Real format, animation | `ImageFormatTest`, `DefaultImageInspectorTest` |
+| Signs of a screenshot, the app's name | `DefaultScreenshotDetectorTest` |
 | Copies and their end | `FileDraftsTest` |
 | Collections, rules, last choice | `DefaultSavingInteractorTest`, `SaveChoicesServiceTest` |
 | The queue on the disk | `UploadStoreTest` |

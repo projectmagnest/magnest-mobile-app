@@ -12,6 +12,7 @@ import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.choices.NameProblem
 import io.projectmagnest.saving.domain.choices.NewCollectionResult
 import io.projectmagnest.saving.domain.choices.RememberedChoices
@@ -177,7 +178,7 @@ class DefaultSavingInteractorTest {
 
     @Test
     fun `save hands everything to the queue for the current user`() = runTest {
-        val draft = DraftImage(Path("/drafts/d/2"), "Shot.png", image)
+        val draft = DraftImage(Path("/drafts/d/2"), "Shot.png", image, Screenshot("Instagram"))
 
         assertTrue(interactor().save("d", listOf(draft), Mountains, SaveQuality.COMPRESSED))
 
@@ -185,7 +186,7 @@ class DefaultSavingInteractorTest {
             SessionOwner("key/1", "alex"),
             UploadTarget("m", "Mountains"),
             SaveQuality.COMPRESSED,
-            listOf(NewUpload("2", image, "Shot.png")),
+            listOf(NewUpload("2", image, "Shot.png", Screenshot("Instagram"))),
         )
         assertEquals(listOf("/drafts/d" to expected), queue.added)
     }

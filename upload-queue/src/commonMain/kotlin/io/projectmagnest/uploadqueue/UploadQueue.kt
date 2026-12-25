@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.io.files.Path
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import kotlin.time.Instant
 
 /** What the server keeps. Animated images are never compressed; that is the server's rule. */
@@ -15,8 +16,9 @@ data class UploadTarget(val collectionId: String? = null, val collectionName: St
 /**
  * @param fileName of the image in the folder that is handed over.
  * @param name what the other app calls the image.
+ * @param screenshot `null` for an ordinary image.
  */
-data class NewUpload(val fileName: String, val image: LocalImage, val name: String?)
+data class NewUpload(val fileName: String, val image: LocalImage, val name: String?, val screenshot: Screenshot? = null)
 
 /** One share: all its images go to the same place in the same quality. */
 data class NewBatch(val owner: SessionOwner, val target: UploadTarget, val quality: SaveQuality, val uploads: List<NewUpload>)
@@ -36,6 +38,7 @@ data class QueuedUpload(
     val addedAt: Instant,
     val state: UploadState,
     val missingCollection: String? = null,
+    val screenshot: Screenshot? = null,
 )
 
 sealed interface UploadState {

@@ -12,6 +12,7 @@ Contents: 1. Surface · 2. Shared data · 3. Drafts · 4. The window · 5. Choic
 
 ```kotlin
 interface ImageInspector { suspend fun inspect(file: Path): LocalImage? }   // :local-images; null: no image
+interface ScreenshotDetector { suspend fun detect(file: Path, image: LocalImage, name: String?): Screenshot? }   // null: ordinary image
 interface SharedImages { fun open(address: String): SharedImage? }          // :saving; null: refused or not readable
 interface Drafts { fun new(): String; suspend fun copy(draft, index, address): DraftResult; fun discard(draft: String)
                    suspend fun handOver(draft, take: suspend (Path) -> Boolean): Boolean }
@@ -27,7 +28,7 @@ SharedApp.ShareContent(images, onSaved, onClose, onConnect, onSeeUploads)   // :
 ## 2. Shared data
 
 **PRJ-SAVE-01** — What another app shares is untrusted. Only `content://` addresses of **other** apps are opened (`ContentSharedImages`);
-`file://` and the app's own providers are refused. Name and type are never used for a decision: `ImageFormat` goes by the first bytes, with
+`file://` and the app's own providers are refused. Name and type never decide what a file is (for the one use of the name see PRJ-SAVE-17): `ImageFormat` goes by the first bytes, with
 the same rules as the server. Whatever the other app throws is caught where it is called. *Why:* the app can read its own files under any
 address, so another app could make it upload them.
 <!-- origin: project -->
@@ -61,6 +62,13 @@ After "Save" the sheet is replaced by a message, and the activity shrinks its wi
 **PRJ-SAVE-16** — Every way into the app for images ends in this window: "+" (`rememberAddImages` in the host) opens Android's photo picker and
 sends the result to the app's own share entry. The library gets it from the host as a constructor argument. *Why:* one place copies, checks and
 saves; the picker needs no permission. Its file names are not the real ones on newer phones (seen on Android 17: `25.png`).
+<!-- origin: project -->
+
+**PRJ-SAVE-17** — `ScreenshotDetector` combines the signs of a screenshot. A camera in the metadata rules it out. Without one, a name with
+"Screenshot" and a date, Samsung's block at the end of the file, or a still JPEG or PNG of exactly the screen's size is enough. The app's name comes from the
+file name, else from the package name if Android shows that app to us; no `<queries>` are added for it. Everything read from the block may be missing.
+*Why:* MOB-IMG-4: unclear means ordinary; and newer photo pickers hide the name, so the other signs have to do. A new sign needs a test
+with a file that has only this sign, and one with a camera.
 <!-- origin: project -->
 
 ## 5. Choices

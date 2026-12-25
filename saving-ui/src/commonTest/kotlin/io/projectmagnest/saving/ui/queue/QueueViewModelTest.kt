@@ -5,6 +5,7 @@ import kotlinx.io.files.Path
 import io.projectmagnest.coretesting.runMainTest
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.choices.SaveRules
 import io.projectmagnest.saving.domain.queue.QueueContent
 import io.projectmagnest.saving.domain.queue.QueueInteractor
@@ -57,6 +58,7 @@ class QueueViewModelTest {
                 Instant.fromEpochSeconds(0),
                 state,
                 missing,
+                Screenshot("Instagram"),
             )
         }
         interactor.content.value = interactor.content.value.copy(uploads = uploads)
@@ -85,7 +87,7 @@ class QueueViewModelTest {
             ),
             state.open.map { it.state },
         )
-        assertEquals(QueueRow("0", "/q/0", "Mountains", QueueRowState.Uploading(60)), state.open.first())
+        assertEquals(QueueRow("0", "/q/0", "Mountains", QueueRowState.Uploading(60), Screenshot("Instagram")), state.open.first())
         assertTrue(state.waitsForServer)
     }
 

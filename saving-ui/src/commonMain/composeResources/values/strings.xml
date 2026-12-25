@@ -6,6 +6,8 @@
         <item quantity="other">Save %1$d images to Magnest</item>
     </plurals>
     <string name="saving_image_photo">Photo</string>
+    <string name="saving_image_screenshot">Screenshot</string>
+    <string name="saving_image_screenshot_of">Screenshot from %1$s</string>
     <string name="saving_image_pixels">%1$s × %2$s px</string>
     <string name="saving_image_preparing">Getting the image…</string>
     <string name="saving_images_preparing">Getting the images…</string>

@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.uploadqueue.SaveQuality
 import io.projectmagnest.uploadqueue.UploadProblem
 import io.projectmagnest.uploadqueue.UploadTarget
@@ -33,6 +34,7 @@ data class Upload(
     val missingCollection: String? = null,
     val isTold: Boolean = false,
     val outcome: Outcome? = null,
+    val screenshot: Screenshot? = null,
 )
 
 @Serializable
@@ -70,6 +72,8 @@ internal data class StoredUpload(
     val missingCollection: String? = null,
     val isTold: Boolean = false,
     val outcome: Outcome? = null,
+    val isScreenshot: Boolean = false,
+    val screenshotApp: String? = null,
 )
 
 internal fun Upload.toStored() = StoredUpload(
@@ -90,6 +94,8 @@ internal fun Upload.toStored() = StoredUpload(
     missingCollection = missingCollection,
     isTold = isTold,
     outcome = outcome,
+    isScreenshot = screenshot != null,
+    screenshotApp = screenshot?.app,
 )
 
 internal fun StoredUpload.toUpload(id: String, file: Path) = Upload(
@@ -106,4 +112,5 @@ internal fun StoredUpload.toUpload(id: String, file: Path) = Upload(
     missingCollection = missingCollection,
     isTold = isTold,
     outcome = outcome,
+    screenshot = if (isScreenshot) Screenshot(screenshotApp) else null,
 )

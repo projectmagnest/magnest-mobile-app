@@ -95,7 +95,7 @@ class DefaultSavingInteractor internal constructor(
     override suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean =
         withContext(NonCancellable) {
             val owner = auth.authState.value.owner ?: return@withContext false
-            val uploads = images.map { NewUpload(it.file.name, it.image, it.name) }
+            val uploads = images.map { NewUpload(it.file.name, it.image, it.name, it.screenshot) }
             val batch = NewBatch(owner, UploadTarget(collection?.id, collection?.name), quality, uploads)
             val isSaved = drafts.handOver(draft) { folder -> queue.add(folder, batch) }
             if (isSaved) remembered.update(owner) { copy(lastCollectionId = collection?.id, lastQuality = quality) }

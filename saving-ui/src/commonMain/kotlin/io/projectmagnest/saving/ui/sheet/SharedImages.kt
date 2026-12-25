@@ -24,10 +24,10 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.saving.domain.draft.Refusal
+import io.projectmagnest.saving.ui.imageTitle
 import io.projectmagnest.savingui.resources.Res
 import io.projectmagnest.savingui.resources.saving_image_cannot_save
 import io.projectmagnest.savingui.resources.saving_image_number
-import io.projectmagnest.savingui.resources.saving_image_photo
 import io.projectmagnest.savingui.resources.saving_image_pixels
 import io.projectmagnest.savingui.resources.saving_image_preparing
 import io.projectmagnest.savingui.resources.saving_images_preparing
@@ -113,7 +113,7 @@ private fun SheetImage.describe(): String = when (this) {
     SheetImage.Preparing -> stringResource(Res.string.saving_image_preparing)
     is SheetImage.Refused -> stringResource(Res.string.saving_image_cannot_save)
     is SheetImage.Ready -> listOfNotNull(
-        stringResource(Res.string.saving_image_photo),
+        imageTitle(screenshot),
         if (width != null && height != null) stringResource(Res.string.saving_image_pixels, width, height) else null,
         size,
     ).joinToString(" · ")

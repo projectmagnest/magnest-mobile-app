@@ -14,6 +14,7 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.coretesting.TestDispatcherProvider
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.uploadqueue.NewBatch
 import io.projectmagnest.uploadqueue.NewUpload
 import io.projectmagnest.uploadqueue.SaveQuality
@@ -86,6 +87,18 @@ class UploadStoreTest {
         assertEquals(LocalImage(ImageFormat.PNG, 5, 4, 3, isAnimated = false), first.image)
         assertEquals(now, first.addedAt)
         assertFalse(SystemFileSystem.exists(folder))
+    }
+
+    @Test
+    fun `a screenshot is still one after a restart`() = runTest {
+        val all = batch("0", "1", "2")
+        val marks = listOf(Screenshot("Instagram"), Screenshot(null), null)
+        val uploads = all.uploads.zip(marks) { upload, mark -> upload.copy(screenshot = mark) }
+        queue().add(share("d", "one", "two", "three"), all.copy(uploads = uploads))
+
+        val restarted = queue().apply { load() }
+
+        assertEquals(marks, restarted.uploads.value.orEmpty().map { it.screenshot })
     }
 
     @Test

@@ -21,6 +21,8 @@ import io.projectmagnest.files.local.NoBackupFolder
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.ImageInspector
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
+import io.projectmagnest.localimages.ScreenshotDetector
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -48,6 +50,11 @@ private class FakeInspector(var isDamaged: Boolean = false) : ImageInspector {
         if (isDamaged) null else LocalImage(ImageFormat.JPEG, SystemFileSystem.metadataOrNull(file)!!.size, 40, 30, false)
 }
 
+/** Says which name it was asked about. */
+private object FakeScreenshots : ScreenshotDetector {
+    override suspend fun detect(file: Path, image: LocalImage, name: String?) = Screenshot("app of $name")
+}
+
 /** Ends like an image whose app was closed in the middle, or never ends at all. */
 private class StrangeSource(private val bytes: Long, private val breaks: Boolean) : RawSource {
     private val start = Buffer().apply { write(Jpeg, 0, 64) }
@@ -73,6 +80,7 @@ class FileDraftsTest {
     private fun TestScope.drafts() = FileDrafts(
         shared,
         inspector,
+        FakeScreenshots,
         object : NoBackupFolder {
             override val path = root
         },
@@ -102,6 +110,7 @@ class FileDraftsTest {
 
         assertContentEquals(Jpeg, SystemFileSystem.source(ready.draft.file).buffered().use { it.readByteArray() })
         assertEquals("a.jpg", ready.draft.name)
+        assertEquals(Screenshot("app of a.jpg"), ready.draft.screenshot)
         assertEquals(Jpeg.size.toLong(), ready.draft.image.sizeBytes)
         assertEquals(1, files().size)
     }

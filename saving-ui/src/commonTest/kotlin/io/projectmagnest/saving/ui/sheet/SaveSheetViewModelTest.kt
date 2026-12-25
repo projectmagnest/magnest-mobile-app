@@ -11,6 +11,7 @@ import kotlinx.io.files.Path
 import io.projectmagnest.coretesting.runMainTest
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.SavingInteractor
 import io.projectmagnest.saving.domain.choices.NameProblem
 import io.projectmagnest.saving.domain.choices.NewCollectionResult
@@ -128,6 +129,17 @@ class SaveSheetViewModelTest {
         interactor.answer("a", ready(0))
 
         assertEquals(listOf<SheetImage>(SheetImage.Ready("/d/0", 3024, 4032, "3.1 MB")), vm.sheet.images)
+    }
+
+    @Test
+    fun `a screenshot is called one with its app`() = runMainTest {
+        val vm = vm()
+        vm.onImagesShared(listOf("a"))
+        val ready = ready(0)
+
+        interactor.answer("a", ready.copy(draft = ready.draft.copy(screenshot = Screenshot("Instagram"))))
+
+        assertEquals(Screenshot("Instagram"), (vm.sheet.images.single() as SheetImage.Ready).screenshot)
     }
 
     @Test

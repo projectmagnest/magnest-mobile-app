@@ -45,7 +45,18 @@ class UploadStore internal constructor(
         val now = clock.now()
         return change { queued ->
             queued + files.add(folder, name = Uuid.random().toHexString(), batch.uploads) { new, id, file ->
-                Upload(id, Uuid.random().toString(), batch.owner, batch.target, batch.quality, new.image, new.name, file, now)
+                Upload(
+                    id = id,
+                    key = Uuid.random().toString(),
+                    owner = batch.owner,
+                    target = batch.target,
+                    quality = batch.quality,
+                    image = new.image,
+                    name = new.name,
+                    file = file,
+                    addedAt = now,
+                    screenshot = new.screenshot,
+                )
             }
         }
     }

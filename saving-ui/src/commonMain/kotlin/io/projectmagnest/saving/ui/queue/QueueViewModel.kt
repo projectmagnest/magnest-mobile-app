@@ -70,6 +70,7 @@ private fun QueuedUpload.toRow(rules: SaveRules?) = QueueRow(
     id = id,
     picture = picture?.toString(),
     collection = target.collectionName,
+    screenshot = screenshot,
     state = when (val state = state) {
         is UploadState.Uploading -> QueueRowState.Uploading(state.percent)
         UploadState.Waiting -> QueueRowState.Waiting

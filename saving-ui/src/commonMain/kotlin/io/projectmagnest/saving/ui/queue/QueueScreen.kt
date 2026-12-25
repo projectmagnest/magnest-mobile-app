@@ -1,5 +1,6 @@
 package io.projectmagnest.saving.ui.queue
 
+import io.projectmagnest.saving.ui.imageTitle
 import io.projectmagnest.savingui.resources.saving_queue_waiting_wifi
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.background
@@ -57,7 +58,6 @@ import io.projectmagnest.saving.ui.sheet.ImageProblem
 import io.projectmagnest.saving.ui.sheet.describe
 import io.projectmagnest.savingui.resources.Res
 import io.projectmagnest.savingui.resources.saving_collection_unsorted
-import io.projectmagnest.savingui.resources.saving_image_photo
 import io.projectmagnest.savingui.resources.saving_queue_already_saved
 import io.projectmagnest.savingui.resources.saving_queue_delete
 import io.projectmagnest.savingui.resources.saving_queue_empty_message
@@ -169,7 +169,7 @@ private fun UploadRow(row: QueueRow, actions: QueueViewModelContract, onOpenImag
             row.picture?.let { MagnestLocalImage(it, contentDescription = null, Modifier.fillMaxSize()) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.spaceTiny)) {
-            Text(stringResource(Res.string.saving_image_photo), style = MagnestTheme.typography.labelLarge, color = colors.onSurface)
+            Text(imageTitle(row.screenshot), style = MagnestTheme.typography.labelLarge, color = colors.onSurface)
             Text(row.describe(), style = MagnestTheme.typography.bodySmall, color = row.state.color())
             if (row.state is QueueRowState.Uploading) Progress(row.state.percent)
             RowActions(row, actions, onOpenImage)

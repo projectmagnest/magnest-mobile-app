@@ -1,6 +1,7 @@
 package io.projectmagnest.saving.ui.sheet
 
 import kotlinx.coroutines.flow.StateFlow
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.choices.CollectionName
 import io.projectmagnest.saving.domain.choices.NameProblem
 import io.projectmagnest.saving.domain.draft.Refusal
@@ -27,8 +28,15 @@ sealed interface SheetImage {
      * @param path of the copy on the phone.
      * @param width `null` when this phone cannot read the size.
      * @param size such as "3.1 MB".
+     * @param screenshot `null` for an ordinary image.
      */
-    data class Ready(val path: String, val width: Int?, val height: Int?, val size: String) : SheetImage
+    data class Ready(
+        val path: String,
+        val width: Int?,
+        val height: Int?,
+        val size: String,
+        val screenshot: Screenshot? = null,
+    ) : SheetImage
 
     /** @param path `null` when there is nothing to show. */
     data class Refused(val problem: ImageProblem, val path: String? = null) : SheetImage

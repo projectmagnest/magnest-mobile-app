@@ -58,7 +58,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:auth` `io.projectmagnest.auth` — session infrastructure; no UI, no Compose; plugs the bearer header into `:network`
 - `:files` `io.projectmagnest.files` — server-file addresses, text files outside of backups, the port for images kept on the phone (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
-- `:local-images` `io.projectmagnest.localimages` — images on the phone that are not on the server yet: real format, size, animation, small pictures, HEIC to JPEG; no UI, no Compose
+- `:local-images` `io.projectmagnest.localimages` — images on the phone that are not on the server yet: real format, size, animation, small pictures, HEIC to JPEG, whether it is a screenshot and of which app; no UI, no Compose
 - `:upload-queue` `io.projectmagnest.uploadqueue` — images that were saved and are not on the server yet: kept, sent in the background; no UI, no Compose
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
 - `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network, getting back on Tailscale; no UI, no Compose

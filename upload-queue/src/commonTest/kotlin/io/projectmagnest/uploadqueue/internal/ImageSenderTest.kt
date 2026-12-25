@@ -7,6 +7,7 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.Json
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.uploadqueue.SaveQuality
 import io.projectmagnest.uploadqueue.UploadProblem
@@ -82,6 +84,17 @@ class ImageSenderTest {
         assertContentEquals(bytes, body)
         assertEquals(percents.distinct().sorted(), percents)
         assertEquals(100, percents.last())
+    }
+
+    @Test
+    fun `a screenshot says so and names its app when it is known`() = runTest {
+        send(500, upload = upload.copy(screenshot = Screenshot("One UI Home")))
+        assertEquals("One UI Home", Url(url).parameters["screenshotApp"])
+        assertEquals("true", Url(url).parameters["screenshot"])
+
+        send(500, upload = upload.copy(screenshot = Screenshot(null)))
+        assertEquals("true", Url(url).parameters["screenshot"])
+        assertEquals(null, Url(url).parameters["screenshotApp"])
     }
 
     @Test

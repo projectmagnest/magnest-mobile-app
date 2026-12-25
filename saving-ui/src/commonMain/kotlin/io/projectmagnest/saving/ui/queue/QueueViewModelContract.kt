@@ -1,12 +1,19 @@
 package io.projectmagnest.saving.ui.queue
 
 import kotlinx.coroutines.flow.StateFlow
+import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.ui.sheet.ImageProblem
 import io.projectmagnest.uploadqueue.UploadProblem
 import kotlin.time.Instant
 
-/** @param collection `null` for Unsorted. */
-data class QueueRow(val id: String, val picture: String?, val collection: String?, val state: QueueRowState)
+/** @param collection `null` for Unsorted. @param screenshot `null` for an ordinary image. */
+data class QueueRow(
+    val id: String,
+    val picture: String?,
+    val collection: String?,
+    val state: QueueRowState,
+    val screenshot: Screenshot? = null,
+)
 
 sealed interface QueueRowState {
     data class Uploading(val percent: Int) : QueueRowState

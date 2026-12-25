@@ -87,6 +87,10 @@ internal suspend fun HttpClient.sendImage(server: Server, upload: Upload, json: 
         upload.target.collectionId?.let { parameter("collectionId", it) }
         if (upload.savesDuplicate) parameter("duplicates", "save")
         upload.name?.let { parameter("fileName", it.take(MAX_NAME_LENGTH)) }
+        upload.screenshot?.let { screenshot ->
+            parameter("screenshot", true)
+            screenshot.app?.let { parameter("screenshotApp", it) }
+        }
         header("Idempotency-Key", upload.key)
         accept(ContentType.Application.Json)
         accept(ContentType.Application.ProblemJson)

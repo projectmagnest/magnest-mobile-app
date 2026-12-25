@@ -29,11 +29,13 @@ import io.projectmagnest.libcommon.startup.StartupTask
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.ImageInspector
 import io.projectmagnest.localimages.LocalImage
+import io.projectmagnest.localimages.Screenshot
+import io.projectmagnest.localimages.ScreenshotDetector
 import io.projectmagnest.saving.domain.di.SavingScope
 import kotlin.time.Duration.Companion.seconds
 
-/** An image that lies in the app and is not saved yet. */
-data class DraftImage(val file: Path, val name: String?, val image: LocalImage)
+/** An image that lies in the app and is not saved yet. @param screenshot `null` for an ordinary image. */
+data class DraftImage(val file: Path, val name: String?, val image: LocalImage, val screenshot: Screenshot? = null)
 
 sealed interface DraftResult {
     data class Ready(val draft: DraftImage) : DraftResult
@@ -87,6 +89,7 @@ data class DraftLimits(val maxBytes: Long = 250L * 1024 * 1024)
 class FileDrafts internal constructor(
     private val shared: SharedImages,
     private val inspector: ImageInspector,
+    private val screenshots: ScreenshotDetector,
     private val root: NoBackupFolder,
     private val dispatchers: DispatcherProvider,
     private val limits: DraftLimits,
@@ -199,7 +202,7 @@ class FileDrafts internal constructor(
 
     private suspend fun describe(file: Path, name: String?): DraftResult {
         val image = inspector.inspect(file)
-        if (image != null) return DraftResult.Ready(DraftImage(file, name, image))
+        if (image != null) return DraftResult.Ready(DraftImage(file, name, image, screenshots.detect(file, image, name)))
         disk.delete(file, mustExist = false)
         return DraftResult.Refused(Refusal.NOT_SUPPORTED)
     }

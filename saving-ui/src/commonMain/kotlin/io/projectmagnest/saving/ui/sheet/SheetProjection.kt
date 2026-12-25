@@ -25,7 +25,8 @@ internal fun DraftResult?.toSheetImage(rules: SaveRules?): SheetImage = when (th
     is DraftResult.Refused -> SheetImage.Refused(ImageProblem.Local(reason))
     is DraftResult.Ready -> with(draft.image) {
         val path = draft.file.toString()
-        rules.problemOf(this)?.let { SheetImage.Refused(it, path) } ?: SheetImage.Ready(path, width, height, fileSize(sizeBytes))
+        rules.problemOf(this)?.let { SheetImage.Refused(it, path) }
+            ?: SheetImage.Ready(path, width, height, fileSize(sizeBytes), draft.screenshot)
     }
 }
 
