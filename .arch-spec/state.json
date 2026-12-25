@@ -32,6 +32,10 @@
       "spec_version": "0.3.0",
       "tier": "recommended"
     },
+    "ci-cd": {
+      "spec_version": "0.3.0",
+      "tier": "recommended"
+    },
     "connectivity": {
       "spec_version": "0.3.0",
       "tier": "recommended"
@@ -136,7 +140,7 @@
       "source": "ai-layer/.claude/skills/application-architecture/CHANGELOG.md"
     },
     ".claude/skills/application-architecture/SKILL.md": {
-      "sha": "a231001398ff6a5d272655babe8932339b68a9e8bd968806ca5ac31c976f53f3",
+      "sha": "18133c2e31ce747d01fb139f2e5ba75ae1630662ed9afbc9032313f2ed31de7e",
       "source": "ai-layer/.claude/skills/application-architecture/SKILL.md"
     },
     ".claude/skills/application-architecture/references/auth-session.md": {
@@ -146,6 +150,10 @@
     ".claude/skills/application-architecture/references/build-system.md": {
       "sha": "02bff543a6143c3210e4546b7a24f7bfe2f48ba1ae374f59cc7cea83c7f6e198",
       "source": "foundation/.claude/skills/application-architecture/references/build-system.md"
+    },
+    ".claude/skills/application-architecture/references/ci-cd.md": {
+      "sha": "767f2c1159f9deabcf4f145286260a705e1768a16b39e5323b79587a192b4145",
+      "source": "ci-cd/.claude/skills/application-architecture/references/ci-cd.md"
     },
     ".claude/skills/application-architecture/references/connectivity.md": {
       "sha": "b7d8b95167c3e09baac6feda120bb61cd5ec2fca345ef1c2e02e74bf6cf09c75",
@@ -303,12 +311,32 @@
       "sha": "618a3fcc81790de28dad88e820ea7ad184e2c91957237e7940ec521e5e9cbd43",
       "source": "foundation/.editorconfig"
     },
+    ".github/pull_request_template.md": {
+      "sha": "953e44e0f34e1fa558de1868a659aaf554d92288b7bd62d46006f9edc1bdb0dd",
+      "source": "ci-cd/.github/pull_request_template.md"
+    },
+    ".github/workflows/pr-build.yml": {
+      "sha": "2a16a56f42d81a33f9bf034b02f348441515ab10379cacff85de3e8f2ce81dba",
+      "source": "ci-cd/.github/workflows/pr-build.yml"
+    },
+    ".github/workflows/publish.yml": {
+      "sha": "07c4a93bfa6faf9e8f1815adfc876bb25b7d09ed9dd57f7d04e03b210c1383b5",
+      "source": "ci-cd/.github/workflows/publish.yml"
+    },
+    ".github/workflows/release-trigger.yml": {
+      "sha": "b3eafae852c20c412152e8ce8d73f52e029b994e7e2fbee5ac67a5ec64463a2a",
+      "source": "ci-cd/.github/workflows/release-trigger.yml"
+    },
+    ".github/workflows/release.yml": {
+      "sha": "cf84b21cc678746f45d63ad93feb8991aa8c842e96a44550a67e2bb2055ac628",
+      "source": "ci-cd/.github/workflows/release.yml"
+    },
     ".gitignore": {
       "sha": "6a6a19327a3fb183eef6d59ea674d57d5d24edf2a9e8731c501c65d65a056061",
       "source": "foundation/.gitignore"
     },
     "CLAUDE.md": {
-      "sha": "8b2890354be7c430755fc072e6646af3c31636b1b626fff0b268ca21974b8f62",
+      "sha": "252b16381451932ecec236af3e57845e6189dace39338cf8f557d84ee4ae9e4e",
       "source": "ai-layer/CLAUDE.md"
     },
     "androidApp/build.gradle.kts": {
@@ -543,6 +571,10 @@
       "sha": "0f6bea49daea95d688d3fe1518b3ffd70c2d2979281fe2f98d94784cba07d4f6",
       "source": "foundation/build.gradle.kts"
     },
+    "ci_runbook.md": {
+      "sha": "5bc1c0b941b7d47a56fafb4122b5a174984c632290142af5050e0b5c45f54179",
+      "source": "ci-cd/ci_runbook.md"
+    },
     "connectivity/.gitignore": {
       "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
       "source": "connectivity/connectivity/.gitignore"
@@ -662,6 +694,10 @@
     "core-testing/src/commonTest/kotlin/io/projectmagnest/coretesting/CoreTestingTest.kt": {
       "sha": "5d16414a7b12cb5b2a51f07db6d12ddbd85fc6bd10313017c2985f946b1765e2",
       "source": "architecture/core-testing/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/coretesting/CoreTestingTest.kt"
+    },
+    "docs/qa-installing-builds.md": {
+      "sha": "8998262dd1fdabfc2b0f308f526db33a07fb16986883b867f4293d4b413a94bf",
+      "source": "ci-cd/docs/qa-installing-builds.md"
     },
     "feature-api/.gitignore": {
       "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
@@ -1400,7 +1436,8 @@
     "auth-session",
     "images",
     "paging",
-    "connectivity"
+    "connectivity",
+    "ci-cd"
   ],
   "spec_version": "0.3.0",
   "stock": {

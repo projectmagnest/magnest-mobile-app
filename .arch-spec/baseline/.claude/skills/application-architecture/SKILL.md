@@ -191,6 +191,7 @@ own line when installed.
 - [images.md](references/images.md) — :files (FilesConfig, FileUrlResolver), :images (the one Coil loader, whose credentials go to the current server only; cache keys per server) (component: images)
 - [paging.md](references/paging.md) — Pager<K, P, T, F> for page numbers and cursors: single-flight, generation guard, append retry, de-dup, PagingConfig per screen, VM wiring + tests (component: paging)
 - [connectivity.md](references/connectivity.md) — NetworkStateWatch (link + health probe of the current server), flush semantics, VPN and server switches, optional offline / restored banner (component: connectivity)
+- [ci-cd.md](references/ci-cd.md) — GitHub Actions pipelines, version movement, CI signing, bot mode, release notes (component: ci-cd)
 <!-- </arch-spec:references> -->
 
 ## Changing this skill
