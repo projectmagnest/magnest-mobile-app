@@ -6,6 +6,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.navigation.NavBackStackEntry
 import androidx.navigationevent.NavigationEvent
 
@@ -21,6 +23,11 @@ import androidx.navigationevent.NavigationEvent
 object AppTransitions {
 
     private const val DURATION_MS = 300
+    private const val PART_DURATION_MS = 150
+
+    /** Between the main parts of the app, which lie side by side: nothing is opened or closed, so nothing slides. */
+    val partEnter: EnterTransition = fadeIn(tween(PART_DURATION_MS))
+    val partExit: ExitTransition = fadeOut(tween(PART_DURATION_MS))
 
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         slideIntoContainer(SlideDirection.Start, tween(DURATION_MS))

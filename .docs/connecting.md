@@ -46,6 +46,8 @@ address, a `.local` name, or a name without a dot.
 | 14 | The same after "Don't allow" | "Magnest cannot reach your home network" with the address, at once; Android is not asked again | `DefaultHomeNetworkInteractorTest` |
 | 15 | "Open settings", allow there, come back | Connecting goes on by itself | `HomeNetworkViewModelTest` |
 | 16 | A public name that leads only to private IP addresses | Like a home address, but it still needs HTTPS | `HomeNetworkGuardTest` |
+| 17 | The session ended by itself and another user signs in | "Use another account?"; "Cancel" keeps everything, "Use this account" removes the previous library from the phone | `DefaultConnectInteractorTest`, `ConnectViewModelTest` |
+| 18 | Another user signs in after "Sign out" | No question: signing out has already removed the library | `DefaultConnectInteractorTest` |
 
 Every message leaves the typed address in the field.
 

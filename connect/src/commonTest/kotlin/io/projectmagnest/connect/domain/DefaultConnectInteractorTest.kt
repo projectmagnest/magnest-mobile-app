@@ -245,6 +245,44 @@ class DefaultConnectInteractorTest {
         assertNull(returns.pending.value)
     }
 
+    private suspend fun DefaultConnectInteractor.signInAgain(ended: AuthState): FinishResult {
+        auth.authState.value = ended
+        comeBack("code=c1&state=${openPage().parameters["state"]}")
+        return finishSignIn()
+    }
+
+    private fun ended(userId: String, reason: AuthState.Reason = AuthState.Reason.SESSION_REVOKED) =
+        AuthState.Unauthenticated("key", reason, userId = userId)
+
+    @Test
+    fun `another user than the one whose session ended is asked first`() = runTest {
+        val interactor = interactor()
+
+        assertEquals(FinishResult.OtherUser, interactor.signInAgain(ended("u2")))
+        assertFalse(events.any { it.startsWith("sign in") || it.startsWith("connect") })
+
+        assertEquals(FinishResult.Connected, interactor.confirmOtherUser())
+        assertEquals(listOf("sign in token", "connect $home"), events.takeLast(2))
+        assertEquals(FinishResult.Failed, interactor.confirmOtherUser())
+    }
+
+    @Test
+    fun `declining leaves the ended session as it was`() = runTest {
+        val interactor = interactor()
+        interactor.signInAgain(ended("u2"))
+
+        interactor.declineOtherUser()
+
+        assertEquals(FinishResult.Failed, interactor.confirmOtherUser())
+        assertEquals(ended("u2"), auth.authState.value)
+    }
+
+    @Test
+    fun `the same user and one after a sign-out are not asked`() = runTest {
+        assertEquals(FinishResult.Connected, interactor().signInAgain(ended("u1")))
+        assertEquals(FinishResult.Connected, interactor().signInAgain(ended("u2", AuthState.Reason.SIGNED_OUT)))
+    }
+
     @Test
     fun `connecting to another server forgets the session of the one before`() = runTest {
         servers.current.value = Server("http://old/", id = "old-key")

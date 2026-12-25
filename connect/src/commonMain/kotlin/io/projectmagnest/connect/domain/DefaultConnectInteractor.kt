@@ -36,7 +36,11 @@ class DefaultConnectInteractor internal constructor(
     private val dispatchers: DispatcherProvider,
 ) : ConnectInteractor {
 
+    /** A finished sign-in that waits for the user's answer. Only in memory: it holds the token. */
+    private class Waiting(val address: ServerAddress, val grant: TokenGrant)
+
     private val logTag = logTag()
+    private var waiting: Waiting? = null
 
     override val signInReturn: StateFlow<String?> = returns.pending
 
@@ -100,14 +104,37 @@ class DefaultConnectInteractor internal constructor(
         // Whoever has the code and the verifier gets the token, and the network may have changed while the browser was open.
         if (!provesAgain(address, attempt.identityKey)) return FinishResult.Failed
         val grant = tokens.exchange(attempt, code)?.takeIf { it.identityKey == attempt.identityKey } ?: return FinishResult.Failed
-        withContext(NonCancellable) {
-            val previous = servers.current.value?.id
-            // The session first, so that nobody sees the new server signed out.
-            auth.signIn(address.toServer(attempt.identityKey), grant.token, grant.userId, grant.userName)
-            manager.connect(address, attempt.identityKey)
-            if (previous != null && previous != attempt.identityKey) auth.forget(previous)
+        if (isOtherUser(grant)) {
+            waiting = Waiting(address, grant)
+            return FinishResult.OtherUser
         }
+        store(address, grant)
         return FinishResult.Connected
+    }
+
+    /** Only a session that ended by itself left something behind: signing out has deleted it (MOB-CONN-9). */
+    private fun isOtherUser(grant: TokenGrant): Boolean {
+        val ended = (auth.authState.value as? AuthState.Unauthenticated)?.takeIf { it.isEnded } ?: return false
+        return ended.serverId == grant.identityKey && ended.userId != null && ended.userId != grant.userId
+    }
+
+    override suspend fun confirmOtherUser(): FinishResult {
+        val (address, grant) = waiting?.let { it.address to it.grant } ?: return FinishResult.Failed
+        waiting = null
+        withContext(dispatchers.io) { store(address, grant) }
+        return FinishResult.Connected
+    }
+
+    override fun declineOtherUser() {
+        waiting = null
+    }
+
+    private suspend fun store(address: ServerAddress, grant: TokenGrant) = withContext(NonCancellable) {
+        val previous = servers.current.value?.id
+        // The session first, so that nobody sees the new server signed out.
+        auth.signIn(address.toServer(grant.identityKey), grant.token, grant.userId, grant.userName)
+        manager.connect(address, grant.identityKey)
+        if (previous != null && previous != grant.identityKey) auth.forget(previous)
     }
 
     /** Coming back from the browser can wake the network up, so one failed try means little. The code lives for a minute. */

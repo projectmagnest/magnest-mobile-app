@@ -25,7 +25,7 @@ skill wins and this file is fixed in the same change.
 Installed components (one line each; components add their own line on install):
 <!-- <arch-spec:components> -->
 - **foundation** — root Gradle files, version catalog, `build-logic` convention plugins (`projectmagnest.kmp.*`, `.feature.*`, `.android.*`), one version for both apps, signing in `androidApp/build.gradle.kts`.
-- **architecture** — kernel modules, the shared host (`:shared`) and the thin Android app (`:androidApp`), design system and UI kit, `:core-testing`, the reference feature `home`; new features via the **add-feature** skill.
+- **architecture** — kernel modules, the shared host (`:shared`) and the thin Android app (`:androidApp`), design system and UI kit, `:core-testing`, the reference feature `library`; new features via the **add-feature** skill.
 - **ai-layer** — this file, the skills in `.claude/skills/`, path-scoped rules in `.claude/rules/`, the task workflow in `.claude/workflow/`, skill tooling in `tools/skills/`.
 - **network** — `:network`: `ApiClient` (Ktor) for every endpoint, the runtime server address (`ServerProvider`, bound in `:server`), the one `Json`, problem+json errors, debug HTTP logging. Skill ref: `application-architecture/references/network.md`.
 - **auth-session** — `:auth`: one long-lived token per server, stored encrypted (Keystore / Keychain), no refresh. The feature `connect` signs in on the server's own page and calls `AuthManager.signIn`; `:shared` `session/` navigates and shows the notice. Skill ref: `application-architecture/references/auth-session.md`.
@@ -46,14 +46,16 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:feature-api` `io.projectmagnest.featureapi` — FeatureApi contract + FeaturesHolder registry
 - `:lib-ui` `io.projectmagnest.libui` — MagnestTheme tokens, host chrome (AppStatusBar, TopSnackbar, app menu), base UI kit, BaseViewModel, nav helpers
 - `:core-testing` `io.projectmagnest.coretesting` — runMainTest, recordReports, TestDispatcherProvider, FakeTimeSource (commonTest only)
-- `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature (`home` is the start destination)
+- `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature
+- `:library-ui-api` / `:library-ui` / `:library` `io.projectmagnest.library.ui.api` / `.ui` / `.domain` — the start destination: the grid of the user's images, and the newest 300 kept on the phone
+- `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the account and signing out
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
 - `:connect-ui` `io.projectmagnest.connect.ui` — entering the server's address, the question about the home network, "Connected", and the browser tab for signing in
 - `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out
 - `:network` `io.projectmagnest.network` — HTTP stack and its DI seams; no Compose, no session knowledge
 - `:api-client` `io.projectmagnest.apiclient` — the server's API, generated at build time from `api-client/openapi/`; data layers only
 - `:auth` `io.projectmagnest.auth` — session infrastructure; no UI, no Compose; plugs the bearer header into `:network`
-- `:files` `io.projectmagnest.files` — server-file addresses (no UI)
+- `:files` `io.projectmagnest.files` — server-file addresses, text files outside of backups, the port for images kept on the phone (no UI)
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
 - `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network; no UI, no Compose

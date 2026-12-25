@@ -29,6 +29,12 @@ sealed interface StartResult {
 enum class FinishResult {
     Connected,
 
+    /**
+     * The session of another user ended on this phone, and that user's library is still here. Ask, then call
+     * [ConnectInteractor.confirmOtherUser] or [ConnectInteractor.declineOtherUser].
+     */
+    OtherUser,
+
     /** The user chose "Cancel" on the server's page. */
     Cancelled,
 
@@ -59,4 +65,10 @@ interface ConnectInteractor {
 
     /** Ends the sign-in with what [signInReturn] holds. */
     suspend fun finishSignIn(): FinishResult
+
+    /** After [FinishResult.OtherUser]: goes on as the new user. What the phone holds of the previous one is deleted. */
+    suspend fun confirmOtherUser(): FinishResult
+
+    /** After [FinishResult.OtherUser]: everything stays as it was. */
+    fun declineOtherUser()
 }

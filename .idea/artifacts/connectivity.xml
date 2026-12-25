@@ -1,0 +1,6 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="connectivity">
+    <output-path>$PROJECT_DIR$/connectivity/build/libs</output-path>
+    <root id="archive" name="connectivity.jar" />
+  </artifact>
+</component>

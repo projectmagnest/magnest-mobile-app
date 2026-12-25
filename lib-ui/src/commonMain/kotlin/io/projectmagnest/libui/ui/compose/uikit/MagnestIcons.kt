@@ -74,6 +74,22 @@ object MagnestIcons {
         moveTo(9f, 9f); lineTo(15f, 15f)
     }
 
+    val Grid: ImageVector = strokeIcon("Grid") {
+        for (x in listOf(4f, 13f)) for (y in listOf(4f, 13f)) roundedSquare(x, y, size = 7f, r = 1.5f)
+    }
+
+    val Settings: ImageVector = strokeIcon("Settings") {
+        circle(12f, 12f, 3f)
+        moveTo(12f, 3f); lineTo(12f, 6f)
+        moveTo(12f, 18f); lineTo(12f, 21f)
+        moveTo(3f, 12f); lineTo(6f, 12f)
+        moveTo(18f, 12f); lineTo(21f, 12f)
+        moveTo(5.6f, 5.6f); lineTo(7.7f, 7.7f)
+        moveTo(16.3f, 16.3f); lineTo(18.4f, 18.4f)
+        moveTo(5.6f, 18.4f); lineTo(7.7f, 16.3f)
+        moveTo(16.3f, 7.7f); lineTo(18.4f, 5.6f)
+    }
+
     val Wifi: ImageVector = strokeIcon("Wifi") {
         moveTo(2f, 9f); arcTo(15f, 15f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 22f, y1 = 9f)
         moveTo(5f, 12.5f); arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 12.5f)
@@ -86,6 +102,16 @@ private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
     moveTo(cx - r, cy)
     arcTo(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx + r, y1 = cy)
     arcTo(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx - r, y1 = cy)
+    close()
+}
+
+private fun PathBuilder.roundedSquare(x: Float, y: Float, size: Float, r: Float) {
+    fun corner(toX: Float, toY: Float) = arcTo(r, r, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = toX, y1 = toY)
+    moveTo(x + r, y)
+    lineTo(x + size - r, y); corner(x + size, y + r)
+    lineTo(x + size, y + size - r); corner(x + size - r, y + size)
+    lineTo(x + r, y + size); corner(x, y + size - r)
+    lineTo(x, y + r); corner(x + r, y)
     close()
 }
 

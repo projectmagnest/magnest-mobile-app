@@ -163,4 +163,22 @@ class ConnectViewModelTest {
 
         assertEquals("magnest.example.com", vm().uiState.value.address)
     }
+
+    @Test
+    fun `another user is asked and only a yes connects`() = runMainTest {
+        interactor.finish = FinishResult.OtherUser
+        val callbacks = RecordingCallbacks()
+        val vm = vm(callbacks)
+
+        interactor.signInReturn.value = "first"
+        assertEquals(ConnectUxState(asksOtherUser = true), vm.uiState.value)
+        vm.onOtherUserDeclined()
+        assertEquals(ConnectUxState(notice = ConnectNotice.Cancelled), vm.uiState.value)
+        assertEquals(0, callbacks.connected)
+
+        interactor.signInReturn.value = "second"
+        vm.onOtherUserConfirmed()
+        assertEquals(1, callbacks.connected)
+        assertEquals(listOf("declined", "confirmed"), interactor.otherUser)
+    }
 }

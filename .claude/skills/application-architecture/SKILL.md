@@ -20,8 +20,8 @@ task; the references below hold the detail for one area each. Rules carry IDs fr
 
 1. Read the golden rules below — they apply to every change.
 2. Open the one reference for the area you touch (index at the end). Do not load all of them.
-3. Copy the shape of existing code before inventing one: the reference feature is `home`
-   (modules `home-ui-api`, `home-ui`, `home`), the host is `shared`;
+3. Copy the shape of existing code before inventing one: the reference feature is `library`
+   (modules `library-ui-api`, `library-ui`, `library`), the host is `shared`;
    `androidApp` is a thin entry point.
 4. If the task changes a convention, update the rule here or in the reference in the same change
    (see "Changing this skill").

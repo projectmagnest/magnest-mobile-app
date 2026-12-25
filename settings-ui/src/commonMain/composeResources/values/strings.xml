@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_user">Signed in as</string>
+    <string name="settings_sign_out">Sign out</string>
+</resources>

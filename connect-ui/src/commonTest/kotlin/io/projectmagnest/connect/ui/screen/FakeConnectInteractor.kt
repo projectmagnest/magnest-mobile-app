@@ -18,6 +18,7 @@ class FakeConnectInteractor : ConnectInteractor {
 
     /** Holds [startSignIn] back, to look at the screen while it runs. */
     var gate: CompletableDeferred<Unit>? = null
+    val otherUser = mutableListOf<String>()
     val typed = mutableListOf<String>()
 
     override suspend fun knownAddress() = known
@@ -31,5 +32,14 @@ class FakeConnectInteractor : ConnectInteractor {
     override suspend fun finishSignIn(): FinishResult {
         signInReturn.value = null
         return finish
+    }
+
+    override suspend fun confirmOtherUser(): FinishResult {
+        otherUser += "confirmed"
+        return FinishResult.Connected
+    }
+
+    override fun declineOtherUser() {
+        otherUser += "declined"
     }
 }

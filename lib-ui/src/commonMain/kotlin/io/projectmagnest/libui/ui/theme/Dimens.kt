@@ -30,6 +30,8 @@ data class MagnestDimens(
     // Radius scale — build every RoundedCornerShape from these
     val radiusSmall: Dp = 6.dp,
     val radiusMedium: Dp = 10.dp,
+    /** Images in a grid. */
+    val radiusImage: Dp = 12.dp,
     val radiusLarge: Dp = 16.dp,
     val radiusXLarge: Dp = 16.dp,
     // Component metrics

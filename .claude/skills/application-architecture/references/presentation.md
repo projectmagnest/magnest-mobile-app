@@ -2,8 +2,8 @@
 
 Spec: `.arch-spec/spec/specs/50-presentation.md`. Golden rules in `SKILL.md`: UI-01 (ViewModel shape), UI-06
 (platform-free), UI-18 (one NavHost, navigation only in FeatureImpl). Screen composition (UI-11), previews and
-host chrome are in the **compose-ui** skill. The reference screen is the `home` feature's
-HomeViewModel / HomeViewModelContract / HomeScreen.
+host chrome are in the **compose-ui** skill. The reference screen is the `library` feature's
+LibraryViewModel / LibraryViewModelContract / LibraryScreen.
 
 Contents: 1. ViewModel contract · 2. Lifecycle-gated work · 3. Failures and notices · 4. Navigation and
 results · 5. Permissions and platform APIs · 6. Testability

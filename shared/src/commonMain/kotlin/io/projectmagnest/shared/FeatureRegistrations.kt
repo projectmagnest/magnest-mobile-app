@@ -9,7 +9,8 @@ package io.projectmagnest.shared
  */
 internal fun registerFeatures() {
     // <arch-spec:feature-registrations>
-    io.projectmagnest.home.ui.HomeFeatureImpl().addToRegistry()
     io.projectmagnest.connect.ui.ConnectFeatureImpl(contentRoute = START_ROUTE).addToRegistry()
+    io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()
+    io.projectmagnest.settings.ui.SettingsFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

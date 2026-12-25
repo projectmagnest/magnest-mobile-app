@@ -8,6 +8,10 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-UI-01: the bottom bar with the main parts (MOB-LIB-1)
+- PRJ-UI-02: new rows above the first one stay visible (found on the emulator)
+- uikit inventory: MagnestBottomBar, MagnestPullToRefresh; paging UI for staggered grids; token `radiusImage`
+- the reference screen is `LibraryScreen` (`home` was a placeholder and is removed)
 - DS-09: override, three bundled font families (the design arrived)
 - UI-26: override, page messages are inline banners that push the content down (the design's mockups)
 - uikit inventory: MagnestInlineBanner, MagnestLogo, the Quiet button variant and the Small button size

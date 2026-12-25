@@ -1,0 +1,158 @@
+package io.projectmagnest.library.ui.screen
+
+import io.projectmagnest.coretesting.runMainTest
+import io.projectmagnest.libcommon.paging.PagingConfig
+import io.projectmagnest.library.domain.LibraryOwner
+import io.projectmagnest.library.domain.LibraryPageResult
+import io.projectmagnest.library.domain.LibrarySource
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** MOB-LIB-2 and 13: what the library shows while the server answers, and while it does not. */
+class LibraryViewModelTest {
+
+    private val interactor = FakeLibraryInteractor()
+
+    private fun vm() = LibraryViewModel(interactor, PagingConfig(pageSize = 10, prefetchDistance = 2))
+
+    private val LibraryViewModel.content get() = assertIs<LibraryUxState.Content>(uiState.value)
+    private val LibraryViewModel.shown get() = content.tiles.map { it.id.drop(1).toInt() }
+
+    @Test
+    fun `without anything kept it waits for the server`() = runMainTest {
+        val vm = vm()
+        assertEquals(LibraryUxState.Loading, vm.uiState.value)
+
+        interactor.answer(0..2, next = null)
+
+        assertEquals(listOf(0, 1, 2), vm.shown)
+        assertEquals("http://home/i0", vm.content.tiles.first().previewUrl)
+    }
+
+    @Test
+    fun `an empty library says so and can be pulled down`() = runMainTest {
+        val vm = vm()
+        interactor.answer(LibraryPageResult.Loaded(emptyList(), null))
+        assertEquals(LibraryUxState.Empty(), vm.uiState.value)
+
+        vm.onRefresh()
+        assertEquals(LibraryUxState.Empty(isRefreshing = true), vm.uiState.value)
+        interactor.answer(0..0, next = null)
+
+        assertEquals(listOf(0), vm.shown)
+    }
+
+    @Test
+    fun `without anything kept a failure fills the screen and trying again recovers`() = runMainTest {
+        val vm = vm()
+        interactor.answer(LibraryPageResult.Unavailable)
+        assertEquals(LibraryUxState.Failure, vm.uiState.value)
+
+        vm.onRetry()
+        assertEquals(LibraryUxState.Loading, vm.uiState.value)
+        interactor.answer(0..0, next = null)
+
+        assertEquals(listOf(0), vm.shown)
+    }
+
+    @Test
+    fun `what is kept is shown at once and stays when the server does not answer`() = runMainTest {
+        interactor.keptImages.value = (0..4).map(::image)
+        val vm = vm()
+        assertEquals((0..4).toList(), vm.shown)
+        assertFalse(vm.content.hasRefreshFailed)
+
+        interactor.answer(LibraryPageResult.Unavailable)
+
+        assertEquals((0..4).toList(), vm.shown)
+        assertTrue(vm.content.hasRefreshFailed)
+        vm.onNoticeDismissed()
+        assertFalse(vm.content.hasRefreshFailed)
+    }
+
+    @Test
+    fun `kept images follow the first page until the server's list gets there`() = runMainTest {
+        interactor.keptImages.value = (1..8).map(::image)
+        val vm = vm()
+
+        // Image 0 is new, image 2 was deleted on the server.
+        interactor.answer(LibraryPageResult.Loaded(listOf(0, 1, 3, 4).map(::image), next = "c"))
+        assertEquals(listOf(0, 1, 3, 4, 5, 6, 7, 8), vm.shown)
+
+        vm.onLastVisibleIndex(7)
+        interactor.answer(LibraryPageResult.Loaded(listOf(5, 8).map(::image), next = null))
+        assertEquals(listOf("c"), interactor.loads.drop(1).map { it.first })
+        assertEquals(listOf(0, 1, 3, 4, 5, 8), vm.shown)
+    }
+
+    @Test
+    fun `pulling down loads what is new and keeps the images meanwhile`() = runMainTest {
+        val vm = vm()
+        interactor.answer(1..3, next = null)
+        assertFalse(vm.content.isRefreshing)
+
+        vm.onRefresh()
+        assertTrue(vm.content.isRefreshing)
+        assertEquals(listOf(1, 2, 3), vm.shown)
+        interactor.answer(0..3, next = null)
+
+        assertFalse(vm.content.isRefreshing)
+        assertEquals(listOf(0, 1, 2, 3), vm.shown)
+    }
+
+    @Test
+    fun `a page that fails leaves the images and can be asked for again`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..9, next = "c")
+        vm.onLastVisibleIndex(9)
+        interactor.answer(LibraryPageResult.Unavailable)
+        assertNotNull(vm.content.paging.appendFailure)
+        assertFalse(vm.content.hasRefreshFailed)
+
+        vm.onRetry()
+        interactor.answer(10..11, next = null)
+
+        assertEquals((0..11).toList(), vm.shown)
+    }
+
+    @Test
+    fun `a position the server no longer knows starts the list again`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..9, next = "old")
+        vm.onLastVisibleIndex(9)
+        interactor.answer(LibraryPageResult.CursorExpired)
+
+        assertEquals(listOf(null, "old", null), interactor.loads.map { it.first })
+        assertEquals((0..9).toList(), vm.shown)
+    }
+
+    @Test
+    fun `the end of a session is not reported by this screen`() = runMainTest {
+        interactor.keptImages.value = listOf(image(0))
+        val vm = vm()
+
+        interactor.answer(LibraryPageResult.SessionExpired)
+
+        assertFalse(vm.content.hasRefreshFailed)
+    }
+
+    @Test
+    fun `another address keeps the list and another user starts a new one`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..2, next = null)
+
+        interactor.source.value = Alex.copy(address = "https://away/")
+        assertEquals("https://away/i0", vm.content.tiles.first().previewUrl)
+        assertEquals(1, interactor.loads.size)
+
+        interactor.source.value = LibrarySource(LibraryOwner("s1", "bea"), "https://away/")
+        assertEquals(LibraryUxState.Loading, vm.uiState.value)
+        assertEquals(2, interactor.loads.size)
+        interactor.answer(7..7, next = null)
+        assertEquals(listOf(7), vm.shown)
+    }
+}

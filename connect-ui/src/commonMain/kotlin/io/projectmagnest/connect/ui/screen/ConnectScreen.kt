@@ -41,6 +41,10 @@ import io.projectmagnest.connectui.resources.connect_intro
 import io.projectmagnest.connectui.resources.connect_notice_cancelled
 import io.projectmagnest.connectui.resources.connect_notice_failed
 import io.projectmagnest.connectui.resources.connect_notice_no_browser
+import io.projectmagnest.connectui.resources.connect_other_user_confirm
+import io.projectmagnest.connectui.resources.connect_other_user_decline
+import io.projectmagnest.connectui.resources.connect_other_user_message
+import io.projectmagnest.connectui.resources.connect_other_user_title
 import io.projectmagnest.connectui.resources.connect_password_note
 import io.projectmagnest.connectui.resources.connect_problem_certificate_expired
 import io.projectmagnest.connectui.resources.connect_problem_certificate_name
@@ -58,6 +62,8 @@ import io.projectmagnest.libui.ui.compose.statusbar.SetAppStatusBar
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerStyle
 import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
+import io.projectmagnest.libui.ui.compose.uikit.MagnestDialog
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
 import io.projectmagnest.libui.ui.compose.uikit.MagnestLogo
@@ -92,6 +98,25 @@ fun ConnectScreen(
 
     SetAppStatusBar(null)
     ConnectContent(uiState, onAddressChanged = viewModel::onAddressChanged, onConnect = viewModel::onConnect, modifier = modifier)
+    if (uiState.asksOtherUser) OtherUserDialog(viewModel::onOtherUserConfirmed, viewModel::onOtherUserDeclined)
+}
+
+@Composable
+private fun OtherUserDialog(onConfirm: () -> Unit, onDecline: () -> Unit) {
+    MagnestDialog(
+        title = stringResource(Res.string.connect_other_user_title),
+        message = stringResource(Res.string.connect_other_user_message),
+        onDismissRequest = onDecline,
+        showClose = false,
+    ) {
+        MagnestButton(stringResource(Res.string.connect_other_user_confirm), onConfirm, Modifier.fillMaxWidth())
+        MagnestButton(
+            text = stringResource(Res.string.connect_other_user_decline),
+            onClick = onDecline,
+            modifier = Modifier.fillMaxWidth(),
+            variant = MagnestButtonVariant.Secondary,
+        )
+    }
 }
 
 @Composable

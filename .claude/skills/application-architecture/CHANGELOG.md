@@ -8,6 +8,8 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- PRJ-IMG-01, PRJ-DATA-01: what stays on the phone, and where (MOB-LIB-13)
+- the reference feature is `library` (`home` was a placeholder and is removed)
 - PRJ-SRV-08: added, blocked home addresses are an outcome of their own (Android 17, MOB-CONN-4)
 - PRJ-AUTH-01 to 03: signing in on the server's page (MOB-CONN-1, 6)
 - AUTH-12: override, a refused sign-out is not a success (found with a real server: 406 left the token valid)

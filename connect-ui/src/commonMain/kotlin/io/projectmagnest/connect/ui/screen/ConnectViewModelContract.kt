@@ -12,6 +12,8 @@ data class ConnectUxState(
     val isBusy: Boolean = false,
     val problem: ConnectProblem? = null,
     val notice: ConnectNotice? = null,
+    /** Signed in as somebody else than before: may the previous user's library on this phone be deleted? */
+    val asksOtherUser: Boolean = false,
 ) {
     val canConnect: Boolean get() = address.isNotBlank() && !isBusy
 }
@@ -32,6 +34,9 @@ interface ConnectViewModelContract {
 
     fun onAddressChanged(address: String)
     fun onConnect()
+
+    fun onOtherUserConfirmed()
+    fun onOtherUserDeclined()
 
     /** The user allowed the home network for [address]: connecting goes on without another tap. */
     fun onHomeNetworkAllowed(address: String)

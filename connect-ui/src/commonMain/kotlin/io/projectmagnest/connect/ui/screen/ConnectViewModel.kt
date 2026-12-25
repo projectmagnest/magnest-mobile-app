@@ -42,8 +42,9 @@ class ConnectViewModel(private val interactor: ConnectInteractor) :
         val isWaitingForBrowser: Boolean = false,
         val problem: ConnectProblem? = null,
         val notice: ConnectNotice? = null,
+        val asksOtherUser: Boolean = false,
     ) : ViewModelState {
-        fun toUxState() = ConnectUxState(address, isBusy, problem, notice)
+        fun toUxState() = ConnectUxState(address, isBusy, problem, notice, asksOtherUser)
     }
 
     private val mState = MutableStateFlow(State())
@@ -102,6 +103,23 @@ class ConnectViewModel(private val interactor: ConnectInteractor) :
         onConnect()
     }
 
+    override fun onOtherUserConfirmed() {
+        if (!mState.value.asksOtherUser) return
+        mState.upd { copy(asksOtherUser = false, isBusy = true) }
+        viewModelScope.launch {
+            if (interactor.confirmOtherUser() == FinishResult.Connected) {
+                navigate { openConnected() }
+            } else {
+                mState.upd { copy(isBusy = false, notice = ConnectNotice.Failed) }
+            }
+        }
+    }
+
+    override fun onOtherUserDeclined() {
+        interactor.declineOtherUser()
+        mState.upd { copy(asksOtherUser = false, notice = ConnectNotice.Cancelled) }
+    }
+
     override fun onResumed() {
         if (!mState.value.isWaitingForBrowser) return
         // The answer is delivered before the app comes to the front. Without one, the tab was closed.
@@ -119,6 +137,7 @@ class ConnectViewModel(private val interactor: ConnectInteractor) :
         mState.upd { copy(isBusy = true, problem = null, notice = null) }
         when (interactor.finishSignIn()) {
             FinishResult.Connected -> navigate { openConnected() }
+            FinishResult.OtherUser -> mState.upd { copy(isBusy = false, asksOtherUser = true) }
             FinishResult.Cancelled -> mState.upd { copy(isBusy = false, notice = ConnectNotice.Cancelled) }
             FinishResult.Failed -> mState.upd { copy(isBusy = false, notice = ConnectNotice.Failed) }
             FinishResult.NotOurs -> mState.value = before

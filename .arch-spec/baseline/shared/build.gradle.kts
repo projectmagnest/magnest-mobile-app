@@ -29,6 +29,12 @@ kotlin {
             implementation(project(":connect-ui-api"))
             implementation(project(":connect-ui"))
             implementation(project(":connect"))
+            implementation(project(":library-ui-api"))
+            implementation(project(":library-ui"))
+            implementation(project(":library"))
+            implementation(project(":settings-ui-api"))
+            implementation(project(":settings-ui"))
+            implementation(project(":settings"))
             // </arch-spec:shared-dependencies>
         }
     }
