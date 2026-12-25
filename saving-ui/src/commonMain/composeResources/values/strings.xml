@@ -12,13 +12,61 @@
     <string name="saving_image_cannot_save">Cannot save</string>
     <string name="saving_image_number">Image %1$d of %2$d</string>
 
-    <string name="saving_refused_title_only">This image cannot be saved</string>
-    <string name="saving_refused_title_all">None of these images can be saved</string>
-    <string name="saving_refused_title_some">%1$d of %2$d cannot be saved</string>
-    <string name="saving_refused_not_supported">The file is no image, or in a format Magnest does not know.</string>
-    <string name="saving_refused_unreadable">The other app did not hand over the file. Share it again.</string>
-    <string name="saving_refused_too_large">The file is too large.</string>
-    <string name="saving_refused_phone_full">There is not enough free space on this phone.</string>
+    <string name="saving_refused_some">%1$d of %2$d cannot be saved</string>
+    <string name="saving_refused_only">This image cannot be saved: %1$s.</string>
+    <plurals name="saving_refused_count">
+        <item quantity="one">%1$d image cannot be saved: %2$s.</item>
+        <item quantity="other">%1$d images cannot be saved: %2$s.</item>
+    </plurals>
+    <plurals name="saving_refused_rest">
+        <item quantity="one">The other one will be saved.</item>
+        <item quantity="other">The other %1$d will be saved.</item>
+    </plurals>
+    <!-- Each goes into the sentences above, after the colon. -->
+    <string name="saving_refused_not_supported">the file is no image, or in a format your server does not accept</string>
+    <string name="saving_refused_unreadable">the other app did not hand over the file. Share it again</string>
+    <string name="saving_refused_too_large_anywhere">the file is too large</string>
+    <string name="saving_refused_phone_full">there is not enough free space on this phone</string>
+    <string name="saving_refused_file_size">the file is %1$s, and this server accepts images up to %2$s</string>
+    <string name="saving_refused_pixels">it has %1$d megapixels, and this server accepts images up to %2$d</string>
+
+    <string name="saving_waiting_unreachable_one">Your server cannot be reached. The image waits in the upload queue and is sent when it answers.</string>
+    <string name="saving_waiting_unreachable_many">Your server cannot be reached. The images wait in the upload queue and are sent when it answers.</string>
+    <string name="saving_waiting_signed_out_one">You are signed out. The image waits in the upload queue until you sign in again.</string>
+    <string name="saving_waiting_signed_out_many">You are signed out. The images wait in the upload queue until you sign in again.</string>
+
+    <string name="saving_collection_choose">Choose a collection</string>
+    <string name="saving_collection_choose_all">Choose a collection for all %1$d</string>
+    <string name="saving_collection_unsorted">Unsorted</string>
+    <string name="saving_collection_search">Search collections</string>
+    <string name="saving_collection_none_found">No collection with this name</string>
+    <string name="saving_collection_new">New collection</string>
+    <string name="saving_collection_new_name">Name of the new collection</string>
+    <string name="saving_collection_new_dismiss">Do not create a collection</string>
+    <string name="saving_collection_new_later">New collections can be created once your server answers.</string>
+    <string name="saving_collection_name_empty">Enter a name.</string>
+    <string name="saving_collection_name_too_long">Use at most 100 characters.</string>
+    <string name="saving_collection_name_taken">You already have a collection with this name.</string>
+    <string name="saving_collection_name_reserved">This name cannot be used.</string>
+    <string name="saving_collection_no_answer">Your server did not answer. Try again, or pick another collection.</string>
+
+    <string name="saving_quality_original">Original</string>
+    <string name="saving_quality_compressed">Compressed</string>
+    <string name="saving_quality_original_note">The file is kept exactly as it is.</string>
+    <string name="saving_quality_compressed_note">Up to %1$d px on the longest side, %2$d% quality. The original is not kept.</string>
+    <string name="saving_quality_compressed_note_plain">Smaller, to save space. The original is not kept.</string>
+    <string name="saving_quality_animated">Animated images are never compressed.</string>
+    <string name="saving_quality_heic">HEIC photos are converted to JPEG on this phone, because your server does not accept HEIC.</string>
+
+    <string name="saving_phone_full">There is not enough free space on this phone. Nothing was saved.</string>
+    <plurals name="saving_save">
+        <item quantity="one">Save</item>
+        <item quantity="other">Save %1$d images</item>
+    </plurals>
+    <plurals name="saving_saved">
+        <item quantity="one">Saving image to %2$s</item>
+        <item quantity="other">Saving %1$d images to %2$s</item>
+    </plurals>
 
     <string name="saving_not_connected_title">Connect to your server first</string>
     <string name="saving_not_connected_message">Magnest saves images on your own server. Connect the app, then share the image again.</string>

@@ -47,6 +47,8 @@ data class MagnestDimens(
     val touchTarget: Dp = 48.dp,
     /** A small picture that stands for an image in a sheet or a list. */
     val thumbnail: Dp = 64.dp,
+    /** The most a list inside a sheet takes; it scrolls by itself. Half a row shows that there is more. */
+    val listInSheet: Dp = 216.dp,
 )
 
 /** No default — a missing provider is a programming error and fails loudly. */

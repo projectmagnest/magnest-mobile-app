@@ -8,13 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,15 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import io.projectmagnest.images.ui.MagnestLocalImage
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerStyle
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet
@@ -40,6 +32,7 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonRow
 import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
+import io.projectmagnest.libui.ui.compose.uikit.MagnestSegmentedControl
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.saving.domain.draft.Refusal
@@ -47,27 +40,29 @@ import io.projectmagnest.savingui.resources.Res
 import io.projectmagnest.savingui.resources.saving_cancel
 import io.projectmagnest.savingui.resources.saving_close
 import io.projectmagnest.savingui.resources.saving_connect
-import io.projectmagnest.savingui.resources.saving_image_cannot_save
-import io.projectmagnest.savingui.resources.saving_image_number
-import io.projectmagnest.savingui.resources.saving_image_photo
-import io.projectmagnest.savingui.resources.saving_image_pixels
-import io.projectmagnest.savingui.resources.saving_image_preparing
-import io.projectmagnest.savingui.resources.saving_images_preparing
 import io.projectmagnest.savingui.resources.saving_not_connected_message
 import io.projectmagnest.savingui.resources.saving_not_connected_title
-import io.projectmagnest.savingui.resources.saving_refused_not_supported
-import io.projectmagnest.savingui.resources.saving_refused_phone_full
-import io.projectmagnest.savingui.resources.saving_refused_title_all
-import io.projectmagnest.savingui.resources.saving_refused_title_only
-import io.projectmagnest.savingui.resources.saving_refused_title_some
-import io.projectmagnest.savingui.resources.saving_refused_too_large
-import io.projectmagnest.savingui.resources.saving_refused_unreadable
+import io.projectmagnest.savingui.resources.saving_phone_full
+import io.projectmagnest.savingui.resources.saving_quality_animated
+import io.projectmagnest.savingui.resources.saving_quality_compressed
+import io.projectmagnest.savingui.resources.saving_quality_compressed_note
+import io.projectmagnest.savingui.resources.saving_quality_compressed_note_plain
+import io.projectmagnest.savingui.resources.saving_quality_heic
+import io.projectmagnest.savingui.resources.saving_quality_original
+import io.projectmagnest.savingui.resources.saving_quality_original_note
+import io.projectmagnest.savingui.resources.saving_save
 import io.projectmagnest.savingui.resources.saving_sheet_title
+import io.projectmagnest.savingui.resources.saving_waiting_signed_out_many
+import io.projectmagnest.savingui.resources.saving_waiting_signed_out_one
+import io.projectmagnest.savingui.resources.saving_waiting_unreachable_many
+import io.projectmagnest.savingui.resources.saving_waiting_unreachable_one
+import io.projectmagnest.uploadqueue.SaveQuality
 
-/** The sheet over the app that shares images (MOB-IMG-1). */
+/** The sheet over the app that shares images (MOB-IMG-1), and the short message after "Save" (MOB-IMG-8). */
 @Composable
 internal fun SaveSheet(
     images: List<String>,
+    onSaved: () -> Unit,
     onClose: () -> Unit,
     onConnect: () -> Unit,
     viewModel: SaveSheetViewModel = metroViewModel(),
@@ -84,129 +79,109 @@ internal fun SaveSheet(
     LaunchedEffect(viewModel) { viewModel.onImagesShared(images) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    MagnestBottomSheet(onDismissRequest = viewModel::onCancel) {
-        SaveSheetContent(uiState, onCancel = viewModel::onCancel, onConnect = viewModel::onConnect)
+    when (val state = uiState) {
+        is SaveSheetUxState.Saved -> {
+            val currentOnSaved by rememberUpdatedState(onSaved)
+            LaunchedEffect(Unit) { currentOnSaved() }
+            SavedMessage(state)
+        }
+        else -> MagnestBottomSheet(onDismissRequest = viewModel::onCancel) { SaveSheetContent(state, viewModel) }
     }
 }
 
 @Composable
-private fun SaveSheetContent(uiState: SaveSheetUxState, onCancel: () -> Unit, onConnect: () -> Unit) {
+private fun SaveSheetContent(uiState: SaveSheetUxState, intents: SaveSheetViewModelContract) {
     val dimens = MagnestTheme.dimens
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimens.screenEdge)
-            .padding(bottom = dimens.spaceRegular),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
-    ) {
-        when (uiState) {
-            SaveSheetUxState.Loading -> SheetTitle(pluralStringResource(Res.plurals.saving_sheet_title, 1, 1))
-            SaveSheetUxState.NotConnected -> {
-                SheetTitle(stringResource(Res.string.saving_not_connected_title))
-                SheetNote(stringResource(Res.string.saving_not_connected_message))
+    Column(Modifier.fillMaxWidth().padding(horizontal = dimens.screenEdge).padding(bottom = dimens.spaceRegular)) {
+        Column(
+            // The buttons stay visible below it, on a small screen and above the keyboard too.
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = dimens.spaceRegular),
+            verticalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
+        ) {
+            when (uiState) {
+                SaveSheetUxState.NotConnected -> {
+                    SheetTitle(stringResource(Res.string.saving_not_connected_title))
+                    SheetNote(stringResource(Res.string.saving_not_connected_message))
+                }
+                is SaveSheetUxState.Images -> {
+                    SharedImages(uiState)
+                    if (!uiState.isNothingToSave) SaveOptions(uiState, intents)
+                }
+                else -> SheetTitle(pluralStringResource(Res.plurals.saving_sheet_title, 1, 1))
             }
-            is SaveSheetUxState.Images -> SharedImages(uiState)
         }
-        MagnestButtonRow {
-            val canOnlyClose = uiState is SaveSheetUxState.Images && uiState.isNothingToSave
-            MagnestButton(
-                text = stringResource(if (canOnlyClose) Res.string.saving_close else Res.string.saving_cancel),
-                onClick = onCancel,
-                variant = if (canOnlyClose) MagnestButtonVariant.Outline else MagnestButtonVariant.Quiet,
-                modifier = Modifier.weight(1f),
+        SheetButtons(uiState, intents)
+    }
+}
+
+@Composable
+private fun SaveOptions(state: SaveSheetUxState.Images, intents: SaveSheetViewModelContract) {
+    val dimens = MagnestTheme.dimens
+    state.waiting?.let { WaitingBanner(it, state.savable) }
+    CollectionPickerSection(state.collections, state.savable, intents)
+    Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
+        if (state.quality.canChoose) {
+            MagnestSegmentedControl(
+                options = listOf(stringResource(Res.string.saving_quality_original), stringResource(Res.string.saving_quality_compressed)),
+                selected = state.quality.quality.ordinal,
+                onSelect = { intents.onQualityPicked(SaveQuality.entries[it]) },
             )
-            if (uiState == SaveSheetUxState.NotConnected) {
-                MagnestButton(stringResource(Res.string.saving_connect), onConnect, Modifier.weight(1f))
-            }
         }
+        SheetNote(state.quality.describe())
+        if (state.hasAnimated &&
+            state.quality.quality == SaveQuality.COMPRESSED
+        ) {
+            SheetNote(stringResource(Res.string.saving_quality_animated))
+        }
+        if (state.hasHeic) SheetNote(stringResource(Res.string.saving_quality_heic))
+    }
+    if (state.isPhoneFull) {
+        val message = stringResource(Res.string.saving_phone_full)
+        MagnestInlineBanner(InlineBannerData(message, MagnestIcons.ErrorCircle, style = InlineBannerStyle.Error), asCard = true)
     }
 }
 
 @Composable
-private fun SharedImages(state: SaveSheetUxState.Images) {
-    val dimens = MagnestTheme.dimens
-    val images = state.images
-    val title = pluralStringResource(Res.plurals.saving_sheet_title, images.size, images.size)
-    val only = images.singleOrNull()
-    if (only != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular), verticalAlignment = Alignment.CenterVertically) {
-            Thumbnail(only, description = null)
-            Column(Modifier.weight(1f)) {
-                SheetTitle(title)
-                SheetNote(only.describe())
-            }
-        }
-    } else {
-        SheetTitle(title)
-        if (SheetImage.Preparing in images) SheetNote(stringResource(Res.string.saving_images_preparing))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
-            itemsIndexed(images) { index, image ->
-                Thumbnail(image, stringResource(Res.string.saving_image_number, index + 1, images.size))
-            }
-        }
+private fun WaitingBanner(note: WaitingNote, count: Int) {
+    val text = when (note) {
+        WaitingNote.SERVER_UNREACHABLE ->
+            if (count == 1) Res.string.saving_waiting_unreachable_one else Res.string.saving_waiting_unreachable_many
+        WaitingNote.SIGNED_OUT ->
+            if (count == 1) Res.string.saving_waiting_signed_out_one else Res.string.saving_waiting_signed_out_many
     }
-    RefusedNote(state)
+    MagnestInlineBanner(InlineBannerData(stringResource(text), MagnestIcons.AlertTriangle), asCard = true)
 }
 
 @Composable
-private fun RefusedNote(state: SaveSheetUxState.Images) {
-    val refused = state.refused
-    if (refused.isEmpty()) return
-    val title = when {
-        state.images.size == 1 -> stringResource(Res.string.saving_refused_title_only)
-        state.isNothingToSave -> stringResource(Res.string.saving_refused_title_all)
-        else -> stringResource(Res.string.saving_refused_title_some, refused.size, state.images.size)
-    }
-    val reasons = refused.map { it.reason }.distinct().map { stringResource(it.text) }
-    MagnestInlineBanner(
-        InlineBannerData(reasons.joinToString("\n"), MagnestIcons.ErrorCircle, title, InlineBannerStyle.Error),
-        asCard = true,
+private fun QualityChoice.describe(): String = when {
+    quality == SaveQuality.ORIGINAL -> stringResource(Res.string.saving_quality_original_note)
+    maxSide != null && compression != null -> stringResource(Res.string.saving_quality_compressed_note, maxSide, compression)
+    else -> stringResource(Res.string.saving_quality_compressed_note_plain)
+}
+
+@Composable
+private fun SheetButtons(uiState: SaveSheetUxState, intents: SaveSheetViewModelContract) = MagnestButtonRow {
+    val canOnlyClose = uiState is SaveSheetUxState.Images && uiState.isNothingToSave
+    MagnestButton(
+        text = stringResource(if (canOnlyClose) Res.string.saving_close else Res.string.saving_cancel),
+        onClick = intents::onCancel,
+        variant = if (canOnlyClose) MagnestButtonVariant.Outline else MagnestButtonVariant.Quiet,
+        modifier = Modifier.weight(1f),
     )
-}
-
-private val Refusal.text: StringResource
-    get() = when (this) {
-        Refusal.NOT_SUPPORTED -> Res.string.saving_refused_not_supported
-        Refusal.UNREADABLE -> Res.string.saving_refused_unreadable
-        Refusal.TOO_LARGE -> Res.string.saving_refused_too_large
-        Refusal.PHONE_FULL -> Res.string.saving_refused_phone_full
-    }
-
-@Composable
-private fun SheetImage.describe(): String = when (this) {
-    SheetImage.Preparing -> stringResource(Res.string.saving_image_preparing)
-    is SheetImage.Refused -> stringResource(Res.string.saving_image_cannot_save)
-    is SheetImage.Ready -> listOfNotNull(
-        stringResource(Res.string.saving_image_photo),
-        if (width != null && height != null) stringResource(Res.string.saving_image_pixels, width, height) else null,
-        size,
-    ).joinToString(" · ")
-}
-
-@Composable
-private fun Thumbnail(image: SheetImage, description: String?) {
-    val dimens = MagnestTheme.dimens
-    val colors = MagnestTheme.colors
-    val modifier = Modifier.size(dimens.thumbnail).clip(RoundedCornerShape(dimens.radiusMedium))
-    if (image is SheetImage.Ready) {
-        MagnestLocalImage(image.path, description, modifier)
-        return
-    }
-    Box(modifier.background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
-        if (image is SheetImage.Refused) {
-            Icon(
-                imageVector = MagnestIcons.ErrorCircle,
-                contentDescription = stringResource(Res.string.saving_image_cannot_save),
-                tint = colors.errorText,
-                modifier = Modifier.size(dimens.iconSize),
-            )
-        }
+    when {
+        uiState == SaveSheetUxState.NotConnected ->
+            MagnestButton(stringResource(Res.string.saving_connect), intents::onConnect, Modifier.weight(1f))
+        uiState is SaveSheetUxState.Images && !canOnlyClose -> MagnestButton(
+            text = pluralStringResource(Res.plurals.saving_save, uiState.savable, uiState.savable),
+            onClick = intents::onSave,
+            loading = uiState.isSaving,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
 @Composable
-private fun SheetTitle(text: String) = Text(
+internal fun SheetTitle(text: String) = Text(
     text = text,
     style = MagnestTheme.typography.titleLarge,
     color = MagnestTheme.colors.onSurface,
@@ -214,26 +189,62 @@ private fun SheetTitle(text: String) = Text(
 )
 
 @Composable
-private fun SheetNote(text: String) =
+internal fun SheetNote(text: String) =
     Text(text = text, style = MagnestTheme.typography.bodySmall, color = MagnestTheme.colors.textSecondary)
+
+private object NoIntents : SaveSheetViewModelContract {
+    override val uiState get() = error("previews pass the state")
+    override var uiCallbacks: SaveSheetViewModelContract.UiCallbacks? = null
+    override fun onImagesShared(addresses: List<String>) = Unit
+    override fun onSearchChange(text: String) = Unit
+    override fun onCollectionPicked(id: String?) = Unit
+    override fun onNewCollection() = Unit
+    override fun onNewCollectionNameChange(name: String) = Unit
+    override fun onNewCollectionDismissed() = Unit
+    override fun onQualityPicked(quality: SaveQuality) = Unit
+    override fun onSave() = Unit
+    override fun onCancel() = Unit
+    override fun onConnect() = Unit
+}
 
 @Composable
 private fun SheetPreview(uiState: SaveSheetUxState) = MagnestTheme {
     Box(Modifier.fillMaxSize().background(MagnestTheme.colors.surface), contentAlignment = Alignment.BottomCenter) {
-        SaveSheetContent(uiState, {}, {})
+        SaveSheetContent(uiState, NoIntents)
     }
 }
 
 private val PreviewImage = SheetImage.Ready("", 3024, 4032, "3.1 MB")
 
-@ReferenceDevicePreview
-@Composable
-private fun SaveSheetPreview() = SheetPreview(SaveSheetUxState.Images(listOf(PreviewImage)))
+private val PreviewPicker = CollectionPicker(
+    listOf(CollectionRow(null, null, false), CollectionRow("1", "Mountains", true), CollectionRow("2", "Autumn palette", false)),
+)
 
 @ReferenceDevicePreview
 @Composable
-private fun SaveSheetRefusedPreview() =
-    SheetPreview(SaveSheetUxState.Images(listOf(PreviewImage, SheetImage.Refused(Refusal.NOT_SUPPORTED), SheetImage.Preparing)))
+private fun SaveSheetPreview() = SheetPreview(
+    SaveSheetUxState.Images(listOf(PreviewImage), PreviewPicker, QualityChoice(SaveQuality.COMPRESSED, true, 1024, 95)),
+)
+
+@ReferenceDevicePreview
+@Composable
+private fun SaveSheetOfflinePreview() = SheetPreview(
+    SaveSheetUxState.Images(listOf(PreviewImage), PreviewPicker.copy(canCreate = false), waiting = WaitingNote.SERVER_UNREACHABLE),
+)
+
+@ReferenceDevicePreview
+@Composable
+private fun SaveSheetRefusedPreview() = SheetPreview(
+    SaveSheetUxState.Images(
+        listOf(PreviewImage, SheetImage.Refused(ImageProblem.FileTooLarge("74 MB", "35 MB")), SheetImage.Preparing),
+        PreviewPicker.copy(newCollection = NewCollectionField("Mountains", null)),
+    ),
+)
+
+@ReferenceDevicePreview
+@Composable
+private fun SaveSheetNothingPreview() =
+    SheetPreview(SaveSheetUxState.Images(listOf(SheetImage.Refused(ImageProblem.Local(Refusal.NOT_SUPPORTED)))))
 
 @ReferenceDevicePreview
 @Composable

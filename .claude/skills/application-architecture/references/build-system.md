@@ -278,7 +278,7 @@ of Compose compiles and the system kills it.
 <!-- origin: arch-spec KMP-03 -->
 
 > **Project override** — KMP-03 — 2026-12-25
-> Rule: `:api-client`, `:server`, `:files` and `:local-images` belong to these modules too.
+> Rule: `:api-client`, `:server`, `:files`, `:local-images` and `:upload-queue` belong to these modules too.
 > Reason: a native share screen has to check and send images, and needs all of them for it.
 
 **KMP-07** — `:shared` builds the one iOS framework (`Shared`, static). Only what Swift calls is `public`

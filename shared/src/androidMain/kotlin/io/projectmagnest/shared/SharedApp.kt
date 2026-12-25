@@ -41,9 +41,10 @@ public class SharedApp(context: Context, isDebug: Boolean) {
      * The sheet for images another app shares, in a window that lies over that app.
      *
      * @param images their addresses. They come from outside and are checked before anything is read.
+     * @param onSaved the sheet is gone and a short message is left at the bottom.
      */
     @Composable
-    public fun ShareContent(images: List<String>, onClose: () -> Unit, onConnect: () -> Unit) {
-        ShareRoot(graph, images, onClose, onConnect)
+    public fun ShareContent(images: List<String>, onSaved: () -> Unit, onClose: () -> Unit, onConnect: () -> Unit) {
+        ShareRoot(graph, images, onSaved, onClose, onConnect)
     }
 }

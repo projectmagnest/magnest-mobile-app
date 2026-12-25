@@ -1,0 +1,99 @@
+package io.projectmagnest.saving.domain
+
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import io.projectmagnest.auth.AuthManager
+import io.projectmagnest.auth.AuthState
+import io.projectmagnest.auth.owner
+import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.saving.domain.choices.RememberedChoices
+import io.projectmagnest.saving.domain.choices.SaveChoices
+import io.projectmagnest.saving.domain.choices.SaveChoicesService
+import io.projectmagnest.saving.domain.choices.SaveCollection
+import io.projectmagnest.saving.domain.choices.SaveServer
+import io.projectmagnest.saving.domain.draft.DraftImage
+import io.projectmagnest.saving.domain.draft.DraftResult
+import io.projectmagnest.saving.domain.draft.Drafts
+import io.projectmagnest.server.ServerConnection
+import io.projectmagnest.server.ServerManager
+import io.projectmagnest.uploadqueue.NewBatch
+import io.projectmagnest.uploadqueue.NewUpload
+import io.projectmagnest.uploadqueue.SaveQuality
+import io.projectmagnest.uploadqueue.UploadQueue
+import io.projectmagnest.uploadqueue.UploadTarget
+
+@Inject
+@ContributesBinding(AppScope::class)
+class DefaultSavingInteractor internal constructor(
+    private val auth: AuthManager,
+    private val drafts: Drafts,
+    private val remembered: RememberedChoices,
+    private val service: SaveChoicesService,
+    private val queue: UploadQueue,
+    serverManager: ServerManager,
+) : SavingInteractor {
+
+    override suspend fun isConnected(): Boolean = auth.authState.first { it != AuthState.Initializing }.owner != null
+
+    override fun newDraft(): String = drafts.new()
+
+    override suspend fun copy(draft: String, index: Int, address: String): DraftResult = drafts.copy(draft, index, address)
+
+    override fun discard(draft: String) = drafts.discard(draft)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val choices: Flow<SaveChoices> =
+        auth.authState.map { it.owner }.distinctUntilChanged().flatMapLatest { owner -> owner?.let(remembered::of) ?: emptyFlow() }
+
+    override val server: Flow<SaveServer> = combine(auth.authState, serverManager.connection) { session, connection ->
+        when {
+            session is AuthState.Unauthenticated -> SaveServer.SIGNED_OUT
+            connection is ServerConnection.Connected -> SaveServer.ANSWERS
+            connection is ServerConnection.Unreachable -> SaveServer.UNREACHABLE
+            else -> SaveServer.UNKNOWN
+        }
+    }.distinctUntilChanged()
+
+    override suspend fun refresh(): Boolean = coroutineScope {
+        val owner = auth.authState.value.owner ?: return@coroutineScope false
+        val rules = async { service.rules() }
+        val collections = service.collections()
+        val newRules = rules.await()
+        // Somebody else may have signed in meanwhile.
+        if (auth.authState.value.owner != owner) return@coroutineScope false
+        remembered.update(owner) { copy(collections = collections ?: this.collections, rules = newRules ?: this.rules) }
+        collections != null && newRules != null
+    }
+
+    override suspend fun createCollection(name: String): NewCollectionResult {
+        val owner = auth.authState.value.owner
+        val result = service.create(name.trim())
+        if (result is NewCollectionResult.Created && owner != null) {
+            remembered.update(owner) { copy(collections = listOf(result.collection) + collections) }
+        }
+        return result
+    }
+
+    override suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean =
+        withContext(NonCancellable) {
+            val owner = auth.authState.value.owner ?: return@withContext false
+            val uploads = images.map { NewUpload(it.file.name, it.image, it.name) }
+            val batch = NewBatch(owner, UploadTarget(collection?.id, collection?.name), quality, uploads)
+            val isSaved = drafts.handOver(draft) { folder -> queue.add(folder, batch) }
+            if (isSaved) remembered.update(owner) { copy(lastCollectionId = collection?.id, lastQuality = quality) }
+            isSaved
+        }
+}

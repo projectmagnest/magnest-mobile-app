@@ -130,6 +130,37 @@ class FileDraftsTest {
     }
 
     @Test
+    fun `a draft that was handed over is not deleted afterwards`() = runTest {
+        val drafts = drafts()
+        drafts.copy("d", 0, "a")
+        val target = Path(root, "taken")
+
+        val isTaken = drafts.handOver("d") { folder ->
+            SystemFileSystem.atomicMove(folder, target)
+            true
+        }
+        drafts.discard("d")
+        runCurrent()
+
+        assertTrue(isTaken)
+        assertEquals(1, files(target).size)
+    }
+
+    @Test
+    fun `a draft nobody takes stays and can be cancelled`() = runTest {
+        val drafts = drafts()
+        drafts.copy("d", 0, "a")
+
+        assertEquals(false, drafts.handOver("d") { false })
+        assertEquals(1, files().size)
+        drafts.discard("d")
+        runCurrent()
+
+        assertEquals(emptyList(), files())
+        assertEquals(false, drafts.handOver("d") { true }, "after cancel there is nothing to take")
+    }
+
+    @Test
     fun `cancelling one share keeps the images of another`() = runTest {
         val drafts = drafts()
         drafts.copy("one", 0, "a")

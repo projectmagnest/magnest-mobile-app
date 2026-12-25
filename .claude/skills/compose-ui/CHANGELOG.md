@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-25 — amend, capture
+- uikit: `MagnestSegmentedControl`, `MagnestRadioRow`; icon `ArrowUp`; token `listInSheet` (MOB-IMG-2, 3)
 - images-ui: `MagnestLocalImage` for files on the phone; token `thumbnail` (MOB-IMG-1)
 - uikit: the menu of a list entry, a dialog with one field; icons `Plus`, `More`
 - uikit: an inline banner without an icon shows a loader; icon `Shield`

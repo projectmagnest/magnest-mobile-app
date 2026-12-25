@@ -16,11 +16,18 @@ import io.projectmagnest.saving.ui.sheet.SaveSheet
  * what the other app sent.
  *
  * @param images addresses of the shared images, as the other app sent them.
+ * @param onSaved only the short message at the bottom is left: the window may become as small as that.
  * @param onClose the window has nothing left to do.
  * @param onConnect to the app, to connect to a server.
  */
 @Composable
-fun ShareFlow(images: List<String>, onClose: () -> Unit, onConnect: () -> Unit, modifier: Modifier = Modifier) {
+fun ShareFlow(
+    images: List<String>,
+    onSaved: () -> Unit,
+    onClose: () -> Unit,
+    onConnect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     NavHost(
         navController = rememberNavController(),
         startDestination = SavingRoutes.SHEET,
@@ -28,6 +35,6 @@ fun ShareFlow(images: List<String>, onClose: () -> Unit, onConnect: () -> Unit, 
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
-        composable(SavingRoutes.SHEET) { SaveSheet(images, onClose, onConnect) }
+        composable(SavingRoutes.SHEET) { SaveSheet(images, onSaved, onClose, onConnect) }
     }
 }

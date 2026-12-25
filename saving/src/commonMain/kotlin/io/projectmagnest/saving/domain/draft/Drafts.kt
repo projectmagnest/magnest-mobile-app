@@ -67,6 +67,12 @@ interface Drafts {
     /** Copies one image and says what it is. A copy that is there already, after the app was restarted, is used again. */
     suspend fun copy(draft: String, index: Int, address: String): DraftResult
 
+    /**
+     * Gives the folder of the draft to [take], which moves it away and returns `true`, or leaves it as it is. After `true` the draft is
+     * over: discarding it does nothing.
+     */
+    suspend fun handOver(draft: String, take: suspend (Path) -> Boolean): Boolean
+
     /** Deletes the draft, at once or as soon as a running copy has stopped. Returns immediately. */
     fun discard(draft: String)
 }
@@ -116,6 +122,11 @@ class FileDrafts internal constructor(
         state.files.withLock {
             if (state.isDiscarded) DraftResult.Refused(Refusal.UNREADABLE) else copyInto(Path(folder, draft), index, address)
         }
+    }
+
+    override suspend fun handOver(draft: String, take: suspend (Path) -> Boolean): Boolean {
+        val state = guard.withLock { open.getOrPut(draft, ::Open) }
+        return state.files.withLock { (!state.isDiscarded && take(Path(folder, draft))).also { if (it) state.isDiscarded = true } }
     }
 
     override fun discard(draft: String) {

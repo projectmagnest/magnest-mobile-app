@@ -148,6 +148,7 @@ class ModuleGraphRulesTest {
         assertRule("KMP-03", check(":connectivity", "commonMainImplementation" to ":lib-ui"))
         assertRule("KMP-03", check(":files", "commonMainImplementation" to ":images"))
         assertRule("KMP-03", check(":local-images", "commonMainImplementation" to ":lib-ui"))
+        assertRule("KMP-03", check(":upload-queue", "commonMainImplementation" to ":images"))
         assertRule("KMP-03", ModuleGraphRules.libraryViolations(":api-client", listOf("org.jetbrains.compose.runtime")))
         assertRule("KMP-03", ModuleGraphRules.libraryViolations(":server", listOf("org.jetbrains.compose.runtime")))
         // Indirectly too: another infra module may use Compose.

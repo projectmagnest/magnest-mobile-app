@@ -1,15 +1,15 @@
 package io.projectmagnest.saving.domain
 
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
-import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.first
-import io.projectmagnest.auth.AuthManager
-import io.projectmagnest.auth.AuthState
+import kotlinx.coroutines.flow.Flow
+import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.saving.domain.choices.SaveChoices
+import io.projectmagnest.saving.domain.choices.SaveCollection
+import io.projectmagnest.saving.domain.choices.SaveServer
+import io.projectmagnest.saving.domain.draft.DraftImage
 import io.projectmagnest.saving.domain.draft.DraftResult
-import io.projectmagnest.saving.domain.draft.Drafts
+import io.projectmagnest.uploadqueue.SaveQuality
 
-/** What the sheet needs to take in shared images. */
+/** What the sheet for shared images needs. */
 interface SavingInteractor {
 
     /**
@@ -18,27 +18,27 @@ interface SavingInteractor {
      */
     suspend fun isConnected(): Boolean
 
-    /** See [Drafts]. */
+    /** See `Drafts`. */
     fun newDraft(): String
     suspend fun copy(draft: String, index: Int, address: String): DraftResult
     fun discard(draft: String)
-}
 
-@Inject
-@ContributesBinding(AppScope::class)
-class DefaultSavingInteractor internal constructor(
-    private val auth: AuthManager,
-    private val drafts: Drafts,
-) : SavingInteractor {
+    /** What is remembered comes first, then what the server says. */
+    val choices: Flow<SaveChoices>
 
-    override suspend fun isConnected(): Boolean = when (val state = auth.authState.first { it != AuthState.Initializing }) {
-        is AuthState.Unauthenticated -> state.serverId != null && state.isEnded
-        else -> true
-    }
+    val server: Flow<SaveServer>
 
-    override fun newDraft(): String = drafts.new()
+    /** Asks the server for collections and rules. `false`: it gave no usable answer, and what is remembered stays. */
+    suspend fun refresh(): Boolean
 
-    override suspend fun copy(draft: String, index: Int, address: String): DraftResult = drafts.copy(draft, index, address)
+    /** @param name already checked with `CollectionName`. */
+    suspend fun createCollection(name: String): NewCollectionResult
 
-    override fun discard(draft: String) = drafts.discard(draft)
+    /**
+     * Hands the images over to the upload queue and remembers the choice for the next time. Once begun it ends, also when the sheet
+     * closes. `false`: there is no room on the phone; nothing was saved and the draft is still there.
+     *
+     * @param collection `null` for Unsorted.
+     */
+    suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean
 }

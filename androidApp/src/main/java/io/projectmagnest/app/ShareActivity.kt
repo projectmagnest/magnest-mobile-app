@@ -3,6 +3,9 @@ package io.projectmagnest.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.IntentCompat
@@ -17,7 +20,23 @@ class ShareActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val images = intent.sharedImages()
         drawEdgeToEdge()
-        setContent { (application as App).shared.ShareContent(images, onClose = ::finish, onConnect = ::openApp) }
+        setContent { (application as App).shared.ShareContent(images, ::makeRoom, onClose = ::finish, onConnect = ::openApp) }
+    }
+
+    /**
+     * After "Save" only a message is left. The window shrinks to it, so the other app can be used at once where Android lets touches
+     * through to it; elsewhere the first touch beside the message closes the window.
+     */
+    private fun makeRoom() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+        window.setGravity(Gravity.BOTTOM)
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action != MotionEvent.ACTION_OUTSIDE) return super.onTouchEvent(event)
+        finish()
+        return true
     }
 
     private fun openApp() {

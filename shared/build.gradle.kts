@@ -22,6 +22,7 @@ kotlin {
             implementation(project(":auth")) // session: AuthManager, SessionShell for the session host extension
             implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
             implementation(project(":local-images")) // images on the phone that are not saved yet
+            implementation(project(":upload-queue")) // saved images on their way to the server
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
             implementation(project(":connectivity")) // changes of the network, for :server
             implementation(project(":server")) // the addresses and the proof of identity; ServerProvider and ServerGate of :network
