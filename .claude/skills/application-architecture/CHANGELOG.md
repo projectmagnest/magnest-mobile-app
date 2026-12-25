@@ -6,3 +6,23 @@ rule: `- <ID>: <what changed> (<why>)`.
 
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
+
+## 2026-12-25 — amend, capture
+- PRJ-UI-04: the launch screen, and the start route apart from the content route (MOB-CONN-12)
+- PRJ-SRV-14: "Change server" asks first
+- PRJ-SRV-13, 14: changing the addresses, and changing the server (MOB-CONN-5, 6, 10)
+- PRJ-SRV-12, PRJ-CONN-01: noticing that Tailscale is off, and getting it back (MOB-CONN-7)
+- PRJ-SRV-09 to 11: when the server is looked for again, what "loaded" means, and who reloads (MOB-CONN-8)
+- AUTH-13: override, an ended session keeps the library and the host asks to sign in again (MOB-CONN-9)
+- PRJ-IMG-01, PRJ-DATA-01: what stays on the phone, and where (MOB-LIB-13)
+- the reference feature is `library` (`home` was a placeholder and is removed)
+- PRJ-SRV-08: added, blocked home addresses are an outcome of their own (Android 17, MOB-CONN-4)
+- PRJ-AUTH-01 to 03: signing in on the server's page (MOB-CONN-1, 6)
+- AUTH-12: override, a refused sign-out is not a success (found with a real server: 406 left the token valid)
+- PRJ-NET-02: requests accept problem details (same finding)
+- PRJ-SRV-01 to 07: the new `:server` module: addresses, identity proof, gate, HTTP rule (MOB-CONN-2, 3, 5, 6)
+- NET-01: override, the server is bound in `:server` (users run their own servers)
+- CONN-01: override; CONN-02 to 08 removed (the health probe and its banner are replaced by the identity proof)
+- NET-09: override, problem details and generated payload types (the server publishes its API description)
+- PRJ-NET-01: how generated endpoints are called and updated
+- AUTH-07: the verdict is the server's own rule, `MagnestTokenVerdict`

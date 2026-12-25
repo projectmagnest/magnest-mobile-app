@@ -10,9 +10,11 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
+import io.projectmagnest.connect.domain.SignInReturns
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.startup.StartupTask
 import io.projectmagnest.libui.host.HostExtension
+import io.projectmagnest.shared.message.HostBanner
 import kotlin.reflect.KClass
 
 /**
@@ -29,9 +31,15 @@ internal interface SharedGraph : ViewModelGraph {
     /** Read here, so it counts as used before the first component injects it. */
     val build: AppBuild
 
+    /** Takes the address the browser comes back with after signing in. */
+    val signInReturns: SignInReturns
+
     /** Work that must run from app start, contributed by any module. See [StartupTask]. */
     @Multibinds(allowEmpty = true)
     val startupTasks: Set<StartupTask>
+
+    /** Messages about the server and the session, above the content. */
+    val hostBanner: HostBanner
 
     /** Host UI contributed by optional modules. See [HostExtension]. */
     @Multibinds(allowEmpty = true)

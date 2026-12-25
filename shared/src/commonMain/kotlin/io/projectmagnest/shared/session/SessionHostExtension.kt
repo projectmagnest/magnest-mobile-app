@@ -38,7 +38,7 @@ import io.projectmagnest.shared.resources.session_notice_signed_in_elsewhere
  *    change, so it is idempotent and survives a recreated activity and a restored process. Re-rooting also closes the app menu
  *    and clears a banner the previous screen left (UI-25).
  * 2. **The session notice** in the outermost banner host, because it explains why the user is suddenly on the sign-in screen. With
- *    [EndedSessionBehavior.KeepContent] the user stays, and the notice's action opens sign-in on top of the content.
+ *    [EndedSessionBehavior.KeepContent] there is none: the user stays, and `HostBanner` offers to sign in for as long as it is needed.
  */
 @Inject
 @ContributesIntoSet(AppScope::class)
@@ -76,11 +76,7 @@ internal class SessionHostExtension(
 
         val keepsContent = config.onEnded == EndedSessionBehavior.KeepContent
         TopSnackbarHost(
-            data = notice?.toSnackbarData(canSignIn = keepsContent),
-            onRetry = {
-                shell.dismissNotice()
-                navController.navigate(config.signInRoute) { launchSingleTop = true }
-            },
+            data = if (keepsContent) null else notice?.toSnackbarData(),
             onClose = shell::dismissNotice,
             onDismiss = shell::dismissNotice,
             content = content,
@@ -103,7 +99,7 @@ internal class SessionHostExtension(
 }
 
 @Composable
-private fun SessionNotice.toSnackbarData(canSignIn: Boolean): TopSnackbarData = TopSnackbarData(
+private fun SessionNotice.toSnackbarData(): TopSnackbarData = TopSnackbarData(
     title = stringResource(
         when (this) {
             SessionNotice.Expired -> Res.string.session_notice_expired
@@ -116,6 +112,5 @@ private fun SessionNotice.toSnackbarData(canSignIn: Boolean): TopSnackbarData = 
     description = stringResource(Res.string.session_notice_sign_in_again),
     style = TopSnackbarStyle.Info,
     icon = MagnestIcons.Info,
-    showRetry = canSignIn,
     showClose = true,
 )

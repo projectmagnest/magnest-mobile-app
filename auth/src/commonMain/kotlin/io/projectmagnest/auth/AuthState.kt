@@ -9,8 +9,9 @@ sealed interface AuthState {
     /** The stored session is being read: at launch, and for a moment after a server switch. */
     data object Initializing : AuthState
 
-    /** A token is stored for the server with id [serverId]. Whether the server still accepts it shows with the first request. */
-    data class Authenticated(val serverId: String, val userId: String?) : AuthState
+    /** A token is stored for the server with id [serverId]. Whether the server still accepts it shows with the first request.
+     * [userName] is for showing only. */
+    data class Authenticated(val serverId: String, val userId: String?, val userName: String? = null) : AuthState
 
     /**
      * No live session.

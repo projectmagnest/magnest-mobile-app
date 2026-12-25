@@ -40,12 +40,17 @@ bar is not hidden on dispose — the arriving screen overwrites it, so nothing f
 
 ## 2. Banners
 
-**UI-26** — Notices are layered by nesting TopSnackbarHost outside the NavHost, **outermost = highest
+~~**UI-26** — Notices are layered by nesting TopSnackbarHost outside the NavHost, **outermost = highest
 priority** (e.g. session notices > connectivity banner > screen banner). Host-level notice enums map to
 TopSnackbarData in private `@Composable` extensions in the host. Screens never host their own
 TopSnackbarHost. *Why:* a screen-local host draws under the app bar instead of over it, and priority by
-nesting needs no arbitration code.
+nesting needs no arbitration code.~~
 <!-- origin: arch-spec UI-26 -->
+
+> **Project override** — UI-26 — 2026-12-25
+> Rule: a message about the server, Tailscale or the session is a MagnestInlineBanner under the app bar, drawn by the host, and
+> pushes the content down. TopSnackbarHost stays for short screen notices, layered as described above.
+> Reason: the design's page messages carry buttons and must not cover the images.
 
 A module that adds a host-level notice (for example a connectivity banner) contributes a HostExtension
 (`@ContributesIntoSet`) whose `Wrap` places one more TopSnackbarHost around the content; `AppNavHost` nests every
@@ -76,6 +81,18 @@ window and pads its own content. Every destination declares one of the two. *Why
 double the gap on some devices and vanish on others; a screen that declares nothing inherits the previous
 screen's frame.
 <!-- origin: arch-spec UI-27 -->
+
+**PRJ-UI-01** — The main parts of the app (Library, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
+bar on exactly their first screens, and the bar, not the NavHost, keeps clear of the system's bar there. Switching saves and restores each
+part's state, with the library always below, and fades instead of sliding (`AppTransitions.partEnter`). A new part is one more entry; its
+feature does not know about the bar. *Why:* it leads from one feature to another, which only the host may do (MOD-11), and "back" from any
+part leads to the library (MOB-LIB-1).
+<!-- origin: project -->
+
+**PRJ-UI-03** — Messages about the server and the session are the cases of `HostMessage`; `HostMessages` decides which one is shown, at most one
+at a time, and `HostBanner` draws it on the main parts only. A new message is a new case with a test in `HostMessagesTest`, never a banner in
+a screen. *Why:* several causes hold at the same time, and only one place can put them in order.
+<!-- origin: project -->
 
 ## 5. Adding a host-level control
 

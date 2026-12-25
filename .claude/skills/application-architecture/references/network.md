@@ -16,42 +16,26 @@ Contents: 1. What lives where · 2. The server · 3. Switching the server · 4. 
 | call an endpoint | inject `ApiClient`, `api.call(request, onFailure) { response -> rung }` |
 | the path of a request | `endpoint("v1", "items", id)`: one argument per segment, each encoded |
 | decode a body | `response.decode<T>(api.json)` |
-| envelope / error | `ApiResponse<T>`, `apiError(json)`, `apiErrorCode(json)`, `HttpStatus` |
+| errors | `apiError(json)` (ProblemDto, RFC 9457), `apiErrorCode(json)`, `HttpStatus` |
+| a Magnest endpoint | the generated classes of `:api-client`, inside `api.exchange` (NET-02 override) |
 | the current server | inject `ServerProvider`, read `current` at the moment you need it |
 | send a header to the server | contribute a `ServerHeader` |
 | look at error responses | contribute an `ApiObserver` |
 | empty a cache on a server switch | contribute a `ServerCache` |
 | a client for another concern | `ServerHttpClientFactory.create(where, …)`, wrapped in your module's class |
+| a client for a server that is not trusted yet | `ServerHttpClientFactory.createUntrusted(where, …)` (PRJ-SRV-07) |
+| end all connections | `HttpConnections.dropAll()`, called by `:server` only |
 
 ## 2. The server
 
-**NET-01** — The address is a runtime value: `ServerProvider.current`, a flow of `Server?`, empty while none is chosen. The app
-binds exactly one provider, in `:shared`: `FixedServerProvider` (`ServerBindings.kt`, one address per build type), or its own
-class over a stored setting. Nothing keeps a copy of the address. *Why:* `:network` binds none, so a missing decision is a build
-error; code that treats the address as a constant cannot be switched later.
+~~**NET-01** — The address is a runtime value: `ServerProvider.current`. The app binds exactly one provider, in `:shared`: a fixed one or
+its own class over a stored setting. Nothing keeps a copy of the address.~~
 <!-- origin: arch-spec NET-01 -->
 
-A fixed address is set through the installer, so the answer is recorded:
-
-```
-python3 .arch-spec/spec/installer/render.py --target . set BASE_URL_DEBUG=https://api.example.test/
-python3 .arch-spec/spec/installer/render.py --target . rerender BASE_URL_DEBUG BASE_URL_RELEASE
-```
-
-When the user types the address, delete `ServerBindings.kt` and contribute your own:
-
-```kotlin
-@Inject
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
-class StoredServerProvider internal constructor(store: ServerStore, …) : ServerProvider {
-    override val current: StateFlow<Server?> = …   // null until read, and while none is chosen
-    override suspend fun awaitLoaded() { … }       // the session waits for it at startup
-}
-```
-
-Check typed text with `Server.isValidBaseUrl(text)` before you create a `Server`. Plain `http://` is refused by both platforms
-until the app allows it (Android network security config, iOS `Info.plist`).
+> **Project override** — NET-01 — 2026-12-25
+> Rule: `ServerProvider` and `ServerGate` are bound by `DefaultServerManager` in `:server`, over the addresses the user entered
+> ([server.md](server.md)). `current` is the address in use, or the last one while none answers. Nothing keeps a copy of the address.
+> Reason: every user runs a server of their own, with several addresses.
 
 ## 3. Switching the server
 
@@ -116,7 +100,7 @@ class KtorItemsService internal constructor(private val api: ApiClient) : ItemsS
         onFailure = { ItemResult.Transient(it) },          // no server, no connection, timeout, undecodable body, switch
     ) { r ->
         when (r.status.value) {
-            HttpStatus.OK -> ItemResult.Success(r.decode<ApiResponse<ItemDto>>(api.json).data.toDomain())
+            HttpStatus.OK -> ItemResult.Success(r.decode<ItemDto>(api.json).toDomain())
             HttpStatus.UNAUTHORIZED -> ItemResult.SessionExpired
             HttpStatus.FORBIDDEN -> ItemResult.Refused(r.apiErrorCode(api.json))
             HttpStatus.NOT_FOUND -> ItemResult.Unavailable
@@ -132,10 +116,26 @@ Code that needs the `HttpClient` (a generated client) runs inside `api.exchange(
 NET-08 (a mark that keeps background calls from refreshing the session) is not in this version: there is no token refresh.
 <!-- origin: arch-spec NET-08 -->
 
-**NET-09** — This module exposes raw wire codes (`String?`) only; each feature maps them to its own vocabulary and declares its own
-payload DTOs. The envelope is an example: replace it in `dto/ApiEnvelope.kt` and `ApiError.kt`, for instance with RFC 9457
-`problem+json`. *Why:* a shared module that knows feature codes becomes the module every feature edits (DATA-24).
+~~**NET-09** — This module exposes raw wire codes (`String?`) only; each feature maps them to its own vocabulary and declares its own
+payload DTOs. The envelope is an example: replace it in the envelope DTO file and `ApiError.kt`, for instance with RFC 9457
+`problem+json`. *Why:* a shared module that knows feature codes becomes the module every feature edits (DATA-24).~~
 <!-- origin: arch-spec NET-09 -->
+
+> **Project override** — NET-09 — 2026-12-25
+> Rule: this module exposes raw wire codes (`String?`) only, read from problem details (`ProblemDto`); each feature maps them to its
+> own vocabulary. Payload types come from the generated `:api-client` and stay in the data layer (`<Transport>XService` maps them).
+> Reason: the server publishes its API description, so hand-written payload DTOs would only drift from it.
+
+**PRJ-NET-02** — Every API request accepts problem details besides JSON (`ApiClient`). *Why:* the server answers 406, and does nothing,
+when an endpoint without a body is called by a client that takes only JSON.
+<!-- origin: project -->
+
+**PRJ-NET-01** — Endpoints of the Magnest server are called through the classes generated in `:api-client`, created inside
+`api.exchange(onFailure) { server -> LibraryApi(server.baseUrl, this)… }`. The description in `api-client/openapi/` is a copy and is
+never edited; its README says where it comes from. A new tag is added to `apis` in `api-client/build.gradle.kts`. The tag "Items" does
+not compile with this generator (a query parameter named `in`) and needs a template fix first. Generated models with a token in them are
+mapped at once: their `toString()` holds it. *Why:* one contract with the server, and every rule of the shared client still applies.
+<!-- origin: project -->
 
 ## 6. Logging
 

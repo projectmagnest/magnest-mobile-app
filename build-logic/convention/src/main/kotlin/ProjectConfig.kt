@@ -7,12 +7,13 @@ import org.gradle.kotlin.dsl.getByType
  * The SDK and bytecode levels every module shares. Change them here, never in a module build file.
  *
  * COMPILE_SDK may sit one above TARGET_SDK: some androidx releases require a newer compile SDK before an app
- * is ready to target it (see the toolchain notes in the catalog).
+ * is ready to target it (see the toolchain notes in the catalog). The app always targets the latest Android; below 37 it may not ask
+ * for the home network at all (PRJ-SRV-08).
  */
 object ProjectConfig {
     const val COMPILE_SDK = 37
     const val MIN_SDK = 29
-    const val TARGET_SDK = 36
+    const val TARGET_SDK = 37
 
     /**
      * Lowest iOS version the app installs on; written into the Xcode build settings by `generateIosVersionConfig`.

@@ -5,14 +5,14 @@
     "BASE_URL_DEBUG": "-",
     "BASE_URL_RELEASE": "-",
     "CI_BOT_PUSH": "none",
-    "COLOR_ERROR": "-",
-    "COLOR_PRIMARY": "-",
-    "COLOR_SUCCESS": "-",
-    "COLOR_WARNING": "-",
+    "COLOR_ERROR": "#FF7A7A",
+    "COLOR_PRIMARY": "#2BC4D4",
+    "COLOR_SUCCESS": "#3DD68C",
+    "COLOR_WARNING": "#F5B544",
     "DEFAULT_BRANCH": "main",
     "EXTRA_LOCALES": "",
     "FIGMA_URL": "-",
-    "FONT_FAMILY": "-",
+    "FONT_FAMILY": "Inter",
     "HEALTH_PATH": "api/v1/server/info",
     "KEYSTORE_FILE": "-",
     "MIN_SDK": "29",
@@ -74,25 +74,10 @@
         "FIGMA_URL"
       ]
     },
-    "design.palette": {
-      "how": "R set COLOR_PRIMARY=#RRGGBB [COLOR_ERROR=\u2026 COLOR_SUCCESS=\u2026 COLOR_WARNING=\u2026], then R rerender COLOR_PRIMARY COLOR_ERROR COLOR_SUCCESS COLOR_WARNING",
-      "placeholder_used_for": [
-        "COLOR_PRIMARY",
-        "COLOR_ERROR",
-        "COLOR_SUCCESS",
-        "COLOR_WARNING"
-      ]
-    },
     "design.referenceDevice": {
       "how": "R set REFERENCE_DEVICE_DP=<w>x<h>, then R rerender REFERENCE_DEVICE_DP",
       "placeholder_used_for": [
         "REFERENCE_DEVICE_DP"
-      ]
-    },
-    "design.typography": {
-      "how": "drop the font files into lib-ui/src/commonMain/composeResources/font/, wire them in Type.kt (see installer/components/architecture.md), then R set FONT_FAMILY=<name>",
-      "placeholder_used_for": [
-        "FONT_FAMILY"
       ]
     },
     "network.baseUrl": {
@@ -104,7 +89,10 @@
     }
   },
   "features": [
-    "home"
+    "home",
+    "connect",
+    "library",
+    "settings"
   ],
   "files": {
     ".claude/.gitignore": {
@@ -590,6 +578,78 @@
     "ci_runbook.md": {
       "sha": "5bc1c0b941b7d47a56fafb4122b5a174984c632290142af5050e0b5c45f54179",
       "source": "ci-cd/ci_runbook.md"
+    },
+    "connect-ui-api/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/.gitignore"
+    },
+    "connect-ui-api/build.gradle.kts": {
+      "sha": "397ffd2ac619dd358e3501c77b1b27fa36c2253d33f7b751e201488186c69e03",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/build.gradle.kts"
+    },
+    "connect-ui-api/src/commonMain/kotlin/io/projectmagnest/connect/ui/api/ConnectFeatureApi.kt": {
+      "sha": "f5e9e399b4b13a7b93a7f892cc893018dff59195bb245e7ca2dec40f505063eb",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/api/{{FEATURE_PASCAL}}FeatureApi.kt"
+    },
+    "connect-ui-api/src/commonMain/kotlin/io/projectmagnest/connect/ui/api/ConnectRoutes.kt": {
+      "sha": "8ffcf2cba1be8f3debd9f32d19ce4f2e0cfcbec4a4fc0a0ffbb3b10005fe2d7d",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/api/{{FEATURE_PASCAL}}Routes.kt"
+    },
+    "connect-ui/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/.gitignore"
+    },
+    "connect-ui/build.gradle.kts": {
+      "sha": "e0df6852d2e44b88e035f04f716454e7bb117e8ac69810d5b1155b66b54691b6",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/build.gradle.kts"
+    },
+    "connect-ui/src/commonMain/composeResources/values/strings.xml": {
+      "sha": "d29b6f63be7e80ff8ff5020cf46cdefa558a6d1fce64446c6489e017eca797eb",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/composeResources/values/strings.xml"
+    },
+    "connect-ui/src/commonMain/kotlin/io/projectmagnest/connect/ui/ConnectFeatureImpl.kt": {
+      "sha": "4966de6a720240391382b7b9d93dd9a3f3315db1f26365b3925fcf98c3f29caa",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/{{FEATURE_PASCAL}}FeatureImpl.kt"
+    },
+    "connect-ui/src/commonMain/kotlin/io/projectmagnest/connect/ui/screen/ConnectScreen.kt": {
+      "sha": "f7cec4f1e53ed8e2c08d7b9a8b0c70c6319500d5c7747e213775a9d82ee9e574",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}Screen.kt"
+    },
+    "connect-ui/src/commonMain/kotlin/io/projectmagnest/connect/ui/screen/ConnectViewModel.kt": {
+      "sha": "486924085feb32827d23b23bab08adbc3ff679f21af0d2a9bfa66194e220e70d",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModel.kt"
+    },
+    "connect-ui/src/commonMain/kotlin/io/projectmagnest/connect/ui/screen/ConnectViewModelContract.kt": {
+      "sha": "1a0f6ed8b4ac14a13814c91731bfeafcc34b9d108b920304d59077856a2a94ef",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelContract.kt"
+    },
+    "connect-ui/src/commonTest/kotlin/io/projectmagnest/connect/ui/screen/ConnectViewModelTest.kt": {
+      "sha": "7e488fdfc6ee77651662d1918c5c81e642fa23b33aff350e6cf0e675a1165b6b",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelTest.kt"
+    },
+    "connect-ui/src/commonTest/kotlin/io/projectmagnest/connect/ui/screen/FakeConnectInteractor.kt": {
+      "sha": "e30e2d2399cfdd3a9bf5899b88e8b38b9eff5dddb4bca4bb67978e3f54dd6609",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/Fake{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "connect/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}/.gitignore"
+    },
+    "connect/build.gradle.kts": {
+      "sha": "471d1a8332b060273ff6ea55fb364333ea50e777e238b01dc992db8814645fd1",
+      "source": "architecture/feature-template/{{FEATURE}}/build.gradle.kts"
+    },
+    "connect/src/commonMain/kotlin/io/projectmagnest/connect/domain/ConnectInteractor.kt": {
+      "sha": "8e341a95b49efcdc1e72c23469457a5d271e353b0ca8869d7bc871558c3faa86",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "connect/src/commonMain/kotlin/io/projectmagnest/connect/domain/DefaultConnectInteractor.kt": {
+      "sha": "db1e5c02c125c5df0b5030a5830849107ccc765c41f73c21b09252755a9c3583",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/Default{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "connect/src/commonTest/kotlin/io/projectmagnest/connect/domain/DefaultConnectInteractorTest.kt": {
+      "sha": "fd618d1f2f1f922b35f261b8c66507bab5a0311cd1012b476f49c3cce4ec3f18",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/Default{{FEATURE_PASCAL}}InteractorTest.kt"
     },
     "connectivity/.gitignore": {
       "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
@@ -1179,6 +1239,78 @@
       "sha": "b0b34a3592c6598494df0e8d6beb05f0b4cad7a5bcbd4a7ef2d0dd22e72e1668",
       "source": "architecture/lib-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/libui/ui/theme/ThemeModeTest.kt"
     },
+    "library-ui-api/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/.gitignore"
+    },
+    "library-ui-api/build.gradle.kts": {
+      "sha": "db34b9f31274774468706ab4a086c21075d4e884312364bfbc4f5b83d3885be3",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/build.gradle.kts"
+    },
+    "library-ui-api/src/commonMain/kotlin/io/projectmagnest/library/ui/api/LibraryFeatureApi.kt": {
+      "sha": "c6cea3c4ff98ee31e0188b2512095d618b964e21318b4d1f79ccb87cc3da5399",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/api/{{FEATURE_PASCAL}}FeatureApi.kt"
+    },
+    "library-ui-api/src/commonMain/kotlin/io/projectmagnest/library/ui/api/LibraryRoutes.kt": {
+      "sha": "89521c512cf3b111735611f556d5b8754ef3919586b9e746b92eeda169faaaa7",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/api/{{FEATURE_PASCAL}}Routes.kt"
+    },
+    "library-ui/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/.gitignore"
+    },
+    "library-ui/build.gradle.kts": {
+      "sha": "c9cf40a9bf5df0af45cf14c23c99116c4688b791075aef18e0b4f8e702962154",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/build.gradle.kts"
+    },
+    "library-ui/src/commonMain/composeResources/values/strings.xml": {
+      "sha": "0b77a2d8e464fa2b00c3020e6455d79e5168ab5b301baf748d306a1144b5d803",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/composeResources/values/strings.xml"
+    },
+    "library-ui/src/commonMain/kotlin/io/projectmagnest/library/ui/LibraryFeatureImpl.kt": {
+      "sha": "c505af87c4dc80a65899740ba25e372201070e4baf9447a28332bfc11e19fe52",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/{{FEATURE_PASCAL}}FeatureImpl.kt"
+    },
+    "library-ui/src/commonMain/kotlin/io/projectmagnest/library/ui/screen/LibraryScreen.kt": {
+      "sha": "0e1060d5fe2af95bd9c01412aeccaa8d3a3b2d2ee90ecff21c5d7266ee8fd00a",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}Screen.kt"
+    },
+    "library-ui/src/commonMain/kotlin/io/projectmagnest/library/ui/screen/LibraryViewModel.kt": {
+      "sha": "ad8720465f6b72c0a0d461ae93589aac6a5bd5f4c82e88797e190b2ee09632e6",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModel.kt"
+    },
+    "library-ui/src/commonMain/kotlin/io/projectmagnest/library/ui/screen/LibraryViewModelContract.kt": {
+      "sha": "8c76a6ca857647f7c4427e00e6e54edd29a0d53dc0bc75389cab78524ab2054e",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelContract.kt"
+    },
+    "library-ui/src/commonTest/kotlin/io/projectmagnest/library/ui/screen/FakeLibraryInteractor.kt": {
+      "sha": "3fc3fd75427e60aaa79fd84494c6f8306975ca4623dfb4e9815683e2634e902c",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/Fake{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "library-ui/src/commonTest/kotlin/io/projectmagnest/library/ui/screen/LibraryViewModelTest.kt": {
+      "sha": "d40eff52ce8bd0b4ce1b6ab84bb48cf3d02d17d5d32a71150be52a0a7e116787",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelTest.kt"
+    },
+    "library/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}/.gitignore"
+    },
+    "library/build.gradle.kts": {
+      "sha": "160dc74dc903ce3f3683c679d83b846cb7ae97cd25677b7afae8f7d982dcb063",
+      "source": "architecture/feature-template/{{FEATURE}}/build.gradle.kts"
+    },
+    "library/src/commonMain/kotlin/io/projectmagnest/library/domain/DefaultLibraryInteractor.kt": {
+      "sha": "856a0e94ff09592161e46b505a6e7fadb98a09de20198e3b179a94137b4e7066",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/Default{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "library/src/commonMain/kotlin/io/projectmagnest/library/domain/LibraryInteractor.kt": {
+      "sha": "88403864b39e9d639149ea10077ead46bc777868f0cd8d98c4f19d332989718d",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "library/src/commonTest/kotlin/io/projectmagnest/library/domain/DefaultLibraryInteractorTest.kt": {
+      "sha": "bb32558b2986efd09c25367976ae5db5eeff54c6dc207c1cff3e06a237568322",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/Default{{FEATURE_PASCAL}}InteractorTest.kt"
+    },
     "network/.gitignore": {
       "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
       "source": "network/network/.gitignore"
@@ -1327,16 +1459,88 @@
       "sha": "ee7a6a0f4d0e9b548b528c9ef50f53acfd20e8377f63a2b5c7f9c3bb28af3c6c",
       "source": "network/network/src/iosMain/kotlin/{{ROOT_PACKAGE_PATH}}/network/log/UserDefaultsHttpLogSettingsStore.kt"
     },
+    "settings-ui-api/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/.gitignore"
+    },
+    "settings-ui-api/build.gradle.kts": {
+      "sha": "501ebf615d85429b4a447ce3d34716064e14542577eb5ab563c9b67b246061eb",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/build.gradle.kts"
+    },
+    "settings-ui-api/src/commonMain/kotlin/io/projectmagnest/settings/ui/api/SettingsFeatureApi.kt": {
+      "sha": "4cb401fa4e5885b6384613d245bf14e942c1d7d92c64b86871125ebcca77da55",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/api/{{FEATURE_PASCAL}}FeatureApi.kt"
+    },
+    "settings-ui-api/src/commonMain/kotlin/io/projectmagnest/settings/ui/api/SettingsRoutes.kt": {
+      "sha": "ec7e1c38d675a86f2813ca10784f8be01f07f0d41882bfd8aeb8d0ea02ebf113",
+      "source": "architecture/feature-template/{{FEATURE}}-ui-api/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/api/{{FEATURE_PASCAL}}Routes.kt"
+    },
+    "settings-ui/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/.gitignore"
+    },
+    "settings-ui/build.gradle.kts": {
+      "sha": "2f28d908f0c61e2883f36944d7e28a4e37a7bef7d28d8668ce3acfbbefe13086",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/build.gradle.kts"
+    },
+    "settings-ui/src/commonMain/composeResources/values/strings.xml": {
+      "sha": "666c7acd0e123c15243c331583cc7d93b3852c0ea0c75c50ac80d44c25224ec4",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/composeResources/values/strings.xml"
+    },
+    "settings-ui/src/commonMain/kotlin/io/projectmagnest/settings/ui/SettingsFeatureImpl.kt": {
+      "sha": "6ce945c8311981ece1a35d16f51fc75014dd8d0384f4caca3e9d1d3193ca8fdd",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/{{FEATURE_PASCAL}}FeatureImpl.kt"
+    },
+    "settings-ui/src/commonMain/kotlin/io/projectmagnest/settings/ui/screen/SettingsScreen.kt": {
+      "sha": "b24bfff75fd4ac1eaa9b5606ea935f898543960548d5a963949403e02204dac8",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}Screen.kt"
+    },
+    "settings-ui/src/commonMain/kotlin/io/projectmagnest/settings/ui/screen/SettingsViewModel.kt": {
+      "sha": "a66507fb511dd465f3acb0cacd8360621655599561289092c345d15c9c2aaf58",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModel.kt"
+    },
+    "settings-ui/src/commonMain/kotlin/io/projectmagnest/settings/ui/screen/SettingsViewModelContract.kt": {
+      "sha": "e0c9cc8e103e741a3b1c010906c49911fcf78bfc856cf225036cd8815609ca8c",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelContract.kt"
+    },
+    "settings-ui/src/commonTest/kotlin/io/projectmagnest/settings/ui/screen/FakeSettingsInteractor.kt": {
+      "sha": "d8dd3bf8fa1fe3a8f77c5bd0f97ad27443b745dd76fbf905179f8851f7cb65f6",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/Fake{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "settings-ui/src/commonTest/kotlin/io/projectmagnest/settings/ui/screen/SettingsViewModelTest.kt": {
+      "sha": "f36765766615df174cd4e14c7054c7dec2674d13dd09634fd83afd699ed4a9ee",
+      "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelTest.kt"
+    },
     "settings.gradle.kts": {
-      "sha": "70b67b29a3a1873acfc70689710d9d6cb0c37d363197d5efede21c72da8fd199",
+      "sha": "44bffc6f9166c0741596542b7f6723801252c83b70157359a5ed4beefb83bcc4",
       "source": "foundation/settings.gradle.kts"
+    },
+    "settings/.gitignore": {
+      "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
+      "source": "architecture/feature-template/{{FEATURE}}/.gitignore"
+    },
+    "settings/build.gradle.kts": {
+      "sha": "03ab37ce7c809992f5c6fe46c7b9706aa4f4f3ff37f8f8a20a97a018acfe3d35",
+      "source": "architecture/feature-template/{{FEATURE}}/build.gradle.kts"
+    },
+    "settings/src/commonMain/kotlin/io/projectmagnest/settings/domain/DefaultSettingsInteractor.kt": {
+      "sha": "344978b5d5549740651af2eefd8cc329dc475985def95507b92268882f7b91a9",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/Default{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "settings/src/commonMain/kotlin/io/projectmagnest/settings/domain/SettingsInteractor.kt": {
+      "sha": "e678323185ecbf420c224b9eb30c720e3b4d49206dad53f79911a9b44bdcd098",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/{{FEATURE_PASCAL}}Interactor.kt"
+    },
+    "settings/src/commonTest/kotlin/io/projectmagnest/settings/domain/DefaultSettingsInteractorTest.kt": {
+      "sha": "10a21670d03e94ce283cdfb2f13a8451d023c66fc02b2b70985e8e55ad530c5f",
+      "source": "architecture/feature-template/{{FEATURE}}/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/domain/Default{{FEATURE_PASCAL}}InteractorTest.kt"
     },
     "shared/.gitignore": {
       "sha": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718",
       "source": "foundation/shared/.gitignore"
     },
     "shared/build.gradle.kts": {
-      "sha": "4964115bb0d55f1406c170321f2fd017d1589c4acaa67db068e11b8965518e8b",
+      "sha": "845f39c7201b3745859e123863f3a9acf97f34ad6282de354fa706ef4224fb16",
       "source": "foundation/shared/build.gradle.kts"
     },
     "shared/src/androidHostTest/kotlin/io/projectmagnest/shared/AndroidAppGraphTest.kt": {
@@ -1372,7 +1576,7 @@
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/AppRoot.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/FeatureRegistrations.kt": {
-      "sha": "865883319d1b63882be601bbb43e4edec21ffc096436f24014df3391cbbcf317",
+      "sha": "ce916c05c0efbae77bbdfd8fed11d37baa8e17361561a2d7dac90f902775ef04",
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/FeatureRegistrations.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/FilesBindings.kt": {

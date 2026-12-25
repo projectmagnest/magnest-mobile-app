@@ -58,8 +58,8 @@ enum class MagnestThemeMode {
 fun MagnestTheme(content: @Composable () -> Unit) {
     val dark = MagnestThemeMode.current.isDark(systemInDark = isSystemInDarkTheme())
     val colors = remember(dark) { if (dark) darkMagnestColors() else lightMagnestColors() }
-    val fontFamily = magnestFontFamily()
-    val typography = remember(fontFamily) { magnestTypography(fontFamily) }
+    val fonts = magnestFontFamilies()
+    val typography = remember(fonts) { magnestTypography(fonts) }
     val dimens = remember { MagnestDimens() }
 
     CompositionLocalProvider(

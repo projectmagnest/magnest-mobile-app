@@ -2,9 +2,11 @@ package io.projectmagnest.shared
 
 import android.content.ContextWrapper
 import dev.zacsweers.metro.createGraphFactory
-import io.projectmagnest.home.ui.screen.HomeViewModel
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.lifecycle.AndroidAppForegroundWatch
+import io.projectmagnest.library.domain.kept.LibraryKeeper
+import io.projectmagnest.library.ui.screen.LibraryViewModel
+import io.projectmagnest.server.ServerManager
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -19,11 +21,21 @@ class AndroidAppGraphTest {
 
     @Test
     fun `the start destination's ViewModel comes from the graph`() {
-        assertContains(graph.viewModelProviders.keys, HomeViewModel::class)
+        assertContains(graph.viewModelProviders.keys, LibraryViewModel::class)
     }
 
     @Test
     fun `the foreground watch starts with the app`() {
         assertEquals(1, graph.startupTasks.count { it is AndroidAppForegroundWatch })
+    }
+
+    @Test
+    fun `the search for the server's address starts with the app`() {
+        assertEquals(1, graph.startupTasks.count { it is ServerManager })
+    }
+
+    @Test
+    fun `what is kept of another user's library is deleted without a screen`() {
+        assertEquals(1, graph.startupTasks.count { it is LibraryKeeper })
     }
 }

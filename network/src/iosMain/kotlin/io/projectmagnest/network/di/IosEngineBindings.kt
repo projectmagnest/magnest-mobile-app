@@ -7,11 +7,18 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
+import io.projectmagnest.network.HttpConnections
 
 /** iOS talks HTTP through `NSURLSession`: system proxy and VPN settings, and App Transport Security, apply by themselves. */
 @BindingContainer
 @ContributesTo(AppScope::class)
 object IosEngineBindings {
+
+    /** Not available yet: `NSURLSession` notices a lost interface itself, but nothing here ends its connections on demand. */
+    @Provides
+    fun provideHttpConnections(): HttpConnections = object : HttpConnections {
+        override suspend fun dropAll() = Unit
+    }
 
     @Provides
     @SingleIn(AppScope::class)

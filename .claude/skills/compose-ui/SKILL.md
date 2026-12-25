@@ -23,7 +23,7 @@ under `compose.statusbar`, preview annotations under `preview`. Rules carry spec
 2. Open the reference for the job: tokens (adding or changing colors / type / spacing, design arriving),
    kit (using or adding a component), host chrome (app bar, banners, menu), screen layout (structure,
    previews, insets, strings).
-3. Copy the shape of the reference screen in the `home-ui` module before inventing one.
+3. Copy the shape of the reference screen in the `library-ui` module before inventing one.
 
 ## Golden rules
 

@@ -11,7 +11,7 @@ description: >
 
 A feature `x` is three modules — `x-ui-api` (FeatureApi marker + routes), `x-ui` (FeatureImpl, screens,
 ViewModels), `x` (domain) — rendered from the installer's feature template, the same shape as the reference
-feature `home`. The installer writes the files; you wire, design and implement. Module rules:
+feature `library`. The installer writes the files; you wire, design and implement. Module rules:
 **application-architecture** (feature-trio and presentation references). Screen rules: **compose-ui**.
 
 Follow the task workflow (`.claude/workflow/general.md`): steps 3–6 below are planned and approved like any

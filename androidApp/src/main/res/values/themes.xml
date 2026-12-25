@@ -7,4 +7,14 @@
       the parent to a DayNight theme (android:Theme.DeviceDefault.DayNight, API 29+) in values-v29/themes.xml.
     -->
     <style name="Theme.Magnest" parent="android:Theme.Material.NoActionBar" />
+
+    <!--
+      Android's own splash, which no app can turn off (from Android 12 on; the library draws it on older versions). It has the
+      background of the launch screen that follows (the token `background`), so one passes into the other.
+    -->
+    <style name="Theme.Magnest.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B0F1A</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Magnest</item>
+    </style>
 </resources>

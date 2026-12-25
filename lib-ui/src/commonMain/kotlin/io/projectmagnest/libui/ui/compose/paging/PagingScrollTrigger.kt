@@ -1,6 +1,7 @@
 package io.projectmagnest.libui.ui.compose.paging
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,11 +26,25 @@ fun PagingScrollTrigger(
     listState: LazyListState,
     onLastVisibleIndex: (Int) -> Unit,
 ) {
+    ReportLastVisible(listState, { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }, onLastVisibleIndex)
+}
+
+/** The same for a grid with columns of their own. The last visible item is the one with the highest index, in whichever column. */
+@Composable
+fun PagingScrollTrigger(
+    gridState: LazyStaggeredGridState,
+    onLastVisibleIndex: (Int) -> Unit,
+) {
+    ReportLastVisible(gridState, { gridState.layoutInfo.visibleItemsInfo.maxOfOrNull { it.index } }, onLastVisibleIndex)
+}
+
+@Composable
+private fun ReportLastVisible(state: Any, lastVisible: () -> Int?, onLastVisibleIndex: (Int) -> Unit) {
     // rememberUpdatedState so a recomposition with a new lambda is picked up without restarting the effect (which
     // would re-emit the current index and re-trigger a load already in flight).
     val latestCallback by rememberUpdatedState(onLastVisibleIndex)
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+    LaunchedEffect(state) {
+        snapshotFlow(lastVisible)
             .filterNotNull()
             .distinctUntilChanged()
             .collect { latestCallback(it) }

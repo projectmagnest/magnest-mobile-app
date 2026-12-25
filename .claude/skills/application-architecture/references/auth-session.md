@@ -11,10 +11,10 @@ Contents: 1. Surface · 2. Signing in · 3. Storage · 4. When a session ends ·
 
 | Type | Role |
 |---|---|
-| `AuthManager` | the only way into the session: `authState`, `signIn(server, token, userId)`, `signOut()`, `forget(serverId)` |
-| `AuthState` | `Initializing` · `Authenticated(serverId, userId)` · `Unauthenticated(serverId, reason, endReason, userId)` |
+| `AuthManager` | the only way into the session: `authState`, `signIn(server, token, userId, userName)`, `signOut()`, `forget(serverId)` |
+| `AuthState` | `Initializing` · `Authenticated(serverId, userId, userName)` · `Unauthenticated(serverId, reason, endReason, userId)` |
 | `SessionRevoker` | optional seam: tells the backend about a sign-out |
-| `TokenVerdict` | seam: does this answer mean "the token is no longer valid"? `ExampleTokenVerdict` follows the example envelope |
+| `TokenVerdict` | seam: does this answer mean "the token is no longer valid"? `MagnestTokenVerdict`: only 401 with `auth.token-invalid` |
 | `SessionShell` | the notice about an ended session; no UI |
 | `SessionPolicy` | pure functions: destination, route, notice |
 
@@ -39,20 +39,40 @@ when (val outcome = pairingService.redeem(server, code)) {
 }
 ```
 
-Replacing the shipped placeholder: register the new feature in `registerFeatures()`, set `signInRoute` in
-`shared/src/commonMain/kotlin/io/projectmagnest/shared/session/SessionHostConfig.kt`, delete `PlaceholderSignIn.kt` and its two
-strings in `session_strings.xml`.
+The sign-in feature is `connect`. Its route is also in `launchRoutes` of
+`shared/src/commonMain/kotlin/io/projectmagnest/shared/session/SessionHostConfig.kt`: it shows the connected server first and leaves
+by itself.
 
-**AUTH-12** — `signOut()` is local-first: the contributed `SessionRevoker` gets a few attempts within a time limit (any answer below 500
-is done), then the token is always wiped. Without a revoker, sign-out is local only. *Why:* signing out offline must work.
+**PRJ-AUTH-01** — The user signs in on the server's own page, in a browser tab inside the app: OAuth authorization code with PKCE
+(`SignInAttempt`, `:connect`). The verifier and the state are kept in the `SecureStore` until the answer comes, because Android may end the app
+while the browser is in front. The answer comes from outside, so it counts only with the state of the running attempt; another one is
+dropped and the attempt goes on. *Why:* the app never sees the password, and any app can call the return address.
+<!-- origin: project -->
+
+**PRJ-AUTH-02** — The code goes out only after `ServerChecker.proves` succeeded again, through a client that logs no bodies, and the token
+is kept only if the answer names the same identity key. *Why:* the network may have changed while the browser was open, and code plus
+verifier are worth a token.
+<!-- origin: project -->
+
+**PRJ-AUTH-03** — `SignInReturnActivity` receives the return address, not `MainActivity`. *Why:* `MainActivity` would need the launch mode
+`singleTask`, and opening the app from the launcher would then close the browser tab while the user fetches a password elsewhere.
+<!-- origin: project -->
+
+~~**AUTH-12** — `signOut()` is local-first: the contributed `SessionRevoker` gets a few attempts within a time limit (any answer below 500
+is done), then the token is always wiped. Without a revoker, sign-out is local only.~~ *Why:* signing out offline must work.
 <!-- origin: arch-spec AUTH-12 -->
+
+> **Project override** — AUTH-12 — 2026-12-25
+> Rule: as before, but only a success or a 401 is done; any other refusal is tried again and logged.
+> Reason: the server answered 406 to a missing accepted type, and the token stayed valid while the app looked signed out.
 
 ```kotlin
 @Inject
 @ContributesIntoSet(AppScope::class)
-class DeviceTokenRevoker(private val api: ApiClient) : SessionRevoker {
-    override suspend fun revoke(): Boolean =
-        api.call(request = { delete { endpoint("devices", "current") } }, onFailure = { false }) { it.status.value < 500 }
+class ServerSessionRevoker internal constructor(private val api: ApiClient) : SessionRevoker {
+    override suspend fun revoke(): Boolean = api.exchange(onFailure = { false }) { server ->
+        tokenHasEnded(AppTokenApi(server.baseUrl, this).revokeCurrentAppToken().status)
+    }
 }
 ```
 
@@ -108,6 +128,11 @@ With `EndedSessionBehavior.KeepContent`, also show a permanent way back in where
 reacting (DATA-18).
 <!-- origin: arch-spec AUTH-15 -->
 
+> **Project override** — AUTH-13 — 2026-12-25
+> Rule: the app uses `EndedSessionBehavior.KeepContent`. There is no notice with a retry action; `HostBanner` (`:shared` `message/`) shows "Sign in
+> again" for as long as `isEnded` holds, and opens `ConnectRoutes.SIGN_IN_AGAIN`, which goes straight to the server's page.
+> Reason: MOB-CONN-9: the library stays usable, and a notice that can be closed is no way back.
+
 A launch screen lists its route in `SessionHostConfig.launchRoutes`; otherwise the session re-roots away from it.
 
 ## 6. Testing
@@ -122,7 +147,7 @@ Run: `./gradlew :auth:testAndroidHostTest`.
 
 ## 7. Changing it
 
-- **Example contract**, adapt to the backend: `ExampleTokenVerdict`, `SessionEndReason`, `BearerHeader`.
+- The server's contract lives in `MagnestTokenVerdict` and `BearerHeader`. `SessionEndReason` is unused: the server gives no reason.
 - An iOS app extension reads the session with `KeychainConfig(accessGroup, defaultsSuite)`.
 - Never: log a token or put it into a state; end a session on a transient failure; keep the token of a server the user removed (call
   `forget`).

@@ -7,6 +7,7 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -31,9 +32,10 @@ class ApiClientTest {
 
     /** Reads the whole body, as a session that looks for an error code does. */
     private class RecordingObserver : ApiObserver {
+        private val json = Json { ignoreUnknownKeys = true }
         val seen = mutableListOf<String>()
         override suspend fun onErrorResponse(server: Server, response: HttpResponse) {
-            seen += "${server.id} ${response.status.value} ${response.apiErrorCode(kotlinx.serialization.json.Json)}"
+            seen += "${server.id} ${response.status.value} ${response.apiErrorCode(json)}"
         }
     }
 
@@ -51,6 +53,16 @@ class ApiClientTest {
 
         assertEquals(401, env.getItem())
         assertNull(env.requests.single().headers[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun `every request takes problem details besides JSON`() = runTest {
+        val env = NetworkTestEnv(dispatcher()) { respond("") }
+
+        env.getItem()
+
+        val accepted = env.requests.single().headers.getAll("Accept").orEmpty().joinToString()
+        assertTrue("application/problem+json" in accepted && "application/json" in accepted, accepted)
     }
 
     @Test
@@ -112,7 +124,7 @@ class ApiClientTest {
     fun `an observer reads an error body and the service still reads it afterwards`() = runTest {
         val observer = RecordingObserver()
         val env = NetworkTestEnv(dispatcher(), observers = setOf(observer)) {
-            respond("""{"error":{"error":"FORBIDDEN"}}""", HttpStatusCode.Forbidden)
+            respond("""{"title":"t","status":403,"code":"FORBIDDEN"}""", HttpStatusCode.Forbidden)
         }
 
         val code = env.api.call(request = {}, onFailure = { throw it }) { it.apiErrorCode(env.json) }

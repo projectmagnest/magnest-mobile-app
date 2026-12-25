@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="connect_title">Connect</string>
+    <string name="connect_empty_title">Nothing here yet</string>
+    <string name="connect_empty_message">Items will appear here.</string>
+    <string name="connect_items_count">Items: %1$d</string>
+    <string name="connect_failure_title">Something went wrong</string>
+    <string name="connect_failure_message">Check your connection and try again.</string>
+    <string name="connect_retry">Try again</string>
+    <string name="connect_refresh">Refresh</string>
+    <string name="connect_refresh_failed">Could not refresh</string>
+</resources>

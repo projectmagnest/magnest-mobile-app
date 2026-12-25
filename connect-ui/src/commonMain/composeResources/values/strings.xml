@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. Texts follow the product's mockups. -->
+<resources>
+    <string name="connect_launch_connecting">Connecting to %1$s</string>
+    <string name="connect_launch_ready">Getting ready</string>
+    <string name="connect_launch_artwork">Artwork “Nest”</string>
+    <string name="connect_launch_artwork_description">Release artwork “Nest”: a girl with feathers in her hair sitting in a nest of cables</string>
+
+    <string name="connect_title">Connect to your server</string>
+    <string name="connect_intro">The address you open Magnest at in a browser, such as %1$s or %2$s.</string>
+    <string name="connect_example_home">192.168.1.20:8080</string>
+    <string name="connect_example_public">magnest.example.com</string>
+    <string name="connect_address">Server address</string>
+    <string name="connect_action">Connect</string>
+    <string name="connect_password_note">You sign in on your server’s own page. The app never sees your password.</string>
+    <string name="connect_scan_soon">Coming soon: scan a code from the web app to fill in every address at once.</string>
+
+    <string name="connect_problem_invalid">This is not an address. Enter it as in a browser, such as 192.168.1.20:8080.</string>
+    <string name="connect_problem_needs_https">This address needs HTTPS. Plain HTTP is used only for home addresses and Tailscale. Use the https:// address of your server.</string>
+    <string name="connect_problem_no_answer">Nothing answers at this address. Check it, and that this phone is on the same network or on Tailscale.</string>
+    <string name="connect_problem_not_magnest">Something answers at this address, but it is not Magnest. Check the address and the port.</string>
+    <string name="connect_problem_certificate_untrusted">The server’s HTTPS certificate is not trusted by this phone. If you made it yourself, install it on the phone in Settings › Security › Encryption and credentials, then try again.</string>
+    <string name="connect_problem_certificate_expired">The server’s HTTPS certificate has expired, or the date on this phone is wrong. Renew the certificate. If you made it yourself, install the new one on the phone in Settings › Security › Encryption and credentials, then try again.</string>
+    <string name="connect_problem_certificate_name">The server’s HTTPS certificate is for another name. Use the name it was made for, or make one for this address and install it on the phone in Settings › Security › Encryption and credentials.</string>
+    <string name="connect_problem_setup">Finish setting up your server first. Open its address in a browser.</string>
+    <string name="connect_problem_use_https">This server needs a secure connection. Use its https:// address.</string>
+    <string name="connect_problem_too_old">Update your Magnest server first. This app needs a newer version.</string>
+
+    <string name="connect_notice_cancelled">Connecting was cancelled. Press Connect to try again.</string>
+    <string name="connect_notice_failed">Connecting did not work. Press Connect to try again.</string>
+    <string name="connect_notice_no_browser">Magnest needs a browser to sign in. Install one, then press Connect.</string>
+
+    <string name="connect_other_user_title">Use another account?</string>
+    <string name="connect_other_user_message">This phone still has the library of the account that was signed in before. If you go on, it is removed from this phone. It stays on your server.</string>
+    <string name="connect_other_user_confirm">Use this account</string>
+    <string name="connect_other_user_decline">Cancel</string>
+
+    <string name="connect_home_network_title">Allow access to your home network</string>
+    <string name="connect_home_network_why">Your server is at a home address. Android asks whether Magnest may reach devices on your network. Magnest only talks to your server.</string>
+    <string name="connect_home_network_without">Without it, Magnest can still reach your server through Tailscale or an internet address.</string>
+    <string name="connect_home_network_continue">Continue</string>
+    <string name="connect_home_network_refused_title">Magnest cannot reach your home network</string>
+    <string name="connect_home_network_refused_address">Access to devices on your network is turned off for Magnest, so the address %1$s cannot work.</string>
+    <string name="connect_home_network_refused_help">Allow Magnest to reach your local network in Android’s settings, or connect with a Tailscale or internet address.</string>
+    <string name="connect_home_network_settings">Open settings</string>
+    <string name="connect_home_network_other_address">Use another address</string>
+
+    <string name="connect_reach_title">Server not reached</string>
+    <string name="connect_reach_intro">Magnest tried every address of your server, in order. It tries again by itself whenever the network changes.</string>
+    <string name="connect_reach_offline">This phone has no connection. Magnest tries again by itself when it is back.</string>
+    <string name="connect_reach_line">%1$s · %2$s</string>
+    <string name="connect_reach_place_home">Home network</string>
+    <string name="connect_reach_place_tailscale">Tailscale</string>
+    <string name="connect_reach_place_internet">Internet</string>
+    <string name="connect_reach_result_no_answer_home">no answer on this network</string>
+    <string name="connect_reach_result_no_answer">no answer</string>
+    <string name="connect_reach_result_tailscale_off">Tailscale is off</string>
+    <string name="connect_reach_result_not_allowed">Magnest may not use it on this phone</string>
+    <string name="connect_reach_result_other_server">another server answers here</string>
+    <string name="connect_reach_result_certificate">the certificate is not valid</string>
+    <string name="connect_reach_turn_on">Turn on Tailscale</string>
+    <string name="connect_reach_try_again">Try again</string>
+
+    <string name="connect_connected_title">Connected</string>
+    <string name="connect_connected_server">Server</string>
+    <string name="connect_connected_user">Signed in as</string>
+    <string name="connect_connected_address">Address</string>
+    <string name="connect_hint_home">This address works only at home. Add a Tailscale address to use Magnest anywhere.</string>
+    <string name="connect_hint_add">Add an address</string>
+    <string name="connect_hint_later">Not now</string>
+    <string name="connect_open_library">Open my library</string>
+</resources>

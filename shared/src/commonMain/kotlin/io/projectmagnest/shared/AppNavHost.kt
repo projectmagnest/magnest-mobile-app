@@ -1,5 +1,8 @@
 package io.projectmagnest.shared
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,15 +13,19 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import org.jetbrains.compose.resources.stringResource
 import io.projectmagnest.featureapi.FeaturesHolder
-import io.projectmagnest.home.ui.api.HomeRoutes
+import io.projectmagnest.connect.ui.api.ConnectRoutes
+import io.projectmagnest.library.ui.api.LibraryRoutes
 import io.projectmagnest.libui.host.HostExtension
 import io.projectmagnest.libui.nav.AppTransitions
 import io.projectmagnest.libui.ui.compose.statusbar.AppMenuController
@@ -32,13 +39,15 @@ import io.projectmagnest.libui.ui.compose.uikit.LocalAppSnackbarController
 import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarHost
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet
 import io.projectmagnest.libui.ui.theme.MagnestTheme
+import io.projectmagnest.shared.message.HostBanner
 import io.projectmagnest.shared.resources.Res
 import io.projectmagnest.shared.resources.app_menu
 
-/**
- * Where the app opens. A launch screen goes here: its feature waits for `StartupReadiness`, then calls `navigateAsRoot`.
- */
-internal const val START_ROUTE = HomeRoutes.MAIN
+/** Where the app opens: the launch screen, which waits for `StartupReadiness` and then leads on as the new root. */
+internal const val START_ROUTE = ConnectRoutes.LAUNCH
+
+/** The first screen of the app itself, for a user who is connected. */
+internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
 
 /**
  * The app's single `NavHost` and the host chrome around it.
@@ -50,6 +59,8 @@ internal const val START_ROUTE = HomeRoutes.MAIN
  *   the app bar (`SetAppStatusBar`), the screen banner (`SetAppSnackbar`) and the app menu
  *   (`SetAppMenuOptions`). Banners are layered by nesting `TopSnackbarHost`s — outermost = highest
  *   priority — so a host-level notice (session, connectivity) is added as an outer host around this one.
+ * - **The bar with the main parts** ([MainPartsBar]) is the host's own: it leads from one feature to another.
+ * - **Messages about the server and the session** ([HostBanner]) lie between the app bar and the content of the main parts.
  * - **Optional modules extend the host without the host knowing them**: [hostExtensions] (a set
  *   from the graph, empty on a Core-only install) are nested around the screen banner host, lowest `order`
  *   outermost. See [HostExtension].
@@ -62,7 +73,12 @@ internal const val START_ROUTE = HomeRoutes.MAIN
  * @param startRoute read once, when the host enters the composition; a registered route **without** arguments.
  */
 @Composable
-internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, modifier: Modifier = Modifier) {
+internal fun AppNavHost(
+    hostExtensions: Set<HostExtension>,
+    banner: HostBanner,
+    startRoute: String,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
     val statusBarController = remember { AppStatusBarController() }
     val snackbarController = remember { AppSnackbarController() }
@@ -90,9 +106,12 @@ internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, 
                 onRetry = snackbarRequest?.onRetry,
                 onClose = snackbarRequest?.onClose,
                 onDismiss = snackbarRequest?.onDismiss ?: {},
-                modifier = modifier.background(MagnestTheme.colors.background),
+                modifier = modifier.background(MagnestTheme.colors.surface),
             ) {
                 val barConfig = statusBarController.config
+                val entry by navController.currentBackStackEntryAsState()
+                // The launch screen fills the window until the next screen has taken over: bars that came earlier would squeeze it.
+                val isMainPart = entry?.destination?.isMainPart() == true && !statusBarController.isFullBleed
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (barConfig != null) {
                         AppStatusBar(
@@ -101,18 +120,32 @@ internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, 
                             menuContentDescription = stringResource(Res.string.app_menu),
                         )
                     }
+                    if (isMainPart) banner.Show(navController)
                     val contentModifier = Modifier
                         .weight(1f)
-                        .let { if (statusBarController.isFullBleed) it else it.navigationBarsPadding() }
+                        // Above the bar with the main parts nothing is left to pad: the bar keeps clear of the system's.
+                        .let { if (statusBarController.isFullBleed || isMainPart) it else it.navigationBarsPadding() }
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
                     NavHost(
                         navController = navController,
                         startDestination = startRoute,
                         modifier = contentModifier,
-                        enterTransition = AppTransitions.enter,
-                        exitTransition = AppTransitions.exit,
-                        popEnterTransition = AppTransitions.popEnter,
-                        popExitTransition = AppTransitions.popExit,
+                        enterTransition = {
+                            when {
+                                isLaunch() -> EnterTransition.None
+                                isBetweenParts() -> AppTransitions.partEnter
+                                else -> AppTransitions.enter(this)
+                            }
+                        },
+                        exitTransition = {
+                            when {
+                                isLaunch() -> ExitTransition.None
+                                isBetweenParts() -> AppTransitions.partExit
+                                else -> AppTransitions.exit(this)
+                            }
+                        },
+                        popEnterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.popEnter(this) },
+                        popExitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.popExit(this) },
                         predictivePopEnterTransition = AppTransitions.predictivePopEnter,
                         predictivePopExitTransition = AppTransitions.predictivePopExit,
                     ) {
@@ -120,6 +153,7 @@ internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, 
                             feature.registerGraph(navGraphBuilder = this, navController = navController)
                         }
                     }
+                    if (isMainPart) MainPartsBar(navController)
                 }
 
                 if (menuController.isOpen) {
@@ -131,6 +165,12 @@ internal fun AppNavHost(hostExtensions: Set<HostExtension>, startRoute: String, 
         }
     }
 }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBetweenParts(): Boolean =
+    initialState.destination.isMainPart() && targetState.destination.isMainPart()
+
+/** Without a transition: during one, the next screen would be there without its app bar, and then jump. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isLaunch(): Boolean = initialState.destination.route == START_ROUTE
 
 /** Nests [extensions] (sorted, outermost first) around [content]. */
 @Composable

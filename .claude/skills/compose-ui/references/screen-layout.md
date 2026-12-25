@@ -2,7 +2,7 @@
 
 Spec: `.arch-spec/spec/specs/55-design-system.md` and `.arch-spec/spec/specs/50-presentation.md` §2. Golden
 rules in `SKILL.md`: UI-11 (stateful screen + stateless body), DS-11 (previews at the reference device), DS-20
-(strings). The reference screen is `HomeScreen` in the `home` feature.
+(strings). The reference screen is `LibraryScreen` in the `library` feature.
 
 Contents: 1. Anatomy of a screen · 2. Structure · 3. Previews · 4. Branded surfaces · 5. System bars
 

@@ -1,0 +1,21 @@
+package io.projectmagnest.library.ui.screen
+
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+
+/** Columns of equal width as in the web app: at least two, more only when each is at least [minWidth] wide. */
+internal data class LibraryColumns(private val minWidth: Dp) : StaggeredGridCells {
+
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): IntArray =
+        columnWidths(availableSize, spacing, minWidth.roundToPx())
+}
+
+internal fun columnWidths(available: Int, spacing: Int, minWidth: Int): IntArray {
+    val count = ((available + spacing) / (minWidth + spacing)).coerceAtLeast(MIN_COLUMNS)
+    val forImages = (available - spacing * (count - 1)).coerceAtLeast(0)
+    // The pixels that are left over go to the first columns.
+    return IntArray(count) { forImages / count + if (it < forImages % count) 1 else 0 }
+}
+
+private const val MIN_COLUMNS = 2

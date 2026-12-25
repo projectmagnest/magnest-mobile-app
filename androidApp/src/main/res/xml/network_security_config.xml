@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Users run their own server, at addresses nobody knows when the app is built, so no rule here can name them.
+
+   - Plain HTTP is open for the platform and restricted by the app: `ServerHttpClientFactory` in :network refuses it for every address
+     outside the home network and Tailscale, on every request and every redirect.
+   - Certificates the user installed on the phone are trusted, for servers with a certificate authority of their own. Nothing in the
+     app can ignore a certificate error.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" tools:ignore="AcceptsUserCertificates" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

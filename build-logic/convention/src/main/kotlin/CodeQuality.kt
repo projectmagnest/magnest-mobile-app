@@ -10,7 +10,7 @@ import org.gradle.kotlin.dsl.configure
  *
  * Disabled checks are the ones whose result depends on the day the build runs, not on the code: "a newer
  * version exists" findings turn a green build red without a change. Version moves are deliberate, grouped
- * upgrades (see the toolchain reference), and `targetSdk` sits below `compileSdk` on purpose (BUILD-35).
+ * upgrades (see the toolchain reference), and `targetSdk` may sit below `compileSdk` on purpose (BUILD-35).
  */
 internal fun Project.configureAndroidLint(lint: Lint, isHost: Boolean) {
     lint.apply {

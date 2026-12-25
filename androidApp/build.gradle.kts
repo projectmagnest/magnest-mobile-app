@@ -82,6 +82,7 @@ dependencies {
     implementation(project(":shared")) // the shared host: graph, navigation, host chrome; this app only starts it
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen) // Android's own splash, before the first screen of the app
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 

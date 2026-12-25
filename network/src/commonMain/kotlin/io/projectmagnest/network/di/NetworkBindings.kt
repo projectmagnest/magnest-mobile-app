@@ -16,8 +16,8 @@ import io.projectmagnest.network.server.ServerCache
 /**
  * The bindings of the HTTP stack that are not classes of their own. The engine comes from each platform's source set.
  *
- * Deliberately **unbound** here: `ServerProvider`. The app decides which server it talks to (MOD-15); without that decision the
- * build fails instead of calling a placeholder host.
+ * Deliberately **unbound** here: `ServerProvider` and `ServerGate`. The app decides which server it talks to and when that server is
+ * trusted (MOD-15); without that decision the build fails instead of calling a placeholder host. `:server` binds both.
  */
 @ContributesTo(AppScope::class)
 interface NetworkBindings {

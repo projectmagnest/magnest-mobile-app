@@ -1,0 +1,58 @@
+# The library
+
+Part 1 is for everyone, Part 2 for QA, Part 3 for developers. Nothing here is aspirational: it describes the shipped behaviour and is
+updated with the code.
+
+## Part 1 — for everyone
+
+| Always true | |
+|---|---|
+| Newest first | The same images as in the web app |
+| Images keep their proportions | Two columns on a phone; each image goes into the shorter one. Only extremely tall or wide images are cropped, to 1:2 and 2:1 |
+| The app is not empty without a server | The newest 300 images and their previews stay on the phone |
+| Only the user's own | Signing out, or another user, removes what is kept. It is never part of a backup |
+
+The bar at the bottom has Library and Settings. Each keeps its place while the user is in the other one. "Back" leads from Settings to the
+Library, and from there out of the app.
+
+## Part 2 — for QA
+
+| Constant | Value | Where |
+|---|---|---|
+| Images loaded at once while scrolling | 50 | `LibraryBindings` |
+| Next images are asked for | 20 before the end | `LibraryBindings` |
+| Images kept on the phone | 300 | `LibraryKeeper` |
+| Room for previews | 250 MB, the least recently used are removed first | `ImageLoaderBindings` |
+
+| # | Situation | Expected result | Pinned by |
+|---|---|---|---|
+| 1 | First start after signing in | A loader, then the images | `LibraryViewModelTest` |
+| 2 | Later start | The kept images at once, then what is new | `LibraryViewModelTest` |
+| 3 | Start without a connection | The kept images with their previews, and "Your library could not be refreshed" | `LibraryViewModelTest` |
+| 4 | Nothing kept, no connection | "Your library could not be loaded" with "Try again" | `LibraryViewModelTest` |
+| 5 | Empty library | "Nothing here yet"; it can be pulled down | `LibraryViewModelTest` |
+| 6 | Pulling down at the top | New images appear at the top | `LibraryViewModelTest` |
+| 7 | More images cannot be loaded | The images stay, with "Try again" below them | `LibraryViewModelTest` |
+| 8 | An image was deleted on the server | It is gone after the next refresh, also from the phone | `LibraryKeeperTest` |
+| 9 | Animated image | A still preview with its format, such as "GIF" | `LibraryServiceTest` |
+| 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
+| 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
+| 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
+
+Deliberately invisible — do not file as bugs: opening an image, adding images and the "…" menu do not exist yet. An image without a title is
+read out as "Image without a title".
+
+## Part 3 — for developers
+
+1. `LibraryViewModel` shows `kept(owner)` first, then starts the `Pager` with the owner as its key. While the server's list is not loaded to
+   its end, the kept images that follow its last one stay below it.
+2. A loaded first page makes `LibraryKeeper` load the newest 300 (3 requests), write them, and give their previews to `KeptImages`.
+3. `LibraryKeeper` runs from app start and deletes everything that does not belong to the current owner. The owner is the server and the
+   user, never the address.
+
+| Area | Test class |
+|---|---|
+| Screen states | `LibraryViewModelTest` |
+| Columns and cropping | `LibraryGridTest` |
+| What stays and what is deleted | `LibraryKeeperTest`, `KeptLibraryTest` |
+| Files outside of backups | `NoBackupFilesTest` |

@@ -182,5 +182,5 @@ class ItemListViewModelTest {
 }
 ```
 
-The reference feature's tests (`HomeViewModelTest`, `DefaultHomeInteractorTest`) show the same shape with
+The reference feature's tests (`LibraryViewModelTest`, `DefaultLibraryInteractorTest`) show the same shape with
 the template's fake interactor.

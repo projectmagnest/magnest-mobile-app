@@ -19,7 +19,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
-import io.projectmagnest.network.dto.ApiResponse
 import io.projectmagnest.network.server.NoServerException
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerSwitchedException
@@ -32,8 +31,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The service shape every feature copies (DATA-10 … DATA-16): one endpoint over the example envelope, classified into a sealed
- * result. The JSON bodies also pin the example contract.
+ * The service shape every feature copies (DATA-10 … DATA-16): one endpoint, classified into a sealed result. The error bodies
+ * are problem details, as the Magnest server sends them.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ApiCallTest {
@@ -60,7 +59,7 @@ class ApiCallTest {
         onFailure = { ItemResult.Transient(it) },
     ) { r ->
         when (r.status.value) {
-            in 200..299 -> ItemResult.Success(r.decode<ApiResponse<ItemDto>>(api.json).data.title)
+            in 200..299 -> ItemResult.Success(r.decode<ItemDto>(api.json).title)
             HttpStatus.UNAUTHORIZED -> ItemResult.SessionExpired
             HttpStatus.FORBIDDEN -> ItemResult.Refused(r.apiErrorCode(api.json))
             HttpStatus.NOT_FOUND -> ItemResult.Unavailable
@@ -69,12 +68,12 @@ class ApiCallTest {
     }
 
     private fun MockRequestHandleScope.item(title: String) = respond(
-        """{"data":{"id":"item-1","title":"$title","status":"open","updatedAt":"t","note":null},"timestamp":"t"}""",
+        """{"id":"item-1","title":"$title","status":"open","updatedAt":"t","note":null}""",
         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
     )
 
     @Test
-    fun `a 2xx envelope is unwrapped and unknown fields are ignored`() = runTest {
+    fun `a 2xx body is decoded and unknown fields are ignored`() = runTest {
         val env = env { item("Alpha example 1") }
 
         assertEquals(ItemResult.Success("Alpha example 1"), env.item())
@@ -83,14 +82,14 @@ class ApiCallTest {
 
     @Test
     fun `a 2xx with no usable body is transient and never a success with defaults`() = runTest {
-        listOf("", "<html>please log in</html>", """{"data":{"unexpected":true}}""").forEach { body ->
+        listOf("", "<html>please log in</html>", """{"unexpected":true}""").forEach { body ->
             assertIs<ItemResult.Transient>(env { respond(body) }.item(), body)
         }
     }
 
     @Test
     fun `statuses map to their rungs and the 403 carries its wire code`() = runTest {
-        val refusal = """{"error":{"error":"ITEM_NOT_ALLOWED","message":"x","details":[]},"timestamp":"t"}"""
+        val refusal = """{"type":"about:blank","title":"x","status":403,"code":"ITEM_NOT_ALLOWED"}"""
         val expected = mapOf(
             HttpStatusCode.Unauthorized to ItemResult.SessionExpired,
             HttpStatusCode.Forbidden to ItemResult.Refused("ITEM_NOT_ALLOWED"),

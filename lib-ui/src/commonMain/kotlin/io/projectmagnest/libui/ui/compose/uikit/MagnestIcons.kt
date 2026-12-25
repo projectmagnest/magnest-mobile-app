@@ -62,6 +62,18 @@ object MagnestIcons {
         moveTo(8f, 12f); lineTo(11f, 15f); lineTo(16f, 9f)
     }
 
+    val Plus: ImageVector = strokeIcon("Plus") {
+        moveTo(12f, 5f); lineTo(12f, 19f)
+        moveTo(5f, 12f); lineTo(19f, 12f)
+    }
+
+    /** The menu of one entry in a list. */
+    val More: ImageVector = strokeIcon("More") {
+        circle(5f, 12f, 1f)
+        circle(12f, 12f, 1f)
+        circle(19f, 12f, 1f)
+    }
+
     val Info: ImageVector = strokeIcon("Info") {
         circle(12f, 12f, 10f)
         moveTo(12f, 16f); lineTo(12f, 12f)
@@ -73,12 +85,58 @@ object MagnestIcons {
         moveTo(15f, 9f); lineTo(9f, 15f)
         moveTo(9f, 9f); lineTo(15f, 15f)
     }
+
+    val Grid: ImageVector = strokeIcon("Grid") {
+        for (x in listOf(4f, 13f)) for (y in listOf(4f, 13f)) roundedSquare(x, y, size = 7f, r = 1.5f)
+    }
+
+    val Settings: ImageVector = strokeIcon("Settings") {
+        circle(12f, 12f, 3f)
+        moveTo(12f, 3f); lineTo(12f, 6f)
+        moveTo(12f, 18f); lineTo(12f, 21f)
+        moveTo(3f, 12f); lineTo(6f, 12f)
+        moveTo(18f, 12f); lineTo(21f, 12f)
+        moveTo(5.6f, 5.6f); lineTo(7.7f, 7.7f)
+        moveTo(16.3f, 16.3f); lineTo(18.4f, 18.4f)
+        moveTo(5.6f, 18.4f); lineTo(7.7f, 16.3f)
+        moveTo(16.3f, 7.7f); lineTo(18.4f, 5.6f)
+    }
+
+    val Lock: ImageVector = strokeIcon("Lock") {
+        moveTo(7f, 11f); lineTo(17f, 11f); lineTo(19f, 13f); lineTo(19f, 18f); lineTo(17f, 20f)
+        lineTo(7f, 20f); lineTo(5f, 18f); lineTo(5f, 13f); close()
+        moveTo(8f, 11f); lineTo(8f, 8f)
+        arcTo(4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16f, y1 = 8f); lineTo(16f, 11f)
+    }
+
+    val Shield: ImageVector = strokeIcon("Shield") {
+        moveTo(12f, 3f); lineTo(19f, 7f); lineTo(19f, 12f)
+        curveTo(19f, 16f, 16f, 19f, 12f, 21f)
+        curveTo(8f, 19f, 5f, 16f, 5f, 12f); lineTo(5f, 7f); close()
+    }
+
+    val Wifi: ImageVector = strokeIcon("Wifi") {
+        moveTo(2f, 9f); arcTo(15f, 15f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 22f, y1 = 9f)
+        moveTo(5f, 12.5f); arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 12.5f)
+        moveTo(8.5f, 16f); arcTo(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 15.5f, y1 = 16f)
+        moveTo(12f, 19.5f); lineTo(12.01f, 19.5f)
+    }
 }
 
 private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
     moveTo(cx - r, cy)
     arcTo(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx + r, y1 = cy)
     arcTo(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx - r, y1 = cy)
+    close()
+}
+
+private fun PathBuilder.roundedSquare(x: Float, y: Float, size: Float, r: Float) {
+    fun corner(toX: Float, toY: Float) = arcTo(r, r, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = toX, y1 = toY)
+    moveTo(x + r, y)
+    lineTo(x + size - r, y); corner(x + size, y + r)
+    lineTo(x + size, y + size - r); corner(x + size - r, y + size)
+    lineTo(x + r, y + size); corner(x, y + size - r)
+    lineTo(x, y + r); corner(x + r, y)
     close()
 }
 

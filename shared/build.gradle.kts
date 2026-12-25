@@ -13,19 +13,26 @@ kotlin {
             // Modules and features the shared host aggregates. The installer merges lines into this block; keep the
             // markers.
             // <arch-spec:shared-dependencies>
-            implementation(project(":home-ui-api"))
-            implementation(project(":home-ui"))
-            implementation(project(":home"))
             implementation(project(":lib-common"))
             implementation(project(":lib-ui"))
             implementation(project(":feature-api"))
             implementation(libs.navigation.compose)
             implementation(libs.metrox.viewmodel.compose)
-            implementation(project(":network")) // HTTP stack; the host decides the server (ServerBindings)
+            implementation(project(":network")) // HTTP stack
             implementation(project(":auth")) // session: AuthManager, SessionShell for the session host extension
             implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
-            implementation(project(":connectivity")) // NetworkStateWatch; the banner layer of the host
+            implementation(project(":connectivity")) // changes of the network, for :server
+            implementation(project(":server")) // the addresses and the proof of identity; ServerProvider and ServerGate of :network
+            implementation(project(":connect-ui-api"))
+            implementation(project(":connect-ui"))
+            implementation(project(":connect"))
+            implementation(project(":library-ui-api"))
+            implementation(project(":library-ui"))
+            implementation(project(":library"))
+            implementation(project(":settings-ui-api"))
+            implementation(project(":settings-ui"))
+            implementation(project(":settings"))
             // </arch-spec:shared-dependencies>
         }
     }

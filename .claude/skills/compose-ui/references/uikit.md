@@ -17,15 +17,19 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestButtonRow | buttons side by side, equal height |
 | MagnestTextField | the one stateless text input |
 | TopSnackBar / TopSnackbarHost / TopSnackbarData / TopSnackbarStyle | the banner, its host (host-chrome reference) and its data |
-| MagnestBottomSheet | modal sheet shown while a state flag is set |
-| MagnestDialog | confirmation dialog driven by state; actions are kit buttons |
+| MagnestBottomSheet | modal sheet shown while a state flag is set; the menu of one entry in a list is `AppMenuSheetContent` in it, opened by `MagnestIcons.More` |
+| MagnestDialog | dialog driven by state; actions are kit buttons, with a `MagnestTextField` above them when it asks for one value |
 | MagnestBlockingMessageScreen (+ BlockingAction) | full-screen dead end / permission / failure body with actions |
 | MagnestLoader, MagnestLoadingFrame | progress indicator; full-body loading state |
+| MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
+| MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only |
+| MagnestPullToRefresh | pull down to load what is new; its content must scroll, also an empty state |
+| MagnestLogo | the provisional mark and name |
 | MagnestIcons | project-local vector glyphs used by the kit |
 
 ## 2. Button and button row
 
-**DS-14** — MagnestButton is one component with `variant` (Primary, Secondary, Negative, Outline),
+**DS-14** — MagnestButton is one component with `variant` (Primary, Secondary, Negative, Outline, Quiet = text only),
 `size`, optional `icon` + `contentLayout`, `loading` and `enabled`; colors come from tokens per variant. Its
 height is a token **minimum** (`heightIn`), never fixed; **width is the caller's** (`Modifier.fillMaxWidth()`
 or `Modifier.weight(1f)` in a row). Labels are word-safe: a multi-word label wraps between words onto a second

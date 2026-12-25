@@ -13,6 +13,13 @@ The engine (`Pager`, `PagingState`) is described in the application-architecture
 | `MagnestPagingLoadingItem(text)` | tinted band with `MagnestLoader` + label |
 | `MagnestPagingRetryItem(message, actionText, onRetry)` | error band with a `MagnestButton` (Negative, refresh icon) |
 
+Both `PagingScrollTrigger` and `pagingFooter` also exist for a grid with columns of their own (`LazyStaggeredGridState`,
+`LazyStaggeredGridScope`); the footer then takes the full width.
+
+**PRJ-UI-02** — A list that can get new rows **above** its first one calls `requestScrollToItem(0)` in composition while it is at the very top
+(see `LibraryGrid`). *Why:* a lazy list with keys holds on to the row it shows first, so what is new would arrive unseen above it.
+<!-- origin: project -->
+
 ## Screen shape
 
 ```kotlin

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,6 +55,24 @@ fun LazyListScope.pagingFooter(
             MagnestPagingRetryItem(message = errorText, actionText = retryText, onRetry = onRetry)
         }
         else -> Unit
+    }
+}
+
+/** The same footer for a grid with columns of their own, across all of them. */
+fun LazyStaggeredGridScope.pagingFooter(
+    state: PagingState<*, *>,
+    loadingText: String,
+    errorText: String,
+    retryText: String,
+    onRetry: () -> Unit,
+) {
+    if (!state.isAppending && state.appendFailure == null) return
+    item(key = FOOTER_KEY, contentType = FOOTER_KEY, span = StaggeredGridItemSpan.FullLine) {
+        if (state.isAppending) {
+            MagnestPagingLoadingItem(text = loadingText)
+        } else {
+            MagnestPagingRetryItem(message = errorText, actionText = retryText, onRetry = onRetry)
+        }
     }
 }
 

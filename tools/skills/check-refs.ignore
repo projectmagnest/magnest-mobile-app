@@ -210,3 +210,5 @@ ImageLoader.Builder
 InitializationProvider
 EndedSessionBehavior.GoToSignIn
 EndedSessionBehavior.KeepContent
+LazyStaggeredGridState
+LazyStaggeredGridScope

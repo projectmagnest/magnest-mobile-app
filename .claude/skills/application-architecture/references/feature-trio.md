@@ -2,7 +2,7 @@
 
 Spec: `.arch-spec/spec/specs/10-modules.md` §3 and §6. Golden rules in `SKILL.md`: MOD-08 (three modules),
 MOD-11 (no edges between features). To create a feature use the **add-feature** skill; the reference
-feature is `home` (`:home-ui-api`, `:home-ui`, `:home`).
+feature is `library` (`:library-ui-api`, `:library-ui`, `:library`).
 
 Contents: 1. The three modules · 2. Package layout · 3. Registration · 4. Seams between siblings ·
 5. Checklist

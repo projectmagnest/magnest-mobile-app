@@ -26,6 +26,15 @@ kotlin {
             implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
             implementation(project(":connectivity")) // NetworkStateWatch; the banner layer of the host
+            implementation(project(":connect-ui-api"))
+            implementation(project(":connect-ui"))
+            implementation(project(":connect"))
+            implementation(project(":library-ui-api"))
+            implementation(project(":library-ui"))
+            implementation(project(":library"))
+            implementation(project(":settings-ui-api"))
+            implementation(project(":settings-ui"))
+            implementation(project(":settings"))
             // </arch-spec:shared-dependencies>
         }
     }

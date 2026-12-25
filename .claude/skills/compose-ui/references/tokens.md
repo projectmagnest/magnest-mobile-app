@@ -7,7 +7,7 @@ the theme accessor), DS-06 (no hardcoded values), DS-11 (previews). Files, all i
 | File | Holds |
 |---|---|
 | `Color.kt` | private Palette (raw values) · MagnestColors (semantic roles) · light / dark builders · `toMaterialColorScheme()` |
-| `Type.kt` | `magnestFontFamily()` · MagnestTypography (named styles) · `toMaterialTypography()` |
+| `Type.kt` | `magnestFontFamilies()` · MagnestTypography (named styles) · `toMaterialTypography()` |
 | `Dimens.kt` | MagnestDimens (spacing scale, semantic aliases, radius scale, component metrics) |
 | `Theme.kt` | the MagnestTheme composable + the same-named accessor object · MagnestThemeMode |
 
@@ -56,11 +56,17 @@ Box(Modifier.background(MagnestTheme.colors.warningContainer))
 
 ## 3. Typography
 
-**DS-09** — One font family (returned by the composable `magnestFontFamily()`: the system font until the design supplies one).
+~~**DS-09** — One font family (returned by the composable `magnestFontFamily()`: the system font until the design supplies one).
 The scale mirrors the design's named text styles (`displayLarge` … `labelSmall`); a new style maps to a design
 style rather than inventing a size; text styles carry no color. *Why:* matching names keep design and code
-reviewable side by side; color in a style fights the ambient content color.
+reviewable side by side; color in a style fights the ambient content color.~~
 <!-- origin: arch-spec DS-09 -->
+
+> **Project override** — DS-09 — 2026-12-25
+> Rule: three bundled families from `magnestFontFamilies()`: Space Grotesk for headings (`display*`, `headline*`, `titleLarge`),
+> Inter for everything else, JetBrains Mono for addresses (`mono`). The mapping from the design's style names to the slots is in
+> the KDoc of MagnestTypography.
+> Reason: the product's design uses three families.
 
 ## 4. Dimens
 

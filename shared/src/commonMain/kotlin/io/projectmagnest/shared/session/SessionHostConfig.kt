@@ -5,6 +5,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import io.projectmagnest.auth.session.EndedSessionBehavior
+import io.projectmagnest.connect.ui.api.ConnectRoutes
 
 /**
  * How this app reacts to its session.
@@ -20,13 +21,14 @@ internal class SessionHostConfig(
     val launchRoutes: Set<String> = emptySet(),
 )
 
-/** The app's choice. Replace [PlaceholderSignInFeature] by the real sign-in feature here and in `registerFeatures`. */
+/** The app's choice: the library stays, and `HostBanner` offers to sign in again (MOB-CONN-9). The connect screen leaves by itself: after signing in it shows the server and the user first. */
 @BindingContainer
 @ContributesTo(AppScope::class)
 internal object SessionHostBindings {
     @Provides
     fun provideSessionHostConfig(): SessionHostConfig = SessionHostConfig(
-        signInRoute = PlaceholderSignInFeature.ROUTE,
-        onEnded = EndedSessionBehavior.GoToSignIn,
+        signInRoute = ConnectRoutes.MAIN,
+        onEnded = EndedSessionBehavior.KeepContent,
+        launchRoutes = setOf(ConnectRoutes.LAUNCH, ConnectRoutes.MAIN, ConnectRoutes.SIGN_IN_AGAIN, ConnectRoutes.HOME_NETWORK),
     )
 }

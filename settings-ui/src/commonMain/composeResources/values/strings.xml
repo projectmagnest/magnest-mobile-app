@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. Texts follow the product's mockups. -->
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_user">Signed in as</string>
+
+    <string name="settings_addresses">Addresses</string>
+    <string name="settings_addresses_note">Tried in this order. The first that answers is used.</string>
+    <string name="settings_address_line">%1$s · %2$s</string>
+    <string name="settings_address_more">More actions for %1$s</string>
+    <string name="settings_place_home">Home network</string>
+    <string name="settings_place_tailscale">Tailscale</string>
+    <string name="settings_place_internet">Internet</string>
+    <string name="settings_status_in_use">In use</string>
+    <string name="settings_status_other_server">Another server answers here</string>
+    <string name="settings_status_certificate">The certificate is not valid</string>
+    <string name="settings_status_not_allowed">Magnest may not use it on this phone</string>
+    <string name="settings_status_tailscale_off">Tailscale is off</string>
+    <string name="settings_move_up">Move up</string>
+    <string name="settings_move_down">Move down</string>
+    <string name="settings_remove">Remove</string>
+    <string name="settings_hint_home">This address works only at home. Add a Tailscale address to use Magnest anywhere.</string>
+    <string name="settings_hint_later">Not now</string>
+
+    <string name="settings_add_address">Add an address</string>
+    <string name="settings_add_field">Address</string>
+    <string name="settings_add_placeholder">home-server.tail1234.ts.net</string>
+    <string name="settings_add_note">Another address of the same server, such as its Tailscale name. No new sign-in is needed.</string>
+    <string name="settings_add">Add</string>
+    <string name="settings_add_cancel">Cancel</string>
+
+    <string name="settings_problem_invalid">This is not an address. Enter it as in a browser, such as 192.168.1.20:8080.</string>
+    <string name="settings_problem_needs_https">This address needs HTTPS. Plain HTTP is used only for home addresses and Tailscale. Use the https:// address of your server.</string>
+    <string name="settings_problem_no_answer">Nothing answers at this address. Magnest has to reach it once to be sure it is your server. Check it, and that this phone is on the same network or on Tailscale.</string>
+    <string name="settings_problem_not_magnest">Something answers at this address, but it is not Magnest. Check the address and the port.</string>
+    <string name="settings_problem_other_server">This is a different Magnest server. Only addresses of the server you are connected to can be added. To use the other one, choose Change server.</string>
+    <string name="settings_problem_already_there">This address is already in the list.</string>
+    <string name="settings_problem_use_https">Your server needs a secure connection here. Use its https:// address.</string>
+    <string name="settings_problem_home_network">Magnest may not use your home network, so it cannot check this address. Allow it in Android’s settings, or add a Tailscale or internet address.</string>
+    <string name="settings_problem_certificate_untrusted">The server’s HTTPS certificate is not trusted by this phone. If you made it yourself, install it on the phone in Settings › Security › Encryption and credentials, then try again.</string>
+    <string name="settings_problem_certificate_expired">The server’s HTTPS certificate has expired, or the date on this phone is wrong. Renew the certificate. If you made it yourself, install the new one on the phone in Settings › Security › Encryption and credentials, then try again.</string>
+    <string name="settings_problem_certificate_name">The server’s HTTPS certificate is for another name. Use the name it was made for, or make one for this address and install it on the phone in Settings › Security › Encryption and credentials.</string>
+
+    <string name="settings_account">Account</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_change_server">Change server</string>
+    <string name="settings_change_title">Change server?</string>
+    <string name="settings_change_message">This signs you out and removes all addresses and the images kept on this phone. Your library on the server stays as it is.</string>
+    <string name="settings_change_cancel">Cancel</string>
+</resources>

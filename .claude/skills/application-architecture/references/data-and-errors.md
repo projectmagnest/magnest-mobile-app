@@ -226,6 +226,12 @@ request, and a waiting user gets the attempt that can actually succeed.
 `Reporter.warn` (KERNEL-17). *Why:* a start-up crash loop from one bad byte is unrecoverable for the user.
 <!-- origin: arch-spec DATA-46 -->
 
+**PRJ-DATA-01** — Content of the server that must survive a restart is a JSON text in `LocalFiles` (`:files`): the folder no backup contains,
+written as a whole, one file per owner (server id and user id, both encoded). The feature owns its DTO and a `StartupTask` that deletes every
+other owner's file; `KeptLibrary` and `LibraryKeeper` are the example. An ended session keeps its owner, a sign-out does not. No database
+library. *Why:* a few hundred rows that are always read as a whole need no queries, and nobody may see the content of the user before them.
+<!-- origin: project -->
+
 **DATA-47** — A mutation's response is written back into the relevant snapshot store so the previous screen
 repaints on return; that screen's own re-read follows and stays authoritative. *Why:* instant feedback without
 trusting the copy.

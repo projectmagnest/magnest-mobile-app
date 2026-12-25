@@ -22,23 +22,28 @@ data class MagnestDimens(
     val spaceRegular: Dp = 16.dp,
     val spaceLarge: Dp = 24.dp,
     val spaceXLarge: Dp = 32.dp,
+    val spaceXXLarge: Dp = 48.dp,
     // Semantic layout aliases
-    val screenEdge: Dp = 16.dp,
+    val screenEdge: Dp = 20.dp,
     val itemSpacing: Dp = 12.dp,
     val contentSpacing: Dp = 8.dp,
     // Radius scale — build every RoundedCornerShape from these
-    val radiusSmall: Dp = 4.dp,
-    val radiusMedium: Dp = 8.dp,
-    val radiusLarge: Dp = 12.dp,
+    val radiusSmall: Dp = 6.dp,
+    val radiusMedium: Dp = 10.dp,
+    /** Images in a grid. */
+    val radiusImage: Dp = 12.dp,
+    val radiusLarge: Dp = 16.dp,
     val radiusXLarge: Dp = 16.dp,
     // Component metrics
     val borderWidth: Dp = 1.dp,
     val borderWidthEmphasis: Dp = 2.dp,
-    val buttonHeight: Dp = 48.dp,
+    val buttonHeightSmall: Dp = 36.dp,
+    val buttonHeight: Dp = 44.dp,
     val buttonHeightLarge: Dp = 56.dp,
     val inputHeight: Dp = 48.dp,
     val appBarHeight: Dp = 56.dp,
     val iconSize: Dp = 24.dp,
+    val iconSizeSmall: Dp = 18.dp,
     val touchTarget: Dp = 48.dp,
 )
 

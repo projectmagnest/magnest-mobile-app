@@ -23,7 +23,15 @@ object HttpLogMasking {
         "token",
         "secret",
         "otp",
+        "codeVerifier",
+        "code_verifier",
     )
+
+    /**
+     * A secret only as a URL or form parameter: the one-time code of a sign-in. In JSON the same name is the code of an error, which a
+     * log must show, so the client that sends the one-time code logs no bodies.
+     */
+    private val SECRET_PARAMETERS: Set<String> = SECRET_FIELDS + "code"
 
     private const val VISIBLE_PREFIX = 4
 
@@ -36,7 +44,7 @@ object HttpLogMasking {
         RegexOption.IGNORE_CASE,
     )
     private val parameter = Regex(
-        "([?&\\s](?:" + SECRET_FIELDS.joinToString("|") { Regex.escape(it) } + ")=)([^&\\s\"]+)",
+        "([?&\\s](?:" + SECRET_PARAMETERS.joinToString("|") { Regex.escape(it) } + ")=)([^&\\s\"]+)",
         RegexOption.IGNORE_CASE,
     )
 

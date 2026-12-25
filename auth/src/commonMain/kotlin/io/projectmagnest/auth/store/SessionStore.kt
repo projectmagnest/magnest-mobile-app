@@ -17,6 +17,7 @@ import io.projectmagnest.libcommon.logging.logTag
 internal data class StoredSession(
     val token: String? = null,
     val userId: String? = null,
+    val userName: String? = null,
     val endedAs: AuthState.Reason? = null,
     val endReason: SessionEndReason? = null,
 ) {
