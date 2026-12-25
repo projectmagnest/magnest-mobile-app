@@ -1,5 +1,13 @@
 package io.projectmagnest.settings.ui.screen
 
+import io.projectmagnest.settingsui.resources.settings_uploads_waiting
+import io.projectmagnest.settingsui.resources.settings_uploads_none
+import io.projectmagnest.settingsui.resources.settings_upload_queue
+import io.projectmagnest.settingsui.resources.settings_uploads
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +95,7 @@ import io.projectmagnest.settingsui.resources.settings_user
 @Composable
 fun SettingsScreen(
     onHomeNetworkNeeded: (address: String) -> Unit,
+    onUploads: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     startsAdding: Boolean = false,
@@ -118,6 +127,7 @@ fun SettingsScreen(
         onAddressMenu = viewModel::onAddressMenu,
         onAddAddress = viewModel::onAddAddress,
         onHintDismissed = viewModel::onHintDismissed,
+        onUploads = onUploads,
         onSignOut = viewModel::onSignOut,
         onChangeServer = viewModel::onChangeServer,
         modifier = modifier,
@@ -126,7 +136,14 @@ fun SettingsScreen(
     uiState.adding?.let {
         AddAddressDialog(it, viewModel::onNewAddressChanged, viewModel::onNewAddressConfirmed, viewModel::onAddingDismissed)
     }
-    if (uiState.asksChangeServer) ChangeServerDialog(viewModel::onChangeServerConfirmed, viewModel::onChangeServerDismissed)
+    if (uiState.asksSignOut) SignOutDialog(uiState.openUploads, viewModel::onSignOutConfirmed, viewModel::onSignOutDismissed)
+    if (uiState.asksChangeServer) {
+        ChangeServerDialog(
+            uiState.openUploads,
+            viewModel::onChangeServerConfirmed,
+            viewModel::onChangeServerDismissed,
+        )
+    }
 }
 
 @Composable
@@ -157,6 +174,7 @@ private fun SettingsContent(
     onAddressMenu: (SettingsAddress) -> Unit,
     onAddAddress: () -> Unit,
     onHintDismissed: () -> Unit,
+    onUploads: () -> Unit,
     onSignOut: () -> Unit,
     onChangeServer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -204,6 +222,17 @@ private fun SettingsContent(
                 icon = MagnestIcons.Plus,
             )
         }
+        Section(stringResource(Res.string.settings_uploads)) {
+            LinkRow(
+                name = stringResource(Res.string.settings_upload_queue),
+                value = if (uiState.openUploads == 0) {
+                    stringResource(Res.string.settings_uploads_none)
+                } else {
+                    stringResource(Res.string.settings_uploads_waiting, uiState.openUploads)
+                },
+                onClick = onUploads,
+            )
+        }
         Section(stringResource(Res.string.settings_account)) {
             val isLeaving = uiState.isSigningOut || uiState.isChangingServer
             MagnestButton(
@@ -248,6 +277,20 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
         )
         content()
     }
+}
+
+@Composable
+private fun LinkRow(name: String, value: String, onClick: () -> Unit) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(MagnestTheme.dimens.radiusMedium))
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = MagnestTheme.dimens.touchTarget),
+    horizontalArrangement = Arrangement.spacedBy(MagnestTheme.dimens.spaceMedium),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(name, style = MagnestTheme.typography.bodyLarge, color = MagnestTheme.colors.onSurface, modifier = Modifier.weight(1f))
+    Text(value, style = MagnestTheme.typography.bodyMedium, color = MagnestTheme.colors.textSecondary)
 }
 
 @Composable
@@ -341,11 +384,11 @@ private val previewAddresses = listOf(
 @ReferenceDevicePreview
 @Composable
 private fun SettingsPreview() = MagnestTheme {
-    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses, canEditAddresses = true), {}, {}, {}, {}, {})
+    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses, canEditAddresses = true), {}, {}, {}, {}, {}, {})
 }
 
 @ReferenceDevicePreview
 @Composable
 private fun SettingsHintPreview() = MagnestTheme {
-    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses.take(1), showsHomeHint = true), {}, {}, {}, {}, {})
+    SettingsContent(SettingsUxState("192.168.1.20", "Alex", previewAddresses.take(1), showsHomeHint = true), {}, {}, {}, {}, {}, {})
 }

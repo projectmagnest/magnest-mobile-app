@@ -7,6 +7,12 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-26 — amend, capture
+- PRJ-SAVE-09 to 13: sending in the background, answers, conversion, deletion, entry from outside (MOB-IMG-8, 10, 12, MOB-CONN-9, 10)
+- PRJ-SRV-09: amended, returning to the app does not end the proof (it cut running uploads)
+- PRJ-SRV-11: amended, also after the app returns and after uploads (MOB-IMG-8)
+- NET-10: amended, private URL parameters are masked; `sendTo` for clients outside of `ApiClient`
+
 ## 2026-12-25 — amend, capture
 - PRJ-SAVE-06 to 08: remembered choices, and the new `:upload-queue` module (MOB-IMG-2, 3, 8, 10)
 - auth-session: `SessionOwner`, the key for what is kept per user

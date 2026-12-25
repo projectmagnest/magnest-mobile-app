@@ -19,6 +19,7 @@ import io.projectmagnest.saving.ui.sheet.SaveSheet
  * @param onSaved only the short message at the bottom is left: the window may become as small as that.
  * @param onClose the window has nothing left to do.
  * @param onConnect to the app, to connect to a server.
+ * @param onSeeUploads to the app, to its upload queue.
  */
 @Composable
 fun ShareFlow(
@@ -26,6 +27,7 @@ fun ShareFlow(
     onSaved: () -> Unit,
     onClose: () -> Unit,
     onConnect: () -> Unit,
+    onSeeUploads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -35,6 +37,6 @@ fun ShareFlow(
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
-        composable(SavingRoutes.SHEET) { SaveSheet(images, onSaved, onClose, onConnect) }
+        composable(SavingRoutes.SHEET) { SaveSheet(images, onSaved, onClose, onConnect, onSeeUploads) }
     }
 }

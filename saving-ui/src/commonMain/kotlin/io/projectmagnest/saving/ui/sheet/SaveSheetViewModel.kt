@@ -206,6 +206,10 @@ class SaveSheetViewModel(
         uiCallbacks?.connect()
     }
 
+    override fun onSeeUploads() {
+        uiCallbacks?.seeUploads()
+    }
+
     // endregion
 
     override fun onCleared() {
@@ -275,6 +279,6 @@ class SaveSheetViewModel(
 
     private companion object {
         const val DRAFT = "draft"
-        val MESSAGE_TIME = 5.seconds
+        val MESSAGE_TIME = 7.seconds
     }
 }

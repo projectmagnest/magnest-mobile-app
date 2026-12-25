@@ -65,14 +65,17 @@ internal fun SaveSheet(
     onSaved: () -> Unit,
     onClose: () -> Unit,
     onConnect: () -> Unit,
+    onSeeUploads: () -> Unit,
     viewModel: SaveSheetViewModel = metroViewModel(),
 ) {
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnConnect by rememberUpdatedState(onConnect)
+    val currentOnSeeUploads by rememberUpdatedState(onSeeUploads)
     DisposableEffect(viewModel) {
         viewModel.uiCallbacks = object : SaveSheetViewModelContract.UiCallbacks {
             override fun close() = currentOnClose()
             override fun connect() = currentOnConnect()
+            override fun seeUploads() = currentOnSeeUploads()
         }
         onDispose { viewModel.uiCallbacks = null }
     }
@@ -83,7 +86,7 @@ internal fun SaveSheet(
         is SaveSheetUxState.Saved -> {
             val currentOnSaved by rememberUpdatedState(onSaved)
             LaunchedEffect(Unit) { currentOnSaved() }
-            SavedMessage(state)
+            SavedMessage(state, viewModel::onSeeUploads)
         }
         else -> MagnestBottomSheet(onDismissRequest = viewModel::onCancel) { SaveSheetContent(state, viewModel) }
     }
@@ -205,6 +208,7 @@ private object NoIntents : SaveSheetViewModelContract {
     override fun onSave() = Unit
     override fun onCancel() = Unit
     override fun onConnect() = Unit
+    override fun onSeeUploads() = Unit
 }
 
 @Composable

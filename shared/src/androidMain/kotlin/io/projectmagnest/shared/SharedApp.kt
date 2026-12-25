@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import dev.zacsweers.metro.createGraphFactory
+import io.projectmagnest.saving.ui.api.SavingRoutes
 import io.projectmagnest.libcommon.build.AppBuild
 
 /**
@@ -26,6 +27,9 @@ public class SharedApp(context: Context, isDebug: Boolean) {
     /** The browser came back from the server's sign-in page. [url] comes from outside and holds a one-time code: never log it. */
     public fun onSignInReturn(url: String): Unit = graph.signInReturns.receive(url)
 
+    /** The next time the app shows one of its main parts, the upload queue opens on top of it. */
+    public fun openUploads(): Unit = graph.entryRequests.open(SavingRoutes.QUEUE)
+
     /**
      * The whole UI, theme included. Each activity that shows it has its own back stack.
      *
@@ -44,7 +48,13 @@ public class SharedApp(context: Context, isDebug: Boolean) {
      * @param onSaved the sheet is gone and a short message is left at the bottom.
      */
     @Composable
-    public fun ShareContent(images: List<String>, onSaved: () -> Unit, onClose: () -> Unit, onConnect: () -> Unit) {
-        ShareRoot(graph, images, onSaved, onClose, onConnect)
+    public fun ShareContent(
+        images: List<String>,
+        onSaved: () -> Unit,
+        onClose: () -> Unit,
+        onConnect: () -> Unit,
+        onSeeUploads: () -> Unit,
+    ) {
+        ShareRoot(graph, images, onSaved, onClose, onConnect, onSeeUploads)
     }
 }

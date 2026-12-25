@@ -56,15 +56,16 @@ round cancels an older one, so no stale answer wins; a connection of the old net
 **PRJ-SRV-09** — A new round follows every change of the network, every return of the app to the front, `tryAgain`, and a request without an
 answer (`ServerGate.onNoAnswer`, called by `ServerHttpClientFactory` only) when the server does not answer a quiet question either. While no
 address works and the app is in front, it tries again after 3 seconds, then twice as long each time, up to a minute, without changing the
-state. *Why:* nothing announces that a server restarted, and one failed request must not end all the others (MOB-CONN-8).
+state. While the server is connected, the return to the front only asks it quietly: the proof stays, and so does everything that runs on it.
+*Why:* nothing announces that a server restarted, and one failed request must not end all the others (MOB-CONN-8).
 <!-- origin: project -->
 
 **PRJ-SRV-10** — `awaitLoaded` returns only when `current` and `connection` both hold what was stored. *Why:* "no server" for a moment reads as
 "signed out", and what belongs to the user is then deleted from the phone.
 <!-- origin: project -->
 
-**PRJ-SRV-11** — A screen that shows content of the server loads it again whenever the server is reached again (`ServerContact.times` in
-`:library` is the example) and passes that number to `MagnestRemoteImage(retryKey = …)`. It does not report a lost server: the host does. *Why:*
+**PRJ-SRV-11** — A screen that shows content of the server loads it again whenever the server is reached again, the app returns to
+the front, or this phone's own uploads have arrived (`ServerContact.times` in `:library` is the example) and passes that number to `MagnestRemoteImage(retryKey = …)`. It does not report a lost server: the host does. *Why:*
 one message for one cause, and no screen that waits for a tap.
 <!-- origin: project -->
 

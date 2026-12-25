@@ -176,11 +176,15 @@ class DefaultServerManager internal constructor(
         }
     }
 
-    /** The phone may have slept or changed networks unnoticed. The first time in front is the start, which has its own round. */
+    /**
+     * The phone may have slept or changed networks unnoticed. The first time in front is the start, which has its own round. A server that
+     * is connected is only asked: a new round would end the uploads that run (MOB-IMG-8).
+     */
     private suspend fun watchReturns() {
         foreground.isForeground.dropWhile { !it }.drop(1).filter { it }.collect {
             homeNetwork.refresh()
-            tryAgain()
+            val proof = connection.value
+            if (proof is ServerConnection.Connected) silences.trySend(proof.server) else tryAgain()
         }
     }
 

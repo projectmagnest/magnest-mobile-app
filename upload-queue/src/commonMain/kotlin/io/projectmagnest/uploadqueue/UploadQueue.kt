@@ -1,6 +1,6 @@
 package io.projectmagnest.uploadqueue
 
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.io.files.Path
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.localimages.LocalImage
@@ -24,29 +24,89 @@ data class NewBatch(val owner: SessionOwner, val target: UploadTarget, val quali
 /**
  * A saved image in the queue.
  *
- * @param key identifies this save for the server: a repeated request with it never makes a second copy.
- * @param file the image as it was shared.
+ * @param picture a file that shows the image: the image itself while it waits, a small one afterwards. `null`: there is none.
+ * @param missingCollection the name of the collection the user chose, when it was deleted meanwhile and the image goes to Unsorted.
  */
 data class QueuedUpload(
     val id: String,
-    val key: String,
-    val owner: SessionOwner,
     val target: UploadTarget,
-    val quality: SaveQuality,
     val image: LocalImage,
     val name: String?,
-    val file: Path,
+    val picture: Path?,
     val addedAt: Instant,
+    val state: UploadState,
+    val missingCollection: String? = null,
 )
 
+sealed interface UploadState {
+    /** Its turn comes. */
+    data object Waiting : UploadState
+
+    /** @param percent of the bytes that were sent; 100 while the server works on the image. */
+    data class Uploading(val percent: Int) : UploadState
+
+    /** The server cannot be reached, or asked to come back later. It is tried again by itself. */
+    data object WaitingForServer : UploadState
+
+    /** The session has ended. It goes on when the same user has signed in again. */
+    data object WaitingForSignIn : UploadState
+
+    /** The user has this very file in the library as [itemId]. Nothing was saved. */
+    data class AlreadySaved(val itemId: String) : UploadState
+
+    data class Failed(val problem: UploadProblem) : UploadState
+
+    /** @param itemId of the image in the library. */
+    data class Finished(val at: Instant, val itemId: String? = null) : UploadState
+
+    /** Still on its way, without the user. */
+    val isWaiting: Boolean get() = this is Waiting || this is Uploading || this is WaitingForServer || this is WaitingForSignIn
+
+    val needsUser: Boolean get() = this is AlreadySaved || this is Failed
+}
+
+/** Why the server did not take an image. [canPass]: another try may work. */
+enum class UploadProblem(val canPass: Boolean = false) {
+    NOT_SUPPORTED,
+    TOO_LARGE,
+    TOO_MANY_PIXELS,
+    UNREADABLE,
+    DISK_FULL(canPass = true),
+
+    /** A reason this version of the app does not know. */
+    REFUSED(canPass = true),
+}
+
+/**
+ * The images on their way to the server. They are sent one after another, also after the app was closed, and only as the user who saved them
+ * and to the server they were saved for (MOB-IMG-8, 10, 12).
+ */
 interface UploadQueue {
 
-    /** Everything that waits, of every owner, the oldest first. Empty until the queue has been read after the start of the app. */
-    val uploads: StateFlow<List<QueuedUpload>>
+    /**
+     * What the current user saved, the oldest first, with everything that finished in the last day. Of a user whose session ended by
+     * itself too; nothing after signing out.
+     */
+    val uploads: Flow<List<QueuedUpload>>
 
     /**
      * Takes over the images in [folder], which must lie in the app's folder outside of backups. When this returns `true`, all of them are
      * safe on the phone's storage and [folder] is gone. `false`: there is no room, nothing was added and [folder] is unchanged.
      */
     suspend fun add(folder: Path, batch: NewBatch): Boolean
+
+    /** Tries everything that waits now, and looks for the server. */
+    fun retryNow()
+
+    /** One that [UploadState.Failed], for a reason that can pass. */
+    suspend fun retry(id: String)
+
+    /** One that is [UploadState.AlreadySaved]: the library gets a second copy. */
+    suspend fun saveAnyway(id: String)
+
+    /** Does nothing while the image is being sent. */
+    suspend fun delete(id: String)
+
+    /** Everything of everybody: the user signs out or changes the server, and was asked before. Ends an upload that runs. */
+    suspend fun deleteAll()
 }

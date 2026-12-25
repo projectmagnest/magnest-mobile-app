@@ -20,16 +20,20 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonSize
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.savingui.resources.Res
 import io.projectmagnest.savingui.resources.saving_collection_unsorted
 import io.projectmagnest.savingui.resources.saving_saved
+import io.projectmagnest.savingui.resources.saving_see_uploads
 
 /** Lies at the bottom over the other app for a few seconds (MOB-IMG-8). */
 @Composable
-internal fun SavedMessage(saved: SaveSheetUxState.Saved, modifier: Modifier = Modifier) {
+internal fun SavedMessage(saved: SaveSheetUxState.Saved, onSeeUploads: () -> Unit, modifier: Modifier = Modifier) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     val shape = RoundedCornerShape(dimens.radiusLarge)
@@ -54,9 +58,15 @@ internal fun SavedMessage(saved: SaveSheetUxState.Saved, modifier: Modifier = Mo
             color = colors.onSurface,
             modifier = Modifier.weight(1f),
         )
+        MagnestButton(
+            text = stringResource(Res.string.saving_see_uploads),
+            onClick = onSeeUploads,
+            variant = MagnestButtonVariant.Quiet,
+            size = MagnestButtonSize.Small,
+        )
     }
 }
 
 @ReferenceWidthPreview
 @Composable
-private fun SavedMessagePreview() = MagnestTheme { SavedMessage(SaveSheetUxState.Saved(4, "Mountains")) }
+private fun SavedMessagePreview() = MagnestTheme { SavedMessage(SaveSheetUxState.Saved(4, "Mountains"), {}) }

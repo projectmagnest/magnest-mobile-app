@@ -68,6 +68,36 @@
         <item quantity="other">Saving %1$d images to %2$s</item>
     </plurals>
 
+    <string name="saving_see_uploads">See uploads</string>
+
+    <string name="saving_refused_too_many_pixels_anywhere">it has too many pixels</string>
+    <string name="saving_refused_unreadable_image">the file is damaged</string>
+    <string name="saving_refused_disk_full">the disk of your server is full</string>
+    <string name="saving_refused_other">your server did not accept it</string>
+
+    <string name="saving_queue_title">Upload queue</string>
+    <string name="saving_queue_section_open">In the queue</string>
+    <string name="saving_queue_section_finished">Finished in the last day</string>
+    <string name="saving_queue_uploading">Uploading to %1$s · %2$d%</string>
+    <string name="saving_queue_waiting">Waiting · to %1$s</string>
+    <string name="saving_queue_waiting_server">Waiting for your server · to %1$s</string>
+    <string name="saving_queue_waiting_sign_in">Waiting until you sign in · to %1$s</string>
+    <string name="saving_queue_already_saved">Already saved in your library</string>
+    <string name="saving_queue_failed">Could not be saved: %1$s</string>
+    <string name="saving_queue_finished">Saved to %1$s · %2$s</string>
+    <string name="saving_queue_finished_unsorted">Saved to Unsorted, because “%1$s” was deleted · %2$s</string>
+    <string name="saving_queue_yesterday">yesterday %1$s</string>
+    <string name="saving_queue_open">Open</string>
+    <string name="saving_queue_save_anyway">Save anyway</string>
+    <string name="saving_queue_retry">Try again</string>
+    <string name="saving_queue_delete">Delete</string>
+    <string name="saving_queue_unreachable">Your server cannot be reached. The images are sent by themselves when it answers.</string>
+    <string name="saving_queue_retry_now">Retry now</string>
+    <string name="saving_queue_empty_title">Nothing waiting</string>
+    <string name="saving_queue_empty_message">Everything you saved has reached your server.</string>
+    <string name="saving_saved_image_title">In your library</string>
+    <string name="saving_saved_image_description">The image in your library</string>
+
     <string name="saving_not_connected_title">Connect to your server first</string>
     <string name="saving_not_connected_message">Magnest saves images on your own server. Connect the app, then share the image again.</string>
     <string name="saving_connect">Connect</string>

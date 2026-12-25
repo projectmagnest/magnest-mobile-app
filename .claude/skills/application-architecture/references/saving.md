@@ -1,10 +1,10 @@
 # Saving images — from the share menu to the server (project)
 
 Modules: `:local-images` (`io.projectmagnest.localimages`, infra: what a file on the phone really is; no UI, no Compose, KMP-03), the feature
-trio `saving`, `:upload-queue` (`io.projectmagnest.uploadqueue`, infra: what was saved and is not on the server yet; no UI, no Compose), and the
+trio `saving`, `:upload-queue` (`io.projectmagnest.uploadqueue`, infra: what was saved and is not on the server yet, and sending it; no UI, no Compose), and the
 window for shared images in the host. Behaviour: `.docs/saving-images.md`.
 
-Contents: 1. Surface · 2. Shared data · 3. Drafts · 4. The window · 5. Choices · 6. The queue · 7. Testing
+Contents: 1. Surface · 2. Shared data · 3. Drafts · 4. The window · 5. Choices · 6. The queue · 7. Sending · 8. Testing
 
 ---
 
@@ -15,8 +15,11 @@ interface ImageInspector { suspend fun inspect(file: Path): LocalImage? }   // :
 interface SharedImages { fun open(address: String): SharedImage? }          // :saving; null: refused or not readable
 interface Drafts { fun new(): String; suspend fun copy(draft, index, address): DraftResult; fun discard(draft: String)
                    suspend fun handOver(draft, take: suspend (Path) -> Boolean): Boolean }
-interface UploadQueue { val uploads: StateFlow<List<QueuedUpload>>; suspend fun add(folder: Path, batch: NewBatch): Boolean }
-SharedApp.ShareContent(images, onSaved, onClose, onConnect)                 // :shared, shown by ShareActivity
+interface ImageRenderer { suspend fun thumbnail(source, target, side); suspend fun toJpeg(source, target): Boolean }   // :local-images
+interface UploadQueue { val uploads: Flow<List<QueuedUpload>>               // of the signed-in user, or of the one whose session ended
+                        suspend fun add(folder: Path, batch: NewBatch): Boolean; fun retryNow()
+                        suspend fun retry(id); suspend fun saveAnyway(id); suspend fun delete(id); suspend fun deleteAll() }
+SharedApp.ShareContent(images, onSaved, onClose, onConnect, onSeeUploads)   // :shared, shown by ShareActivity
 ```
 
 ## 2. Shared data
@@ -72,7 +75,39 @@ and a share may not be there by half.
 another server or account, and a retry must not create a second copy.
 <!-- origin: project -->
 
-## 7. Testing
+## 7. Sending
 
-`FileDraftsTest` uses real files in the temporary folder and a scripted `SharedImages`; `UploadQueueTest` real files and a counting `FileSync`. `ContentSharedImages`, the activity and the size
+**PRJ-SAVE-09** — `UploadEngine` is the only sender: one upload at a time, only while its own user is `Authenticated` and its own server is
+`Connected` (identity proved). It ends the request when the user or the upload goes. *Why:* two senders would send one image twice, and the
+rules for the token hold for images too.
+<!-- origin: project -->
+
+**PRJ-SAVE-10** — WorkManager only keeps the process alive (`UploadWorker` waits for `UploadRound.run`); it never decides what is sent. The
+job asks for any network, also one that Android calls "without internet" or a VPN. It is expedited from Android 12 on; before that an
+expedited job needs a notification. `WorkManagerUploads.start` initialises WorkManager, and the manifest removes its own initializer. *Why:*
+a home server needs no internet; and a job may start the process, when the graph has to be there first.
+<!-- origin: project -->
+
+**PRJ-SAVE-11** — Every answer becomes a `SendResult`; only an answer with the server's own error code can refuse an image. Everything else
+(no code, 401, 429, 5xx, a page of a hotel's login) is `NotNow`. Uploads go through `HttpRequestBuilder.sendTo(server)` with the proved
+server, not through `ApiClient`, and stream the file. *Why:* an image that is given up is lost, one more try costs nothing: the key
+prevents the second copy.
+<!-- origin: project -->
+
+**PRJ-SAVE-12** — The bytes of an uncropped image are never touched, except HEIC, which `ImageRenderer.toJpeg` converts with its metadata.
+The image is deleted once it arrived; a small picture and the outcome stay a day. Uploads of another owner are deleted only when somebody
+else is `Authenticated`; `deleteAll` runs before `AuthManager.signOut`. *Why:* a session that cannot be read for a moment is no reason to
+delete, and what outlives a sign-out would be sent at the next sign-in.
+<!-- origin: project -->
+
+**PRJ-SAVE-13** — What is outside of the app's navigation (the message after saving, a notification) opens a screen through `EntryRequests`,
+which waits for the content route, and through `MainActivity.open(context)`, which equals the launcher's intent. *Why:* any other intent as
+the first one of the task makes the launcher put a second `MainActivity` on top.
+<!-- origin: project -->
+
+## 8. Testing
+
+`FileDraftsTest` uses real files in the temporary folder and a scripted `SharedImages`; `UploadStoreTest` real files and a counting `FileSync`;
+`UploadEngineTest` a scripted `ImageSender` and virtual time; `ImageSenderTest` Ktor's mock engine. The background needs a device: kill the
+process, restart the phone, switch the network off during an upload (`.docs/saving-images.md`, rows 17 to 23). `ContentSharedImages`, the activity and the size
 reader need a device: share an image from another app, a text file with an image's type, and an address of the app's own files.

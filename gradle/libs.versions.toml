@@ -65,6 +65,8 @@ coreSplashscreen = "1.2.0"
 kotlinxIo = "0.9.3"
 # Android host only: reads and writes the metadata inside an image.
 exifinterface = "1.4.2"
+# Android host only: uploads go on after the app is closed and after a restart.
+work = "2.12.0"
 
 # --- component: media-store (androidx.startup also used by images) ---
 # Runs a component's process-start work from its own manifest, so the host's App class needs no edit.
@@ -136,6 +138,7 @@ androidx-browser = { group = "androidx.browser", name = "browser", version.ref =
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 openapi-generator-cli = { group = "org.openapitools", name = "openapi-generator-cli", version.ref = "openapiGenerator" }
 kotlinx-io-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-io-core", version.ref = "kotlinxIo" }
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "work" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 

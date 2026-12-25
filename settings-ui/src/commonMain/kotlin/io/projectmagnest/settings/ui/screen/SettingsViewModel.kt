@@ -35,18 +35,19 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
         val menuFor: String? = null,
         val adding: AddAddressUxState? = null,
         val asksHomeNetwork: Boolean = false,
+        val asksSignOut: Boolean = false,
         val asksChangeServer: Boolean = false,
         val leaving: Leaving? = null,
     ) : ViewModelState
 
     private val mState = MutableStateFlow(State())
 
-    override val uiState: StateFlow<SettingsUxState> = combine(mState, interactor.server, ::toUxState)
+    override val uiState: StateFlow<SettingsUxState> = combine(mState, interactor.server, interactor.openUploads, ::toUxState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUxState())
 
     override var uiCallbacks: SettingsViewModelContract.UiCallbacks? = null
 
-    private fun toUxState(state: State, server: ServerSettings?): SettingsUxState {
+    private fun toUxState(state: State, server: ServerSettings?, openUploads: Int): SettingsUxState {
         val addresses = server?.addresses.orEmpty()
         val index = addresses.indexOfFirst { it.id == state.menuFor }
         return SettingsUxState(
@@ -59,6 +60,8 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
                 AddressMenuUxState(it, canMoveUp = index > 0, canMoveDown = index < addresses.lastIndex, canRemove = addresses.size > 1)
             },
             adding = state.adding,
+            openUploads = openUploads,
+            asksSignOut = state.asksSignOut,
             asksChangeServer = state.asksChangeServer,
             isSigningOut = state.leaving == Leaving.SignOut,
             isChangingServer = state.leaving == Leaving.ChangeServer,
@@ -134,7 +137,19 @@ class SettingsViewModel(private val interactor: SettingsInteractor) :
         viewModelScope.launch { interactor.dismissHomeHint() }
     }
 
-    override fun onSignOut() = leave(Leaving.SignOut) { interactor.signOut() }
+    override fun onSignOut() {
+        if (uiState.value.openUploads > 0) mState.upd { if (leaving == null) copy(asksSignOut = true) else this } else signOut()
+    }
+
+    override fun onSignOutDismissed() = mState.upd { copy(asksSignOut = false) }
+
+    override fun onSignOutConfirmed() {
+        if (!mState.value.asksSignOut) return
+        onSignOutDismissed()
+        signOut()
+    }
+
+    private fun signOut() = leave(Leaving.SignOut) { interactor.signOut() }
 
     override fun onChangeServer() = mState.upd { if (leaving == null) copy(asksChangeServer = true) else this }
 

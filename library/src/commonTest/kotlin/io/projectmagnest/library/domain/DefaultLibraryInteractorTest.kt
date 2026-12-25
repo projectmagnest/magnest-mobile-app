@@ -1,5 +1,9 @@
 package io.projectmagnest.library.domain
 
+import kotlin.time.Instant
+import io.projectmagnest.uploadqueue.UploadState
+import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -26,13 +30,17 @@ class DefaultLibraryInteractorTest {
     private val servers = FakeServers()
     private val manager = FakeServerManager()
     private val service = FakeLibraryService(total = 60)
+    private val uploads = FakeUploadQueue()
+    private val foreground = object : AppForegroundWatch {
+        override val isForeground = MutableStateFlow(true)
+    }
 
     private fun TestScope.interactor(): DefaultLibraryInteractor {
         val files = FileUrlResolver(FilesConfig("api/v1/items/"), servers)
         val kept = KeptLibrary(FakeLocalFiles(), Json)
         val keeper = LibraryKeeper(auth, service, kept, FakeKeptImages(), files, backgroundScope)
         keeper.start()
-        return DefaultLibraryInteractor(service, kept, keeper, files, manager, servers, auth)
+        return DefaultLibraryInteractor(service, kept, keeper, files, manager, servers, auth, uploads, foreground)
     }
 
     @Test
@@ -86,6 +94,48 @@ class DefaultLibraryInteractorTest {
         runCurrent()
 
         assertEquals(listOf(ServerContact(0), ServerContact(1), ServerContact(2), ServerContact(2, isLost = true), ServerContact(3)), seen)
+    }
+
+    private fun TestScope.connectedTimes(): () -> Int {
+        val address = requireNotNull(ServerAddress.ofBaseUrl("http://192.168.1.20/"))
+        manager.connection.value = ServerConnection.Connected(address, address.toServer("key/1"))
+        var last = ServerContact()
+        backgroundScope.launch { interactor().contact.collect { last = it } }
+        runCurrent()
+        return {
+            runCurrent()
+            last.times
+        }
+    }
+
+    /** MOB-IMG-8: what the phone saved is in the grid without a pull, but a batch does not reload it for every image. */
+    @Test
+    fun `the library is loaded again once a batch of uploads has arrived`() = runTest {
+        val done = UploadState.Finished(Instant.fromEpochSeconds(0))
+        uploads.hold(done)
+        val times = connectedTimes()
+        assertEquals(1, times())
+
+        uploads.hold(done, UploadState.Uploading(1), UploadState.Waiting)
+        assertEquals(1, times())
+        uploads.hold(done, done, UploadState.Waiting)
+        assertEquals(1, times())
+        uploads.hold(done, done, UploadState.AlreadySaved("i"))
+        assertEquals(2, times())
+
+        uploads.hold(done)
+        assertEquals(2, times(), "what leaves the list after a day is no news")
+    }
+
+    @Test
+    fun `the library is loaded again when the user returns to the app`() = runTest {
+        val times = connectedTimes()
+
+        foreground.isForeground.value = false
+        assertEquals(1, times())
+        foreground.isForeground.value = true
+
+        assertEquals(2, times())
     }
 
     @Test

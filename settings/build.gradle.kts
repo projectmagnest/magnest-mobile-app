@@ -14,6 +14,7 @@ kotlin {
             implementation(project(":files"))
             implementation(project(":network"))
             implementation(project(":server"))
+            implementation(project(":upload-queue")) // what would be lost by signing out
         }
     }
 }

@@ -14,7 +14,16 @@ updated with the code.
 
 The sheet asks for the collection and for the original or a compressed image, and starts with the last choice. A new collection is created
 on "Save". After "Save" a short message replaces the sheet, and the other app can be used again. The images are in the upload queue on the
-phone, also when the server cannot be reached. **They are not sent yet: sending is not built.**
+phone, also when the server cannot be reached. They are sent one after another, also when the app
+is closed or the phone was restarted, and wait as long as it takes. "See uploads" and Settings lead to the upload queue: what waits and why,
+what needs the user, and what arrived in the last day.
+
+An image that is in the library already is not saved twice: the queue offers to open it, to save it anyway or to delete it. If the chosen
+collection was deleted meanwhile, the image goes to Unsorted, and the queue says so. HEIC photos become JPEG on the phone, because the
+server does not accept HEIC. Everything else is sent as it is.
+
+The images belong to the server and the user they were saved for. When a session ends by itself they wait for the next sign-in. "Sign out",
+"Change server" and signing in as somebody else delete them; the app asks before.
 
 Images are copied into the app the moment they are shared, because the other app may withdraw them. The copies are never part of a backup.
 Without a server the sheet offers to connect, and the images are not kept.
@@ -25,6 +34,10 @@ Without a server the sheet offers to connect, and the images are not kept.
 |---|---|---|
 | Largest file that is copied at all | 250 MB | `DraftLimits` |
 | Leftovers of a killed sheet are deleted | 30 s after the next start | `FileDrafts` |
+| Pause after a failed try, app running | 5 s, doubled up to 60 s; none once the server answers again | `UploadEngine` |
+| Pause between tries in the background | 30 s, doubled up to 15 min | `WorkManagerUploads` |
+| Finished uploads stay in the list | 1 day | `UploadEngine` |
+| Message after "Save" | 7 s | `SaveSheetViewModel` |
 
 | # | Situation | Expected result | Pinned by |
 |---|---|---|---|
@@ -42,8 +55,19 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 12 | The admin allows no originals | No switch; images are compressed | `SaveSheetViewModelTest` |
 | 13 | A file or an image above the server's limits | "Cannot save" with both numbers; the others are saved | `SaveSheetViewModelTest` |
 | 14 | The server cannot be reached | A note; saving works, a new collection does not | `SaveSheetViewModelTest` |
-| 15 | No free space on the phone | Nothing is saved, and the sheet says so | `UploadQueueTest` |
+| 15 | No free space on the phone | Nothing is saved, and the sheet says so | `UploadStoreTest` |
 | 16 | Another user signs in | Collections and last choice of the first one are gone | `DefaultSavingInteractorTest` |
+| 17 | The connection breaks during an upload | It is sent again; one copy in the library | `UploadEngineTest`, `ImageSenderTest` |
+| 18 | The app is opened during an upload | The upload goes on | `DefaultServerManagerTest` |
+| 19 | The phone is restarted with images waiting | They are sent without opening the app | by hand |
+| 20 | The same image again | "Already saved in your library" with "Open", "Save anyway", "Delete" | `UploadEngineTest` |
+| 21 | The collection was deleted meanwhile | "Saved to Unsorted, because …" with "Open" | `UploadEngineTest` |
+| 22 | The session was ended | "Waiting until you sign in"; sent after signing in as the same user | `UploadEngineTest` |
+| 23 | "Sign out" while images wait | Asks with their number; then nothing of them is left on the phone | `SettingsViewModelTest` |
+| 24 | A batch arrives, or the app is opened again | The library shows the new images without a pull | `DefaultLibraryInteractorTest` |
+
+A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
+opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.
 
 ## Part 3 — for developers
 
@@ -54,11 +78,17 @@ Without a server the sheet offers to connect, and the images are not kept.
 4. `RememberedChoices` shows what is known, `SaveChoicesService` asks the server.
 5. "Save" waits for the copies, creates the new collection and moves the draft's folder into `UploadQueue`.
 6. When the ViewModel is cleared, a draft that was not saved is deleted.
+7. `UploadEngine` sends while the process lives; `WorkManagerUploads` starts the process again and keeps it alive.
+8. `ImageSender` streams the file and turns the answer into a `SendResult`; `UploadStore` keeps the outcome next to the image.
+9. `EntryRequests` in the host opens the queue for "See uploads" once the library is there.
 
 | Area | Test class |
 |---|---|
 | Real format, animation | `ImageFormatTest`, `DefaultImageInspectorTest` |
 | Copies and their end | `FileDraftsTest` |
 | Collections, rules, last choice | `DefaultSavingInteractorTest`, `SaveChoicesServiceTest` |
-| The queue on the disk | `UploadQueueTest` |
+| The queue on the disk | `UploadStoreTest` |
+| Order, pauses, outcomes, other users | `UploadEngineTest` |
+| The request and its answers | `ImageSenderTest` |
+| What the queue shows | `QueueViewModelTest` |
 | What the sheet shows | `SaveSheetViewModelTest` |

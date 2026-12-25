@@ -7,6 +7,9 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-26 — amend, capture
+- dimens: token `stateIcon`, the round picture of an empty screen (MOB-IMG-12)
+
 ## 2026-12-25 — amend, capture
 - uikit: `MagnestSegmentedControl`, `MagnestRadioRow`; icon `ArrowUp`; token `listInSheet` (MOB-IMG-2, 3)
 - images-ui: `MagnestLocalImage` for files on the phone; token `thumbnail` (MOB-IMG-1)

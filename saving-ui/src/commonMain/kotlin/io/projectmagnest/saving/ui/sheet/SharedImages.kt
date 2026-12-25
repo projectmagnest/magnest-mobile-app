@@ -95,7 +95,7 @@ private fun RefusedBanner(state: SaveSheetUxState.Images) {
 }
 
 @Composable
-private fun ImageProblem.describe(): String = when (this) {
+internal fun ImageProblem.describe(): String = when (this) {
     is ImageProblem.FileTooLarge -> stringResource(Res.string.saving_refused_file_size, size, limit)
     is ImageProblem.TooManyPixels -> stringResource(Res.string.saving_refused_pixels, megapixels, limit)
     is ImageProblem.Local -> stringResource(

@@ -74,6 +74,11 @@ internal class FakeQueue(var hasRoom: Boolean = true) : UploadQueue {
         if (hasRoom) added += folder.toString() to batch
         return hasRoom
     }
+    override fun retryNow() = Unit
+    override suspend fun retry(id: String) = Unit
+    override suspend fun saveAnyway(id: String) = Unit
+    override suspend fun delete(id: String) = Unit
+    override suspend fun deleteAll() = Unit
 }
 
 internal class FakeServerManager : ServerManager {

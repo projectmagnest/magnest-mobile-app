@@ -12,6 +12,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.http.takeFrom
 import io.ktor.util.AttributeKey
 import kotlinx.io.IOException
 import io.projectmagnest.libcommon.build.AppBuild
@@ -137,4 +138,13 @@ class ServerHttpClientFactory internal constructor(
 
         private const val TIMEOUT_MILLIS = 20_000L
     }
+}
+
+/**
+ * Sends the request to [server] and to no other one: when the app has moved to another server or address meanwhile, the request fails
+ * before anything is sent. For a client of its own; [ApiClient] does this by itself.
+ */
+fun HttpRequestBuilder.sendTo(server: Server) {
+    url.takeFrom(server.baseUrl)
+    attributes.put(ServerHttpClientFactory.ServerKey, server)
 }

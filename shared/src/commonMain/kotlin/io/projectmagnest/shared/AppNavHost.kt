@@ -76,6 +76,7 @@ internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
 internal fun AppNavHost(
     hostExtensions: Set<HostExtension>,
     banner: HostBanner,
+    entryRequests: EntryRequests,
     startRoute: String,
     modifier: Modifier = Modifier,
 ) {
@@ -91,6 +92,8 @@ internal fun AppNavHost(
         navController.addOnDestinationChangedListener(listener)
         onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
+
+    FollowEntryRequests(entryRequests, navController)
 
     CompositionLocalProvider(
         LocalAppStatusBarController provides statusBarController,

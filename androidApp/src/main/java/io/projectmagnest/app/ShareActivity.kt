@@ -20,7 +20,15 @@ class ShareActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val images = intent.sharedImages()
         drawEdgeToEdge()
-        setContent { (application as App).shared.ShareContent(images, ::makeRoom, onClose = ::finish, onConnect = ::openApp) }
+        setContent {
+            (application as App).shared.ShareContent(
+                images = images,
+                onSaved = ::makeRoom,
+                onClose = ::finish,
+                onConnect = { openApp(MainActivity.open(this)) },
+                onSeeUploads = { openApp(MainActivity.uploads(this)) },
+            )
+        }
     }
 
     /**
@@ -39,8 +47,8 @@ class ShareActivity : ComponentActivity() {
         return true
     }
 
-    private fun openApp() {
-        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    private fun openApp(intent: Intent) {
+        startActivity(intent)
         finish()
     }
 }

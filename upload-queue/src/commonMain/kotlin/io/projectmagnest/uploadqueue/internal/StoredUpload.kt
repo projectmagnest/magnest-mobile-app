@@ -1,14 +1,52 @@
 package io.projectmagnest.uploadqueue.internal
 
 import kotlinx.io.files.Path
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
-import io.projectmagnest.uploadqueue.QueuedUpload
 import io.projectmagnest.uploadqueue.SaveQuality
+import io.projectmagnest.uploadqueue.UploadProblem
 import io.projectmagnest.uploadqueue.UploadTarget
 import kotlin.time.Instant
+
+/**
+ * One image of the queue as it lies on the phone.
+ *
+ * @param key identifies this save for the server: a repeated request with it never makes a second copy.
+ * @param file the image; after it was sent, the small picture that is left.
+ * @param outcome `null` while it has to be sent.
+ */
+data class Upload(
+    val id: String,
+    val key: String,
+    val owner: SessionOwner,
+    val target: UploadTarget,
+    val quality: SaveQuality,
+    val image: LocalImage,
+    val name: String?,
+    val file: Path,
+    val addedAt: Instant,
+    val savesDuplicate: Boolean = false,
+    val missingCollection: String? = null,
+    val outcome: Outcome? = null,
+)
+
+@Serializable
+sealed interface Outcome {
+    @Serializable
+    @SerialName("duplicate")
+    data class Duplicate(val itemId: String) : Outcome
+
+    @Serializable
+    @SerialName("failed")
+    data class Failed(val problem: UploadProblem) : Outcome
+
+    @Serializable
+    @SerialName("finished")
+    data class Finished(val at: Instant, val itemId: String? = null) : Outcome
+}
 
 /** The description next to an image. An update of the app reads what an older version wrote: new fields need a default. */
 @Serializable
@@ -26,9 +64,12 @@ internal data class StoredUpload(
     val isAnimated: Boolean = false,
     val name: String? = null,
     val addedAt: Instant,
+    val savesDuplicate: Boolean = false,
+    val missingCollection: String? = null,
+    val outcome: Outcome? = null,
 )
 
-internal fun QueuedUpload.toStored() = StoredUpload(
+internal fun Upload.toStored() = StoredUpload(
     key = key,
     serverId = owner.serverId,
     userId = owner.userId,
@@ -42,9 +83,12 @@ internal fun QueuedUpload.toStored() = StoredUpload(
     isAnimated = image.isAnimated,
     name = name,
     addedAt = addedAt,
+    savesDuplicate = savesDuplicate,
+    missingCollection = missingCollection,
+    outcome = outcome,
 )
 
-internal fun StoredUpload.toUpload(id: String, file: Path) = QueuedUpload(
+internal fun StoredUpload.toUpload(id: String, file: Path) = Upload(
     id = id,
     key = key,
     owner = SessionOwner(serverId, userId),
@@ -54,4 +98,7 @@ internal fun StoredUpload.toUpload(id: String, file: Path) = QueuedUpload(
     name = name,
     file = file,
     addedAt = addedAt,
+    savesDuplicate = savesDuplicate,
+    missingCollection = missingCollection,
+    outcome = outcome,
 )

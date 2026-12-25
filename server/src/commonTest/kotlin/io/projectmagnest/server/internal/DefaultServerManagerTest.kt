@@ -299,19 +299,33 @@ class DefaultServerManagerTest {
     }
 
     @Test
-    fun `returning to the app asks for a new proof`() = runTest {
+    fun `returning to the app asks the server without ending what runs`() = runTest {
         val env = connectedEnv()
         val before = env.manager.connection.value
-        val drops = env.drops
+        val upload = async { runCatching { env.manager.whileProven(Server(home.baseUrl, MY_KEY)) { awaitCancellation() } } }
+        env.network.asked.clear()
 
         env.isForeground.value = false
         settle()
         env.isForeground.value = true
         settle()
 
-        assertEquals(home, env.usedAddress())
-        assertFalse(before === env.manager.connection.value)
-        assertEquals(drops + 1, env.drops)
+        assertEquals(1, env.network.asked.size)
+        assertTrue(before === env.manager.connection.value)
+        assertTrue(upload.isActive)
+        upload.cancel()
+    }
+
+    @Test
+    fun `returning to the app finds the other address when the first one is gone`() = runTest {
+        val env = connectedEnv()
+        env.isForeground.value = false
+        env.network.hosts -= homeHost
+        settle()
+        env.isForeground.value = true
+        settle()
+
+        assertEquals(away, env.usedAddress())
     }
 
     @Test

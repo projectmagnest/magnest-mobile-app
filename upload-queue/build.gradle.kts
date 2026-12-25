@@ -18,10 +18,18 @@ kotlin {
             api(project(":local-images"))
             implementation(project(":lib-common"))
             implementation(project(":files")) // the folder outside of backups
+            implementation(project(":network"))
+            implementation(project(":api-client")) // the shape of the server's answer
+            implementation(project(":server")) // whether the server is reached
             implementation(libs.kotlinx.serialization.json)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.work.runtime)
+            implementation(libs.androidx.core.ktx)
         }
         commonTest.dependencies {
             implementation(project(":core-testing"))
+            implementation(libs.ktor.client.mock)
         }
     }
 }

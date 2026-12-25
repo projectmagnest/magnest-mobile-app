@@ -66,6 +66,9 @@ interface SettingsInteractor {
     /** `null` while no server is connected. */
     val server: Flow<ServerSettings?>
 
+    /** Images in the upload queue that have not reached the server, also those that need the user. */
+    val openUploads: Flow<Int>
+
     /** Checks what the user typed and adds it as the last address, if the app's server answers there. Needs no new sign-in. */
     suspend fun addAddress(typed: String): AddResult
 
@@ -78,9 +81,9 @@ interface SettingsInteractor {
     /** Hides the hint for this server for good. */
     suspend fun dismissHomeHint()
 
-    /** Ends the access on the server too. The server's addresses stay (MOB-CONN-10). */
+    /** Ends the access on the server too. The server's addresses stay, the upload queue is deleted (MOB-CONN-10). */
     suspend fun signOut()
 
-    /** Signs out and forgets the server with all its addresses (MOB-CONN-10). */
+    /** Signs out and forgets the server with all its addresses; the upload queue is deleted (MOB-CONN-10). */
     suspend fun changeServer()
 }

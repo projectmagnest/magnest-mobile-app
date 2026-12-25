@@ -95,6 +95,9 @@ class SaveSheetViewModelTest {
             override fun connect() {
                 closed += "connect"
             }
+            override fun seeUploads() {
+                closed += "uploads"
+            }
         }
     }
 
@@ -311,10 +314,19 @@ class SaveSheetViewModelTest {
         assertEquals(SaveSheetUxState.Saved(2, "Mountains"), vm.uiState.value)
         assertEquals(emptyList(), closed)
 
-        advanceTimeBy(5_000)
+        advanceTimeBy(7_000)
         runCurrent()
 
         assertEquals(listOf("close"), closed)
+    }
+
+    @Test
+    fun `the message leads to the uploads`() = runMainTest {
+        val vm = sheet(ready(0))
+        vm.onSave()
+        vm.onSeeUploads()
+
+        assertEquals(listOf("uploads"), closed)
     }
 
     @Test

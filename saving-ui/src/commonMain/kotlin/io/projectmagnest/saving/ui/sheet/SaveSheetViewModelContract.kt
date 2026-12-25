@@ -110,6 +110,7 @@ interface SaveSheetViewModelContract {
     interface UiCallbacks {
         fun close()
         fun connect()
+        fun seeUploads()
     }
 
     val uiState: StateFlow<SaveSheetUxState>
@@ -133,4 +134,5 @@ interface SaveSheetViewModelContract {
     /** Cancel, Close, a tap beside the sheet and "back": nothing is saved and nothing stays on the phone. */
     fun onCancel()
     fun onConnect()
+    fun onSeeUploads()
 }
