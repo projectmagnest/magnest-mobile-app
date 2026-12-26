@@ -1,0 +1,51 @@
+package io.projectmagnest.item.domain
+
+import io.projectmagnest.item.domain.export.ImageExport
+import kotlinx.coroutines.flow.first
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.StoredImages
+import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.StoredFile
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ImageDetailsSource
+import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.OpenedGridHolder
+import io.projectmagnest.content.mediumPreviewUrl
+import io.projectmagnest.content.smallPreviewUrl
+import io.projectmagnest.files.FileUrlResolver
+import kotlinx.coroutines.flow.StateFlow
+
+@Inject
+@ContributesBinding(AppScope::class, binding = binding<ItemInteractor>())
+class DefaultItemInteractor internal constructor(
+    private val images: ImageDetailsSource,
+    private val opened: OpenedGridHolder,
+    private val storedImages: StoredImages,
+    private val files: FileUrlResolver,
+    private val goneContent: GoneContent,
+    private val session: ContentSession,
+    private val export: ImageExport,
+) : ItemInteractor, ContentSession by session, ImageExport by export {
+
+    override val gone: StateFlow<Set<String>> = goneContent.ids
+
+    override fun takeOpened(grid: ImageGrid, imageId: String) = opened.take(grid, imageId)
+
+    override suspend fun details(imageId: String, grid: ImageGrid?) = images.details(imageId, grid)
+
+    override suspend fun stored(imageId: String, file: StoredFile?): StoredImageResult {
+        val owner = session.source.first()?.owner ?: return StoredImageResult.Failed(ListFailure.Unavailable)
+        val result = storedImages.get(owner, imageId, file)
+        if (result == StoredImageResult.Failed(ListFailure.Gone)) goneContent.report(imageId)
+        return result
+    }
+
+    override fun smallUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
+
+    override fun mediumUrl(imageId: String): String? = files.mediumPreviewUrl(imageId)
+}

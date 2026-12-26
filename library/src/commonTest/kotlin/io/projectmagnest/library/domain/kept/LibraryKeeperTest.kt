@@ -6,16 +6,17 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import io.projectmagnest.content.GoneContent
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
 import io.projectmagnest.library.domain.Alex
 import io.projectmagnest.library.domain.Bea
 import io.projectmagnest.library.domain.FakeAuth
 import io.projectmagnest.library.domain.FakeKeptImages
-import io.projectmagnest.library.domain.FakeLibraryService
+import io.projectmagnest.library.domain.FakeImageLists
 import io.projectmagnest.library.domain.FakeLocalFiles
 import io.projectmagnest.library.domain.FakeServers
-import io.projectmagnest.library.domain.LibraryOwner
+import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.library.domain.ended
 import io.projectmagnest.library.domain.image
 import io.projectmagnest.library.domain.signedIn
@@ -28,15 +29,17 @@ import kotlin.test.assertEquals
 class LibraryKeeperTest {
 
     private val auth = FakeAuth()
-    private val service = FakeLibraryService(total = 1000)
+    private val lists = FakeImageLists(total = 1000)
     private val images = FakeKeptImages()
+    private val gone = GoneContent()
     private val kept = KeptLibrary(FakeLocalFiles(), Json)
 
     private fun TestScope.keeper() = LibraryKeeper(
         auth,
-        service,
+        lists,
         kept,
         images,
+        gone,
         FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers()),
         backgroundScope,
     ).also {
@@ -44,18 +47,18 @@ class LibraryKeeperTest {
         runCurrent()
     }
 
-    private suspend fun keptBy(owner: LibraryOwner) = kept.images(owner).first()
+    private suspend fun keptBy(owner: SessionOwner) = kept.images(owner).first()
 
     @Test
     fun `the newest 300 are kept with their previews`() = runTest {
         auth.authState.value = Alex.signedIn()
         val keeper = keeper()
-        assertEquals(emptyList(), service.cursors)
+        assertEquals(emptyList(), lists.cursors)
 
         keeper.renew()
         runCurrent()
 
-        assertEquals(listOf(null, "100", "200"), service.cursors)
+        assertEquals(listOf(null, "100", "200"), lists.cursors)
         assertEquals(List(300, ::image), keptBy(Alex))
         assertEquals(300, images.kept.size)
         assertEquals("http://192.168.1.20/api/v1/items/i0/preview/small", images.kept.first())
@@ -65,7 +68,7 @@ class LibraryKeeperTest {
     fun `an image that was deleted on the server is no longer kept`() = runTest {
         auth.authState.value = Alex.signedIn()
         kept.write(Alex, List(3, ::image))
-        service.total = 2
+        lists.total = 2
 
         keeper().renew()
         runCurrent()
@@ -74,9 +77,21 @@ class LibraryKeeperTest {
     }
 
     @Test
+    fun `an image that a screen found deleted is no longer kept`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        kept.write(Alex, List(3, ::image))
+        keeper()
+
+        gone.report("i1")
+        runCurrent()
+
+        assertEquals(listOf(image(0), image(2)), keptBy(Alex))
+    }
+
+    @Test
     fun `a renewal that breaks off keeps the older list and the first one keeps what it has`() = runTest {
         auth.authState.value = Alex.signedIn()
-        service.failsAt = "100"
+        lists.failsAt = "100"
         val keeper = keeper()
 
         keeper.renew()

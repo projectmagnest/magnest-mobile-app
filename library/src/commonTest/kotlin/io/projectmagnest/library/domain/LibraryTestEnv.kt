@@ -5,19 +5,22 @@ import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.files.KeptImages
 import io.projectmagnest.files.local.LocalFiles
-import io.projectmagnest.library.domain.network.LibraryService
+import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.ImageLists
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.ServerImage
+import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.network.server.Server
 import io.projectmagnest.network.server.ServerProvider
-import io.projectmagnest.server.ServerAddress
-import io.projectmagnest.server.ServerConnection
-import io.projectmagnest.server.ServerManager
+import kotlin.test.assertEquals
 import kotlin.time.Instant
 
-internal val Alex = LibraryOwner("key/1", "alex")
-internal val Bea = LibraryOwner("key/1", "bea")
+internal val Alex = SessionOwner("key/1", "alex")
+internal val Bea = SessionOwner("key/1", "bea")
 
 /** Image 0 is the newest. */
-internal fun image(number: Int) = LibraryImage("i$number", 400, 300, Instant.fromEpochSeconds(1_000_000L - number), title = "Title $number")
+internal fun image(number: Int) = ServerImage("i$number", 400, 300, Instant.fromEpochSeconds(1_000_000L - number), title = "Title $number")
 
 internal class FakeLocalFiles : LocalFiles {
     val files = mutableMapOf<String, String>()
@@ -43,15 +46,16 @@ internal class FakeKeptImages : KeptImages {
 }
 
 /** A server with [total] images. The cursor is the number of the next image. */
-internal class FakeLibraryService(var total: Int) : LibraryService {
+internal class FakeImageLists(var total: Int) : ImageLists {
     var failsAt: String? = NEVER
     val cursors = mutableListOf<String?>()
-    override suspend fun page(cursor: String?, size: Int): LibraryPageResult {
+    override suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> {
+        assertEquals(ImageGrid.Library, grid)
         cursors += cursor
-        if (cursor == failsAt) return LibraryPageResult.Unavailable
+        if (cursor == failsAt) return ListPageResult.Failed(ListFailure.Unavailable)
         val from = cursor?.toInt() ?: 0
         val to = minOf(from + size, total)
-        return LibraryPageResult.Loaded((from until to).map(::image), if (to < total) "$to" else null)
+        return ListPageResult.Loaded((from until to).map(::image), if (to < total) "$to" else null)
     }
 
     companion object {
@@ -70,22 +74,8 @@ internal class FakeServers(server: Server? = Server("http://192.168.1.20/", id =
     override val current = MutableStateFlow(server)
 }
 
-internal class FakeServerManager : ServerManager {
-    override val connection = MutableStateFlow<ServerConnection>(ServerConnection.Checking)
-    override val addresses = MutableStateFlow(emptyList<ServerAddress>())
-    var tries = 0
-    override suspend fun connect(address: ServerAddress, identityKey: String) = Unit
-    override suspend fun add(address: ServerAddress, identityKey: String) = true
-    override suspend fun remove(address: ServerAddress) = Unit
-    override suspend fun move(address: ServerAddress, by: Int) = Unit
-    override suspend fun forget() = Unit
-    override fun tryAgain() {
-        tries++
-    }
-}
+internal fun SessionOwner.signedIn() = AuthState.Authenticated(serverId, userId)
 
-internal fun LibraryOwner.signedIn() = AuthState.Authenticated(serverId, userId)
+internal fun SessionOwner.ended() = AuthState.Unauthenticated(serverId, AuthState.Reason.SESSION_REVOKED, userId = userId)
 
-internal fun LibraryOwner.ended() = AuthState.Unauthenticated(serverId, AuthState.Reason.SESSION_REVOKED, userId = userId)
-
-internal fun LibraryOwner.signedOut() = AuthState.Unauthenticated(serverId, AuthState.Reason.SIGNED_OUT)
+internal fun SessionOwner.signedOut() = AuthState.Unauthenticated(serverId, AuthState.Reason.SIGNED_OUT)

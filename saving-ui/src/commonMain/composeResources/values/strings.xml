@@ -142,8 +142,6 @@
     <string name="saving_queue_retry_now">Retry now</string>
     <string name="saving_queue_empty_title">Nothing waiting</string>
     <string name="saving_queue_empty_message">Everything you saved has reached your server.</string>
-    <string name="saving_saved_image_title">In your library</string>
-    <string name="saving_saved_image_description">The image in your library</string>
 
     <string name="saving_not_connected_title">Connect to your server first</string>
     <string name="saving_not_connected_message">Magnest saves images on your own server. Connect the app, then share the image again.</string>

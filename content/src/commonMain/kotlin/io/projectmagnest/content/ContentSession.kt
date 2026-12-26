@@ -1,0 +1,26 @@
+package io.projectmagnest.content
+
+import io.projectmagnest.auth.SessionOwner
+import kotlinx.coroutines.flow.Flow
+
+/** @param address where the owner's server is reached right now. It changes between home and away; what belongs to the owner does not. */
+data class ContentSource(val owner: SessionOwner, val address: String)
+
+/**
+ * @param times how often the server was reached since the app started. Every new time, what is on screen may be out of date.
+ * @param isLost no address works. The host tells the user, the screen does not.
+ */
+data class ServerContact(val times: Int = 0, val isLost: Boolean = false)
+
+/** Whose images are shown, and when they are worth loading again. The same for every screen with content of the server (PRJ-SRV-11). */
+interface ContentSession {
+
+    /** `null` while nobody is signed in. A session that ended on its own keeps its content. */
+    val source: Flow<ContentSource?>
+
+    /** Emits the current state first. */
+    val contact: Flow<ServerContact>
+
+    /** The user asks for the server: does not wait for the next quiet try. Does nothing while it is reached. */
+    fun findServer()
+}

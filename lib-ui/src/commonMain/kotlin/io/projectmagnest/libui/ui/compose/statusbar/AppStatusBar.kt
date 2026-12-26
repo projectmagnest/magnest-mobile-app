@@ -44,6 +44,8 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
  * host feeds it from [AppStatusBarController] and [AppMenuController].
  *
  * It pads itself below the system status bar (the activity is edge-to-edge) and paints its surface behind it.
+ *
+ * @param isOverImage a screen that has the whole window draws it itself, over an image: see-through, and without a line below.
  */
 @Composable
 fun AppStatusBar(
@@ -51,10 +53,16 @@ fun AppStatusBar(
     modifier: Modifier = Modifier,
     onMenuClick: (() -> Unit)? = null,
     menuContentDescription: String? = null,
+    backContentDescription: String? = null,
+    isOverImage: Boolean = false,
 ) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
-    Column(modifier = modifier.fillMaxWidth().background(colors.surface).statusBarsPadding()) {
+    Column(
+        modifier = modifier.fillMaxWidth().background(
+            if (isOverImage) colors.imageBackdrop.copy(alpha = OVER_IMAGE_ALPHA) else colors.surface,
+        ).statusBarsPadding(),
+    ) {
         Row(
             modifier = Modifier
                 // In landscape the navigation buttons sit beside the content and would cover the actions.
@@ -67,7 +75,7 @@ fun AppStatusBar(
         ) {
             val onBack = config.onBack
             if (onBack != null) {
-                BarIconButton(MagnestIcons.ArrowBack, contentDescription = null, onClick = onBack)
+                BarIconButton(MagnestIcons.ArrowBack, backContentDescription, onClick = onBack)
             } else {
                 Spacer(Modifier.width(dimens.spaceMedium))
             }
@@ -100,9 +108,12 @@ fun AppStatusBar(
                 BarIconButton(MagnestIcons.Menu, menuContentDescription, onMenuClick)
             }
         }
-        HorizontalDivider(thickness = dimens.borderWidth, color = colors.outline)
+        if (!isOverImage) HorizontalDivider(thickness = dimens.borderWidth, color = colors.outline)
     }
 }
+
+/** Readable over a bright image, and the image can still be seen. */
+private const val OVER_IMAGE_ALPHA = 0.6f
 
 @Composable
 private fun BarIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit) {

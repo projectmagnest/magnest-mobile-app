@@ -24,6 +24,7 @@ class ShareActivity : ComponentActivity() {
         setContent {
             (application as App).shared.ShareContent(
                 images = images,
+                ownIntent = intent.takeIf { it.isFromThisApp() },
                 onSaved = ::makeRoom,
                 onClose = ::finish,
                 onConnect = { openApp(MainActivity.open(this)) },
@@ -56,12 +57,15 @@ class ShareActivity : ComponentActivity() {
     }
 }
 
+/** Only this app can start the entry that is not exported; everybody can put anything into an intent for the exported one. */
+private fun Intent.isFromThisApp(): Boolean = component.let { it != null && it.className != ShareActivity::class.java.name }
+
 /** Another app fills the intent, so reading it can fail in any way. */
 private fun Intent.sharedImages(): List<String> = try {
-    val images = if (action == Intent.ACTION_SEND_MULTIPLE) {
-        IntentCompat.getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-    } else {
+    val images = if (action == Intent.ACTION_SEND) {
         listOf(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java))
+    } else {
+        IntentCompat.getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
     }
     images.filterNotNull().distinct().map(Uri::toString)
 } catch (_: RuntimeException) {

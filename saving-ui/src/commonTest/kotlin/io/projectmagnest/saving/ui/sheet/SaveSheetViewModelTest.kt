@@ -1,5 +1,6 @@
 package io.projectmagnest.saving.ui.sheet
 
+import io.projectmagnest.libui.ui.text.fileSize
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.CompletableDeferred
@@ -24,6 +25,7 @@ import io.projectmagnest.saving.domain.draft.DraftImage
 import io.projectmagnest.saving.domain.draft.DraftResult
 import io.projectmagnest.saving.domain.draft.Refusal
 import io.projectmagnest.saving.domain.frame.FoundFrame
+import io.projectmagnest.saving.ui.SaveInto
 import io.projectmagnest.saving.ui.crop.CropHandle
 import io.projectmagnest.saving.ui.crop.CropKind
 import io.projectmagnest.saving.ui.crop.CropPage
@@ -691,6 +693,33 @@ class SaveSheetViewModelTest {
     }
 
     // endregion
+
+    private fun SaveSheetViewModel.selected() = sheet.collections.rows.filter { it.isSelected }.map { it.name }
+
+    /** MOB-LIB-3: "+" inside a collection, which this phone may not know yet, and in Unsorted. */
+    @Test
+    fun `the place the images were added from is chosen`() = runMainTest {
+        fun opened(into: SaveInto?): SaveSheetViewModel {
+            interactor.answer("a", ready(0))
+            return vm().apply { onImagesShared(listOf("a"), into) }
+        }
+
+        assertEquals(listOf<String?>("Mountains"), opened(null).selected())
+        assertEquals(listOf<String?>("Night skies"), opened(SaveInto("s", "Night skies")).selected())
+        assertEquals(listOf<String?>("Brand new"), opened(SaveInto("n", "Brand new")).selected())
+        assertEquals(listOf<String?>(null), opened(SaveInto(null, null)).selected())
+    }
+
+    @Test
+    fun `the chosen place gives way to another pick and to a collection that is gone`() = runMainTest {
+        interactor.answer("a", ready(0))
+        val vm = vm().apply { onImagesShared(listOf("a"), SaveInto("n", "Brand new")) }
+
+        interactor.choices.value = interactor.choices.value.copy(collections = listOf(Mountains))
+        assertEquals(listOf<String?>(null), vm.selected())
+        vm.onCollectionPicked("m")
+        assertEquals(listOf<String?>("Mountains"), vm.selected())
+    }
 }
 
 class FileSizeTest {

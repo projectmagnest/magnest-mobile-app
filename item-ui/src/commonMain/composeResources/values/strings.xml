@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="item_back">Back</string>
+    <!-- "12 of 48", followed by the name of the collection -->
+    <string name="item_place">%1$d of %2$d</string>
+    <string name="item_library">Library</string>
+    <string name="item_unsorted">Unsorted</string>
+    <string name="item_untitled">Image without a title</string>
+    <!-- Read out: what a tap on the image does -->
+    <string name="item_hide_bars">Hide the bars</string>
+    <string name="item_show_bars">Show the bars</string>
+    <string name="item_gone_title">This image is no longer in your library</string>
+    <string name="item_gone_message">It was deleted, for example in the web app.</string>
+    <string name="item_failure_title">The image could not be loaded</string>
+    <string name="item_failure_message">It is not on this phone, and your server does not answer. It appears as soon as it does.</string>
+    <string name="item_not_allowed">Your server does not allow this phone to see your images. Disconnect it in Settings and connect it again.</string>
+    <string name="item_only_small">Only a small preview is on this phone. The image appears as soon as your server answers.</string>
+    <!-- After zooming in, or for a moving image -->
+    <string name="item_only_preview">This is only the preview. The full image could not be loaded and appears as soon as your server answers.</string>
+    <!-- The bar below the image; %1$s is a date -->
+    <string name="item_saved">Saved %1$s</string>
+    <string name="item_show_details">Show the details</string>
+    <string name="item_title">Title</string>
+    <string name="item_description">Description</string>
+    <string name="item_collections">Collections</string>
+    <string name="item_size">Size</string>
+    <string name="item_pixels">%1$d × %2$d px</string>
+    <string name="item_format">Format</string>
+    <!-- %1$s is a format, such as WebP -->
+    <string name="item_original">%1$s, original</string>
+    <string name="item_compressed">%1$s, compressed</string>
+    <string name="item_file_size">File size</string>
+    <string name="item_saved_on">Saved</string>
+    <string name="item_source">Source</string>
+    <string name="item_screenshot">Screenshot</string>
+    <!-- %1$s is the name of an app -->
+    <string name="item_screenshot_of">Screenshot from %1$s</string>
+    <string name="item_details_no_connection">No connection to your server. You see what this phone knows about the image.</string>
+    <string name="item_share">Share</string>
+    <!-- Read out: the button with three dots -->
+    <string name="item_more">More</string>
+    <string name="item_save_to_phone">Save to phone</string>
+    <!-- %1$s is the name of the file -->
+    <string name="item_save_place">Saved to Pictures › Magnest, as “%1$s”.</string>
+    <string name="item_save_stored">As stored</string>
+    <string name="item_save_jpeg">JPEG</string>
+    <string name="item_save_jpeg_about">Opens everywhere</string>
+    <string name="item_save_png">PNG</string>
+    <string name="item_save_png_about">Larger, without loss</string>
+    <string name="item_save">Save</string>
+    <string name="item_cancel">Cancel</string>
+    <string name="item_saving_to_phone">Saving to your phone…</string>
+    <string name="item_saved_to_phone">Saved to Pictures › Magnest</string>
+    <string name="item_not_saved">The image was not saved</string>
+    <string name="item_not_shared">The image could not be shared</string>
+    <string name="item_export_no_connection">Your server does not answer, or it could not send the image. Try again in a moment.</string>
+    <string name="item_export_signed_out">Sign in to your server again first.</string>
+    <string name="item_export_gone">It is no longer in your library.</string>
+    <string name="item_export_phone">Your phone could not store it. It may be full.</string>
+    <string name="item_retry">Try again</string>
+</resources>

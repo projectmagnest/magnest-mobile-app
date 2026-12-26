@@ -18,13 +18,15 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestTextField | the one stateless text input |
 | TopSnackBar / TopSnackbarHost / TopSnackbarData / TopSnackbarStyle | the banner, its host (host-chrome reference) and its data |
 | MagnestSegmentedControl | one of two or three short options, all visible |
-| MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()` |
+| MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()`; `description` below its text |
 | MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive` |
+| `fileSize(bytes)`, `day(instant)` (`libui.ui.text`) | "412 KB" and "3 December 2026", the same everywhere |
 | MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry |
 | MagnestSwitchRow | a setting that is on or off, with a note about what the current value means |
 | MagnestBottomSheet | modal sheet shown while a state flag is set; the menu of one entry in a list is `AppMenuSheetContent` in it, opened by `MagnestIcons.More` |
 | MagnestDialog | dialog driven by state; actions are kit buttons, with a `MagnestTextField` above them when it asks for one value |
 | MagnestBlockingMessageScreen (+ BlockingAction) | full-screen dead end / permission / failure body with actions |
+| MagnestEmptyMessage | a list without entries: title and one sentence; can be pulled down |
 | MagnestLoader, MagnestLoadingFrame | progress indicator; full-body loading state |
 | MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
 | MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only |

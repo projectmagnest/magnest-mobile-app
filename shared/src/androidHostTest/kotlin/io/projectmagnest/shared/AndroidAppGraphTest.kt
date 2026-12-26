@@ -1,11 +1,16 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.item.domain.export.MediaStoreGallery
+import io.projectmagnest.item.domain.export.SharedCopies
+import io.projectmagnest.content.internal.DefaultStoredImages
+import io.projectmagnest.item.ui.screen.ItemViewModel
 import io.projectmagnest.uploadqueue.internal.UploadNotices
 import io.projectmagnest.uploadqueue.internal.UploadEngine
 import io.projectmagnest.uploadqueue.UploadSettings
 import android.content.ContextWrapper
 import android.content.Intent
 import dev.zacsweers.metro.createGraphFactory
+import io.projectmagnest.collections.domain.kept.CollectionsKeeper
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.lifecycle.AndroidAppForegroundWatch
 import io.projectmagnest.library.domain.kept.LibraryKeeper
@@ -30,7 +35,12 @@ class AndroidAppGraphTest {
 
     @Test
     fun `the start destination's ViewModel comes from the graph`() {
-        assertContains(graph.viewModelProviders.keys, LibraryViewModel::class)
+        assertContains(graph.assistedFactoryProviders.keys, LibraryViewModel::class)
+    }
+
+    @Test
+    fun `the item view's ViewModel comes from the graph`() {
+        assertContains(graph.assistedFactoryProviders.keys, ItemViewModel::class)
     }
 
     @Test
@@ -49,6 +59,11 @@ class AndroidAppGraphTest {
     }
 
     @Test
+    fun `what is kept of another user's collections is deleted without a screen`() {
+        assertEquals(1, graph.startupTasks.count { it is CollectionsKeeper })
+    }
+
+    @Test
     fun `the images of a sheet that was killed are deleted without a screen`() {
         assertEquals(1, graph.startupTasks.count { it is FileDrafts })
     }
@@ -58,5 +73,12 @@ class AndroidAppGraphTest {
         assertEquals(1, graph.startupTasks.count { it is UploadEngine })
         assertEquals(1, graph.startupTasks.count { it is UploadNotices })
         assertEquals(1, graph.startupTasks.count { it is UploadSettings })
+    }
+
+    @Test
+    fun `the files of another user are deleted without a screen`() {
+        assertEquals(1, graph.startupTasks.count { it is DefaultStoredImages })
+        assertEquals(1, graph.startupTasks.count { it is SharedCopies })
+        assertEquals(1, graph.startupTasks.count { it is MediaStoreGallery })
     }
 }

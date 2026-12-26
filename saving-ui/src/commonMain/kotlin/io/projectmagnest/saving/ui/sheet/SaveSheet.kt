@@ -37,6 +37,7 @@ import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.Screenshot
+import io.projectmagnest.saving.ui.SaveInto
 import io.projectmagnest.saving.domain.draft.Refusal
 import io.projectmagnest.saving.ui.crop.CropIntents
 import io.projectmagnest.saving.ui.crop.CropScreen
@@ -68,6 +69,7 @@ import io.projectmagnest.uploadqueue.SaveQuality
 @Composable
 internal fun SaveSheet(
     images: List<String>,
+    into: SaveInto?,
     onSaved: () -> Unit,
     onClose: () -> Unit,
     onConnect: () -> Unit,
@@ -87,7 +89,7 @@ internal fun SaveSheet(
         }
         onDispose { viewModel.uiCallbacks = null }
     }
-    LaunchedEffect(viewModel) { viewModel.onImagesShared(images) }
+    LaunchedEffect(viewModel) { viewModel.onImagesShared(images, into) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     when (val state = uiState) {
@@ -211,7 +213,7 @@ private object NoIntents :
     CropIntents by NoCropIntents {
     override val uiState get() = error("previews pass the state")
     override var uiCallbacks: SaveSheetViewModelContract.UiCallbacks? = null
-    override fun onImagesShared(addresses: List<String>) = Unit
+    override fun onImagesShared(addresses: List<String>, into: SaveInto?) = Unit
     override fun onSearchChange(text: String) = Unit
     override fun onCollectionPicked(id: String?) = Unit
     override fun onNewCollection() = Unit

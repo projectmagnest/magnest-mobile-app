@@ -15,15 +15,16 @@ updated with the code.
 "+" opens the phone's own photo picker. For what the user chose, the same sheet opens as for shared images, see
 [saving images](saving-images.md). The app never asks for access to all photos.
 
-The bar at the bottom has Library and Settings. Each keeps its place while the user is in the other one. "Back" leads from Settings to the
-Library, and from there out of the app.
+The bar at the bottom has Library, [Collections](collections.md) and Settings. Each keeps its place while the user is in another one. "Back"
+leads to the Library, and from there out of the app.
 
 ## Part 2 — for QA
 
 | Constant | Value | Where |
 |---|---|---|
-| Images loaded at once while scrolling | 50 | `LibraryBindings` |
-| Next images are asked for | 20 before the end | `LibraryBindings` |
+| Images loaded at once while scrolling | 50 | `ContentBindings` |
+| Next images are asked for | 20 before the end | `ContentBindings` |
+| Rows loaded again after Android closed the app | up to 1000 | `LiveList` |
 | Images kept on the phone | 300 | `LibraryKeeper` |
 | Room for previews | 250 MB, the least recently used are removed first | `ImageLoaderBindings` |
 
@@ -37,13 +38,16 @@ Library, and from there out of the app.
 | 6 | Pulling down at the top | New images appear at the top | `LibraryViewModelTest` |
 | 7 | More images cannot be loaded | The images stay, with "Try again" below them | `LibraryViewModelTest` |
 | 8 | An image was deleted on the server | It is gone after the next refresh, also from the phone | `LibraryKeeperTest` |
-| 9 | Animated image | A still preview with its format, such as "GIF" | `LibraryServiceTest` |
+| 9 | Animated image | A still preview with its format, such as "GIF" | `ApiImageListsTest` |
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
 | 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
-| 13 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
+| 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
+| 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
 
-Deliberately invisible — do not file as bugs: opening an image and the "…" menu do not exist yet. An image without a title is
+A tap on an image opens the [item view](item-view.md).
+
+Deliberately invisible — do not file as bugs: the "…" menu does not exist yet. An image without a title is
 read out as "Image without a title".
 
 ## Part 3 — for developers
@@ -57,6 +61,7 @@ read out as "Image without a title".
 | Area | Test class |
 |---|---|
 | Screen states | `LibraryViewModelTest` |
-| Columns and cropping | `LibraryGridTest` |
+| Columns and cropping | `MagnestImageGridTest` |
+| When a list is loaded again | `LiveListTest`, `DefaultContentSessionTest` |
 | What stays and what is deleted | `LibraryKeeperTest`, `KeptLibraryTest` |
 | Files outside of backups | `NoBackupFilesTest` |

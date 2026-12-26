@@ -8,31 +8,57 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.library.ui.api.LibraryRoutes
 import io.projectmagnest.libui.ui.compose.uikit.BottomBarItem
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomBar
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.settings.ui.api.SettingsRoutes
 import io.projectmagnest.shared.resources.Res
+import io.projectmagnest.shared.resources.app_part_collections
 import io.projectmagnest.shared.resources.app_part_library
 import io.projectmagnest.shared.resources.app_part_settings
 
-/** The parts of the app that are one tap away (MOB-LIB-1). The first one is where the app opens and where "back" leads. */
-internal enum class MainPart(val route: String, val icon: ImageVector, val label: StringResource) {
+/**
+ * The parts of the app that are one tap away (MOB-LIB-1). The first one is where the app opens and where "back" leads.
+ *
+ * @param route its first screen.
+ * @param inner screens further inside that keep the bar.
+ */
+internal enum class MainPart(
+    val route: String,
+    val icon: ImageVector,
+    val label: StringResource,
+    private val inner: Set<String> = emptySet(),
+) {
     Library(LibraryRoutes.MAIN, MagnestIcons.Grid, Res.string.app_part_library),
+    Collections(
+        CollectionsRoutes.MAIN,
+        MagnestIcons.Folder,
+        Res.string.app_part_collections,
+        inner = setOf(CollectionsRoutes.COLLECTION, CollectionsRoutes.UNSORTED),
+    ),
     Settings(SettingsRoutes.MAIN, MagnestIcons.Settings, Res.string.app_part_settings),
+    ;
+
+    companion object {
+        /** `null` for a screen without the bar. */
+        fun of(route: String?): MainPart? = entries.find { it.route == route || route in it.inner }
+    }
 }
 
-internal fun NavDestination.isMainPart(): Boolean = MainPart.entries.any { it.route == route }
+internal val NavDestination.mainPart: MainPart? get() = MainPart.of(route)
 
-/** Shown on the first screen of a part only. */
 @Composable
 internal fun MainPartsBar(navController: NavHostController) {
     val entry by navController.currentBackStackEntryAsState()
-    val current = entry?.destination?.takeIf { it.isMainPart() } ?: return
+    val current = entry?.destination?.mainPart ?: return
     MagnestBottomBar(
         MainPart.entries.map { part ->
-            BottomBarItem(stringResource(part.label), part.icon, isSelected = part.route == current.route) { navController.open(part) }
+            BottomBarItem(stringResource(part.label), part.icon, isSelected = part == current) {
+                // A tap on the part the user is in leads to its first screen.
+                if (part == current) navController.popBackStack(part.route, inclusive = false) else navController.open(part)
+            }
         },
     )
 }

@@ -43,7 +43,6 @@ class QueueViewModelTest {
         override suspend fun delete(id: String) {
             calls += "delete $id"
         }
-        override fun previewUrl(itemId: String) = null
     }
 
     private fun show(vararg states: UploadState, bytes: Long = 5, missing: String? = null): QueueUxState {

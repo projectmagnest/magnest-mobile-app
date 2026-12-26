@@ -1,0 +1,373 @@
+package io.projectmagnest.item.ui.screen
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import io.projectmagnest.content.downloadName
+import io.projectmagnest.item.domain.export.ExportImage
+import io.projectmagnest.item.domain.export.SharedImage
+import io.projectmagnest.item.domain.export.SaveFormat
+import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.StoredFile
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import io.projectmagnest.content.GridPlace
+import io.projectmagnest.content.ImageDetails
+import io.projectmagnest.content.ImageDetailsResult
+import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ServerImage
+import io.projectmagnest.item.domain.ItemInteractor
+import io.projectmagnest.item.ui.api.ItemRoutes
+import io.projectmagnest.libui.base.BaseViewModel
+import io.projectmagnest.libui.base.state.ViewModelState
+import io.projectmagnest.libui.base.state.upd
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/**
+ * One image full screen, and swiping through the grid it was opened from (MOB-LIB-7).
+ *
+ * The images are those the grid showed at that moment, in that order. A reload of the grid does not change them, so nothing jumps under
+ * the user's finger. At both ends the server says what follows, a few images ahead. A deleted image leaves once the user has moved on.
+ */
+@AssistedInject
+class ItemViewModel(
+    @Assisted private val savedState: SavedStateHandle,
+    private val interactor: ItemInteractor,
+) : BaseViewModel(),
+    ItemViewModelContract {
+
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(ItemViewModel::class)
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): ItemViewModel = create(extras.createSavedStateHandle())
+        fun create(savedState: SavedStateHandle): ItemViewModel
+    }
+
+    /**
+     * @param ids in the order of the grid, the deleted ones included.
+     * @param images what the grid knew.
+     * @param details what the server said, for the images the user came near.
+     * @param isDetailWanted the user zoomed into the current image.
+     * @param file the current image's own file.
+     * @param saveFormat the choice in the open sheet "Save to phone"; `null` while it is closed.
+     * @param attempt counts the user's wishes to try again.
+     */
+    private data class State(
+        val ids: List<String>,
+        val currentId: String,
+        val images: Map<String, ServerImage> = emptyMap(),
+        val details: Map<String, ImageDetails> = emptyMap(),
+        val collectionName: String? = null,
+        val failure: ListFailure? = null,
+        val contactTimes: Int = 0,
+        val address: String? = null,
+        val isDetailWanted: Boolean = false,
+        val file: ItemFile? = null,
+        val attempt: Int = 0,
+        val areBarsShown: Boolean = true,
+        val areDetailsOpen: Boolean = false,
+        val saveFormat: SaveFormat? = null,
+        val isPreparingShare: Boolean = false,
+        val toShare: SharedImage? = null,
+    ) : ViewModelState
+
+    private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
+
+    private data class FileNeed(val id: String, val file: StoredFile?, val isAnimated: Boolean, val contactTimes: Int, val attempt: Int)
+
+    private val grid: ImageGrid? = when (savedState.get<String>(ItemRoutes.ARG_IN)) {
+        ItemRoutes.IN_LIBRARY -> ImageGrid.Library
+        ItemRoutes.IN_UNSORTED -> ImageGrid.Unsorted
+        ItemRoutes.IN_COLLECTION -> savedState.get<String>(ItemRoutes.ARG_COLLECTION)?.let(ImageGrid::Collection)
+        else -> null
+    }
+
+    private var sharing: Job? = null
+
+    private val mState = MutableStateFlow(startState())
+
+    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.gone, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.gone.value))
+
+    private fun startState(): State {
+        val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
+        val areOpen = savedState.get<Boolean>(DETAILS) == true
+        val opened = grid?.let { interactor.takeOpened(it, id) } ?: return State(listOf(id), id, areDetailsOpen = areOpen)
+        return State(
+            opened.images.map {
+                it.id
+            },
+            id,
+            opened.images.associateBy { it.id },
+            collectionName = opened.name,
+            areDetailsOpen = areOpen,
+        )
+    }
+
+    init {
+        viewModelScope.launch { interactor.source.collect { mState.upd { copy(address = it?.address) } } }
+        viewModelScope.launch { interactor.contact.collect { mState.upd { copy(contactTimes = it.times) } } }
+        viewModelScope.launch {
+            mState.map { Need(it.currentId, it.contactTimes, it.attempt) }.distinctUntilChanged().collectLatest { load(it.currentId) }
+        }
+        viewModelScope.launch { mState.map { it.fileNeed() }.distinctUntilChanged().collectLatest { if (it != null) loadFile(it) } }
+    }
+
+    private fun State.fileNeed(): FileNeed? {
+        val isAnimated = image(currentId)?.animatedFormat != null
+        if (!isAnimated && !isDetailWanted) return null
+        return FileNeed(currentId, details[currentId]?.file, isAnimated, contactTimes, attempt)
+    }
+
+    private suspend fun loadFile(need: FileNeed) {
+        if (mState.value.file !is ItemFile.Ready) mState.upd { copy(file = ItemFile.Loading) }
+        val file = when (val result = interactor.stored(need.id, need.file)) {
+            is StoredImageResult.Ready -> ItemFile.Ready(result.path.toString(), need.isAnimated)
+            // Without its details the file cannot be asked for: they come, or they fail.
+            is StoredImageResult.Failed -> if (need.file == null && mState.value.failure == null) ItemFile.Loading else ItemFile.Failed
+        }
+        if (file is ItemFile.Ready || mState.value.file !is ItemFile.Ready) mState.upd { copy(file = file) }
+    }
+
+    /** Always asks again: the image may have been deleted or moved since. */
+    private suspend fun load(id: String) {
+        val result = interactor.details(id, grid)
+        keep(result)
+        val failure = (result as? ImageDetailsResult.Failed)?.failure
+        // Whoever waits for the file waited for these details.
+        mState.upd { copy(failure = failure, file = if (failure != null && file == ItemFile.Loading) ItemFile.Failed else file) }
+        if (grid == null || mState.value.failure.let { it != null && it != ListFailure.Gone }) return
+        val ids = shownIds()
+        val index = ids.indexOf(id)
+        // A neighbour that is deleted leaves before the user gets there.
+        listOf(index + 1, index - 1).mapNotNull(ids::getOrNull).filter {
+            it !in mState.value.details
+        }.forEach { keep(interactor.details(it, grid)) }
+        extend(isForward = true)
+        extend(isForward = false)
+    }
+
+    /** Asks for what follows the last image (or comes before the first), until enough lies ahead of the user. */
+    private suspend fun extend(isForward: Boolean) {
+        val passed = mutableSetOf<String>()
+        while (true) {
+            val ids = shownIds()
+            val index = ids.indexOf(mState.value.currentId)
+            if ((if (isForward) ids.lastIndex - index else index) >= AHEAD) return
+            val fromEnd = if (isForward) ids.asReversed() else ids
+            val edge = fromEnd.firstOrNull { it !in passed && it !in interactor.gone.value } ?: return
+            val details = when (val result = interactor.details(edge, grid).also(::keep)) {
+                is ImageDetailsResult.Loaded -> result.details
+                is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) continue else return
+            }
+            if (details.place == null) {
+                // It was taken out of this grid: the one before it knows how the grid goes on.
+                passed += edge
+                continue
+            }
+            val next = (if (isForward) details.nextId else details.previousId) ?: return
+            // Known already: the grid was sorted anew. Going on would repeat images.
+            if (next in mState.value.ids) return
+            mState.upd { copy(ids = if (isForward) ids.toMutableList().apply { add(next) } else listOf(next) + ids) }
+        }
+    }
+
+    private fun keep(result: ImageDetailsResult) {
+        if (result !is ImageDetailsResult.Loaded) return
+        val details = result.details
+        mState.upd { copy(details = this.details + (details.image.id to details)) }
+    }
+
+    private fun shownIds() = mState.value.shownIds(interactor.gone.value)
+
+    private fun State.shownIds(gone: Set<String>) = ids.filter { it == currentId || it !in gone }
+
+    override fun onShown(id: String) {
+        if (id == mState.value.currentId) return
+        savedState[CURRENT] = id
+        // What the user asked for was about the other image.
+        sharing?.cancel()
+        mState.upd {
+            copy(
+                currentId = id,
+                failure = null,
+                isDetailWanted = false,
+                file = null,
+                saveFormat = null,
+                isPreparingShare = false,
+                toShare = null,
+            )
+        }
+    }
+
+    override fun onDetailWanted(id: String) {
+        if (id == mState.value.currentId) mState.upd { copy(isDetailWanted = true) }
+    }
+
+    override fun onImageTapped() = mState.upd { copy(areBarsShown = !areBarsShown) }
+
+    override fun onDetailsOpened() = showDetails(true)
+
+    override fun onDetailsClosed() = showDetails(false)
+
+    private fun showDetails(areOpen: Boolean) {
+        savedState[DETAILS] = areOpen
+        mState.upd { copy(areDetailsOpen = areOpen) }
+    }
+
+    override fun onShare() {
+        if (mState.value.isPreparingShare) return
+        mState.upd { copy(isPreparingShare = true) }
+        sharing = viewModelScope.launch {
+            // The file is described by the details: they come, or they fail.
+            val state = mState.first { it.currentId in it.details || it.failure != null }
+            val shared = state.toExport()?.let { interactor.share(it) }
+            mState.upd { copy(isPreparingShare = false, toShare = shared) }
+        }
+    }
+
+    override fun onShareOpened() = mState.upd { copy(toShare = null) }
+
+    override fun onSaveOpened() {
+        showDetails(false)
+        mState.upd { copy(saveFormat = SaveFormat.STORED) }
+    }
+
+    override fun onSaveFormatChosen(format: SaveFormat) = mState.upd { copy(saveFormat = format) }
+
+    override fun onSaveClosed() = mState.upd { copy(saveFormat = null) }
+
+    override fun onSaveConfirmed() {
+        val format = mState.value.saveChoice()?.selected ?: return
+        mState.value.toExport()?.let { interactor.save(it, format) }
+        onSaveClosed()
+    }
+
+    private fun State.toExport(): ExportImage? {
+        val image = image(currentId) ?: return null
+        val details = details[currentId]
+        return ExportImage(currentId, downloadName(image.title, details?.fileName, image.savedAt), details?.file)
+    }
+
+    /** Without the details its format is not known, and the server that could convert it does not answer. */
+    private fun State.saveChoice(): ItemSaveChoice? {
+        val selected = saveFormat ?: return null
+        val name = toExport()?.name ?: return null
+        val format = details[currentId]?.file?.format
+        val isStill = image(currentId)?.animatedFormat == null
+        val formats = buildList {
+            add(SaveFormat.STORED)
+            if (isStill && format != null) {
+                if (format != "jpeg") add(SaveFormat.JPEG)
+                if (format != "png") add(SaveFormat.PNG)
+            }
+        }
+        return ItemSaveChoice(name, formats, selected.takeIf { it in formats } ?: SaveFormat.STORED)
+    }
+
+    override fun onRetry() {
+        interactor.findServer()
+        mState.upd { copy(attempt = attempt + 1) }
+    }
+
+    private fun toUxState(state: State, gone: Set<String>): ItemUxState {
+        val ids = state.shownIds(gone)
+        return ItemUxState(
+            pages = ids.map { id ->
+                val image = state.image(id)
+                ItemPage(
+                    id = id,
+                    smallUrl = interactor.smallUrl(id),
+                    mediumUrl = interactor.mediumUrl(id),
+                    title = image?.title,
+                    width = image?.width ?: 0,
+                    height = image?.height ?: 0,
+                    file = state.file.takeIf { id == state.currentId },
+                    isGone = id in gone,
+                )
+            },
+            currentId = state.currentId,
+            origin = origin(state),
+            place = place(state, ids),
+            areBarsShown = state.areBarsShown,
+            contactTimes = state.contactTimes + state.attempt,
+            about = if (state.currentId in gone) null else state.about(),
+            hint = when (state.failure) {
+                null -> ItemHint.Loading.takeIf { state.currentId !in state.details }
+                ListFailure.NotAllowed -> ItemHint.NotAllowed
+                else -> ItemHint.NoConnection
+            },
+            saveChoice = if (state.currentId in gone) null else state.saveChoice(),
+            isPreparingShare = state.isPreparingShare,
+            toShare = state.toShare,
+            areDetailsOpen = state.areDetailsOpen && state.currentId !in gone,
+        )
+    }
+
+    private fun State.about(): ItemAbout? {
+        val image = image(currentId) ?: return null
+        val details = details[currentId]
+        return ItemAbout(
+            savedAt = image.savedAt,
+            width = image.width,
+            height = image.height,
+            title = image.title?.takeIf { it.isNotBlank() },
+            description = details?.description,
+            collections = details?.collections?.values?.toList(),
+            format = details?.file?.format?.let { if (it == "webp") "WebP" else it.uppercase() },
+            isCompressed = details?.isCompressed == true,
+            bytes = details?.file?.size,
+            sourceUrl = details?.sourceUrl,
+            screenshot = details?.screenshot,
+        )
+    }
+
+    private fun State.image(id: String): ServerImage? = details[id]?.image ?: images[id]
+
+    private fun origin(state: State): ItemOrigin = when (grid) {
+        null -> ItemOrigin.Nowhere
+        ImageGrid.Library -> ItemOrigin.Library
+        ImageGrid.Unsorted -> ItemOrigin.Unsorted
+        is ImageGrid.Collection ->
+            ItemOrigin.Collection(state.collectionName ?: state.details.values.firstNotNullOfOrNull { it.collections[grid.id] })
+    }
+
+    /** What the server said about this image, or counted from the closest one it said something about: a swipe does not wait. */
+    private fun place(state: State, ids: List<String>): GridPlace? {
+        val index = ids.indexOf(state.currentId)
+        val (closest, known) = ids.withIndex()
+            .mapNotNull { (at, id) -> state.details[id]?.place?.let { at to it } }
+            .minByOrNull { (at, _) -> abs(at - index) } ?: return null
+        val number = known.number + index - closest
+        return if (number in 1..known.count) known.copy(number = number) else null
+    }
+
+    private companion object {
+        /** The image the user is on: Android may close the app. */
+        const val CURRENT = "current"
+
+        const val DETAILS = "details"
+
+        /** So many images are known in both directions before the user gets there. */
+        const val AHEAD = 3
+    }
+}

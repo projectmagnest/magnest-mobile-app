@@ -212,3 +212,4 @@ EndedSessionBehavior.GoToSignIn
 EndedSessionBehavior.KeepContent
 LazyStaggeredGridState
 LazyStaggeredGridScope
+FileProvider

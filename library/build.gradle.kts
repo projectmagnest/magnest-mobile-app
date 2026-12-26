@@ -12,17 +12,14 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":network"))
-            implementation(project(":api-client"))
+            // api: the images, their owner and the state of the server appear in the interactor.
+            api(project(":content"))
             implementation(project(":auth")) // whose library it is
-            implementation(project(":server")) // whether the server is reached, and since when
-            implementation(project(":upload-queue")) // what this phone saved belongs into the grid
+            implementation(project(":upload-queue")) // the number at the mark
             implementation(project(":files")) // preview addresses; what is kept on the phone
         }
         commonTest.dependencies {
-            implementation(libs.ktor.client.mock)
-            implementation(libs.ktor.client.content.negotiation)
-            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(project(":network")) // the current server
         }
     }
 }

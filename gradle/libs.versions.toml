@@ -75,6 +75,8 @@ androidxStartup = "1.2.0"
 # Held below 3.7: that release pulls Compose Multiplatform 1.13, and with it the compileSdk 37.1 platform (BUILD-39,
 # BUILD-47). Move it together with `composeMultiplatform`.
 coil = "3.6.3"
+# Zooming and moving an image. Built against Compose 1.8: try the item view by hand after every Compose update.
+telephoto = "0.19.0"
 
 [libraries]
 # --- build-logic convention plugin classpath (compileOnly in build-logic/convention) ---
@@ -147,6 +149,11 @@ androidx-startup-runtime = { group = "androidx.startup", name = "startup-runtime
 # --- component: images ---
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-ktor = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", version.ref = "coil" }
+# Android host only: moving images.
+coil-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil" }
+telephoto-zoomable = { group = "me.saket.telephoto", name = "zoomable", version.ref = "telephoto" }
+# Android host only: shows a large image without unpacking all of it.
+telephoto-sub-sampling = { group = "me.saket.telephoto", name = "sub-sampling-image", version.ref = "telephoto" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

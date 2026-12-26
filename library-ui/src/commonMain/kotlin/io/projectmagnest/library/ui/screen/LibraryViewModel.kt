@@ -1,12 +1,31 @@
 package io.projectmagnest.library.ui.screen
 
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import io.projectmagnest.auth.SessionOwner
+import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.LiveList
+import io.projectmagnest.content.LiveListState
+import io.projectmagnest.content.ServerImage
+import io.projectmagnest.content.toOutcome
+import io.projectmagnest.images.ui.toTile
+import io.projectmagnest.libcommon.paging.PagingConfig
+import io.projectmagnest.libcommon.paging.PagingState
+import io.projectmagnest.library.domain.LibraryInteractor
+import io.projectmagnest.content.di.ImagePaging
+import io.projectmagnest.libui.base.BaseViewModel
+import io.projectmagnest.libui.base.state.ViewModelState
+import io.projectmagnest.libui.base.state.upd
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,21 +35,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import io.projectmagnest.libcommon.paging.Page
-import io.projectmagnest.libcommon.paging.PageLoadOutcome
-import io.projectmagnest.libcommon.paging.Pager
-import io.projectmagnest.libcommon.paging.PagingConfig
-import io.projectmagnest.libcommon.paging.PagingState
-import io.projectmagnest.library.domain.LibraryImage
-import io.projectmagnest.library.domain.LibraryInteractor
-import io.projectmagnest.library.domain.LibraryOwner
-import io.projectmagnest.library.domain.LibraryPageResult
-import io.projectmagnest.library.domain.LibrarySource
-import io.projectmagnest.library.domain.ServerContact
-import io.projectmagnest.library.domain.di.LibraryPaging
-import io.projectmagnest.libui.base.BaseViewModel
-import io.projectmagnest.libui.base.state.ViewModelState
-import io.projectmagnest.libui.base.state.upd
 
 /**
  * The library: what is kept on the phone at once, and the server's list as soon as it answers.
@@ -38,144 +42,112 @@ import io.projectmagnest.libui.base.state.upd
  * The kept images also stay **below** a server's list that is not loaded to its end. So a list the user is already scrolling through does
  * not become shorter under their finger when the first page arrives.
  *
- * Every time the server is reached again, the list is loaded again (MOB-CONN-8). A user who is further down than the list would reach
- * afterwards keeps their place; the reload waits until they come back up.
+ * When the list is loaded again, [LiveList] decides.
  */
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+@AssistedInject
 class LibraryViewModel(
+    @Assisted private val savedState: SavedStateHandle,
     private val interactor: LibraryInteractor,
-    @LibraryPaging pagingConfig: PagingConfig,
+    @ImagePaging pagingConfig: PagingConfig,
 ) : BaseViewModel(),
     LibraryViewModelContract {
 
-    /** @param kept `null` until it was read. */
-    private data class State(
-        val source: LibrarySource? = null,
-        val kept: List<LibraryImage>? = null,
-        val isPulled: Boolean = false,
-        val isNoticeSeen: Boolean = false,
-        val contact: ServerContact? = null,
-    ) : ViewModelState
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(LibraryViewModel::class)
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): LibraryViewModel = create(extras.createSavedStateHandle())
+        fun create(savedState: SavedStateHandle): LibraryViewModel
+    }
 
-    private enum class Failure { Unavailable, SessionExpired }
+    /** @param kept `null` until it was read. */
+    private data class State(val source: ContentSource? = null, val kept: List<ServerImage>? = null) : ViewModelState
 
     private val mState = MutableStateFlow(State())
-    private val pageSize = pagingConfig.pageSize
 
-    private var lastVisibleIndex = 0
-    private var isReloadWaiting = false
-
-    private val pager = Pager<LibraryOwner, String, LibraryImage, Failure>(
+    private val list = LiveList<SessionOwner, ServerImage, ListFailure>(
         scope = viewModelScope,
         config = pagingConfig,
-        source = { _, cursor, size ->
-            when (val result = interactor.loadPage(cursor, size)) {
-                is LibraryPageResult.Loaded -> PageLoadOutcome.Loaded(Page(result.images, result.next))
-                LibraryPageResult.CursorExpired -> PageLoadOutcome.PositionRejected(Failure.Unavailable)
-                LibraryPageResult.SessionExpired -> PageLoadOutcome.Failed(Failure.SessionExpired)
-                LibraryPageResult.Unavailable -> PageLoadOutcome.Failed(Failure.Unavailable)
-            }
-        },
+        source = { _, cursor, size -> interactor.loadPage(cursor, size).toOutcome() },
         itemKey = { it.id },
+        rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    override val uiState: StateFlow<LibraryUxState> = combine(mState, pager.state, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, pager.state.value))
+    override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
 
     override val openUploads: StateFlow<Int> = interactor.openUploads.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     init {
-        viewModelScope.launch {
-            interactor.contact.collect { contact ->
-                val before = mState.value.contact
-                mState.upd { copy(contact = contact) }
-                if (before != null && contact.times > before.times) reload()
-            }
-        }
+        savedState.get<Int>(PLACE)?.let(list::restore)
+        viewModelScope.launch { interactor.contact.collect(list::onContact) }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
-                mState.upd { State(source = source, contact = contact) }
-                lastVisibleIndex = 0
-                isReloadWaiting = false
+                mState.upd { State(source = source) }
+                list.leave()
                 if (owner == null) return@collectLatest
                 interactor.kept(owner).collect { images ->
                     mState.upd { copy(kept = images) }
-                    // After the kept images, so that they are what the user sees first. An equal key does nothing.
-                    pager.submitKey(owner)
+                    // After the kept images, so that they are what the user sees first.
+                    list.show(owner)
                 }
             }
         }
     }
 
-    private fun reload() {
-        isReloadWaiting = !staysInPlace(lastVisibleIndex)
-        if (isReloadWaiting) {
-            pager.retry()
-        } else {
-            mState.upd { copy(isPulled = false, isNoticeSeen = false) }
-            pager.refresh()
-        }
-    }
-
-    /** After a reload, the list is as long as its first page and what is kept. */
-    private fun staysInPlace(index: Int) = index < maxOf(pageSize, mState.value.kept.orEmpty().size)
-
     override fun onRefresh() {
         interactor.findServer()
-        isReloadWaiting = false
-        mState.upd { copy(isPulled = true, isNoticeSeen = false) }
-        pager.refresh()
+        list.refresh()
     }
 
     override fun onRetry() {
         interactor.findServer()
-        mState.upd { copy(isPulled = false, isNoticeSeen = false) }
-        pager.retry()
+        list.retry()
     }
 
-    override fun onNoticeDismissed() = mState.upd { copy(isNoticeSeen = true) }
+    override fun onNoticeDismissed() = list.dismissNotice()
+
+    override fun onOpen() = interactor.onOpen(shownImages(mState.value, list.state.value.paging, interactor.gone.value))
 
     override fun onLastVisibleIndex(index: Int) {
-        lastVisibleIndex = index
-        if (isReloadWaiting && staysInPlace(index)) reload()
-        pager.onLastVisibleIndex(index)
+        savedState[PLACE] = index
+        list.onLastVisibleIndex(index)
     }
 
-    private fun toUxState(state: State, paging: PagingState<LibraryImage, Failure>): LibraryUxState {
+    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, gone: Set<String>): LibraryUxState {
         if (state.source == null || state.kept == null) return LibraryUxState.Loading
-        val images = paging.items + state.kept.notYetIn(paging)
-        val isRefreshing = state.isPulled && paging.isRefreshing
+        val paging = live.paging
+        val images = shownImages(state, paging, gone)
         return when {
+            images.isNotEmpty() && live.isRestoring -> LibraryUxState.Loading
             images.isNotEmpty() -> LibraryUxState.Content(
-                tiles = images.map { it.toTile() },
+                tiles = images.map { it.toTile(interactor.previewUrl(it.id)) },
                 paging = paging,
-                isRefreshing = isRefreshing,
-                hasRefreshFailed = paging.refreshFailure == Failure.Unavailable && !state.isNoticeSeen && state.contact?.isLost != true,
-                contactTimes = state.contact?.times ?: 0,
+                isRefreshing = live.isRefreshing,
+                hasRefreshFailed = live.unseenFailure == ListFailure.Unavailable,
+                contactTimes = live.contactTimes,
             )
-            paging.endReached || isRefreshing -> LibraryUxState.Empty(isRefreshing)
-            paging.refreshFailure == Failure.Unavailable -> LibraryUxState.Failure
-            else -> LibraryUxState.Loading
+            paging.endReached || live.isRefreshing -> LibraryUxState.Empty(live.isRefreshing)
+            // The host leads away from an ended session.
+            paging.refreshFailure == ListFailure.SessionExpired || paging.refreshFailure == null -> LibraryUxState.Loading
+            else -> LibraryUxState.Failure(isAllowed = paging.refreshFailure != ListFailure.NotAllowed)
         }
     }
 
+    private fun shownImages(state: State, paging: PagingState<ServerImage, *>, gone: Set<String>) =
+        (paging.items + state.kept.orEmpty().notYetIn(paging)).filter { it.id !in gone }
+
     /** The kept images that follow the last loaded one; all of them while nothing is loaded. */
-    private fun List<LibraryImage>.notYetIn(paging: PagingState<LibraryImage, *>): List<LibraryImage> {
+    private fun List<ServerImage>.notYetIn(paging: PagingState<ServerImage, *>): List<ServerImage> {
         if (paging.endReached) return emptyList()
         val last = paging.items.lastOrNull() ?: return this
         val loaded = paging.items.mapTo(HashSet()) { it.id }
         return filter { it.savedAt <= last.savedAt && it.id !in loaded }
     }
 
-    private fun LibraryImage.toTile() = LibraryTile(id, interactor.previewUrl(id), gridRatio(width, height), title, animatedFormat)
+    private companion object {
+        /** The last row the user saw: Android may close the app. */
+        const val PLACE = "place"
+    }
 }
-
-/** The image's own proportions. Only extremely tall or wide ones are cropped, to 1:2 and 2:1 (MOB-LIB-2). */
-internal fun gridRatio(width: Int, height: Int): Float =
-    if (width <= 0 || height <= 0) 1f else (width.toFloat() / height).coerceIn(TALLEST, WIDEST)
-
-private const val TALLEST = 0.5f
-private const val WIDEST = 2f

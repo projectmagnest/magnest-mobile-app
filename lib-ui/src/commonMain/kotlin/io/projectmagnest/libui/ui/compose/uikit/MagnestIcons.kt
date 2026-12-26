@@ -83,6 +83,23 @@ object MagnestIcons {
         moveTo(6f, 11f); lineTo(12f, 5f); lineTo(18f, 11f)
     }
 
+    /** To another app. */
+    val Share: ImageVector = strokeIcon("Share") {
+        circle(18f, 5f, 3f)
+        circle(6f, 12f, 3f)
+        circle(18f, 19f, 3f)
+        moveTo(8.6f, 13.5f); lineTo(15.4f, 17.5f)
+        moveTo(15.4f, 6.5f); lineTo(8.6f, 10.5f)
+    }
+
+    /** From the server to the phone. */
+    val Download: ImageVector = strokeIcon("Download") {
+        moveTo(21f, 15f); lineTo(21f, 19f); arcToRelative(2f, 2f, 0f, false, true, -2f, 2f); lineTo(5f, 21f)
+        arcToRelative(2f, 2f, 0f, false, true, -2f, -2f); lineTo(3f, 15f)
+        moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f)
+        moveTo(12f, 15f); lineTo(12f, 3f)
+    }
+
     /** The menu of one entry in a list. */
     val More: ImageVector = strokeIcon("More") {
         circle(5f, 12f, 1f)
@@ -104,6 +121,14 @@ object MagnestIcons {
 
     val Grid: ImageVector = strokeIcon("Grid") {
         for (x in listOf(4f, 13f)) for (y in listOf(4f, 13f)) roundedSquare(x, y, size = 7f, r = 1.5f)
+    }
+
+    val Folder: ImageVector = strokeIcon("Folder") {
+        moveTo(3f, 6.5f)
+        curveTo(3f, 5.7f, 3.7f, 5f, 4.5f, 5f); lineTo(9f, 5f); lineTo(11f, 7.5f); lineTo(19.5f, 7.5f)
+        curveTo(20.3f, 7.5f, 21f, 8.2f, 21f, 9f); lineTo(21f, 17.5f)
+        curveTo(21f, 18.3f, 20.3f, 19f, 19.5f, 19f); lineTo(4.5f, 19f)
+        curveTo(3.7f, 19f, 3f, 18.3f, 3f, 17.5f); close()
     }
 
     val Settings: ImageVector = strokeIcon("Settings") {

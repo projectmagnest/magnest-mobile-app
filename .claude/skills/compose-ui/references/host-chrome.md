@@ -82,8 +82,8 @@ double the gap on some devices and vanish on others; a screen that declares noth
 screen's frame.
 <!-- origin: arch-spec UI-27 -->
 
-**PRJ-UI-01** — The main parts of the app (Library, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
-bar on exactly their first screens, and the bar, not the NavHost, keeps clear of the system's bar there. Switching saves and restores each
+**PRJ-UI-01** — The main parts of the app (Library, Collections, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
+bar on their first screens and on those listed as `inner`, such as a collection, where a tap on the same part leads to its first screen. The bar, not the NavHost, keeps clear of the system's bar there. Switching saves and restores each
 part's state, with the library always below, and fades instead of sliding (`AppTransitions.partEnter`). A new part is one more entry; its
 feature does not know about the bar. *Why:* it leads from one feature to another, which only the host may do (MOD-11), and "back" from any
 part leads to the library (MOB-LIB-1).
@@ -92,6 +92,12 @@ part leads to the library (MOB-LIB-1).
 **PRJ-UI-03** — Messages about the server and the session are the cases of `HostMessage`; `HostMessages` decides which one is shown, at most one
 at a time, and `HostBanner` draws it on the main parts only. A new message is a new case with a test in `HostMessagesTest`, never a banner in
 a screen. *Why:* several causes hold at the same time, and only one place can put them in order.
+<!-- origin: project -->
+
+**PRJ-UI-05** — A screen over another one that needs the whole window from its first frame, such as the item view, is a route in
+`FullWindowRoutes` (`AppNavHost`) and declares neither `SetAppStatusBar` nor `SetFullBleed`. It draws its own `AppStatusBar(isOverImage = true)`.
+*Why:* `SetFullBleed` only counts once the transition is over, so the image would jump; and the bar of the screen below stays declared, so it
+is there at once on the way back.
 <!-- origin: project -->
 
 ## 5. Adding a host-level control

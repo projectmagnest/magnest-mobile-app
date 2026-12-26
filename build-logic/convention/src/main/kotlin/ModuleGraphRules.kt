@@ -39,7 +39,7 @@ internal object ModuleGraphRules {
      * Modules a second entry point (a share extension, a background worker) must be able to use without the UI: KMP-03. Add a
      * module here when such an entry point needs it.
      */
-    private val HEADLESS = setOf("network", "api-client", "server", "auth", "connectivity", "files", "local-images", "upload-queue")
+    private val HEADLESS = setOf("network", "api-client", "server", "auth", "connectivity", "files", "local-images", "upload-queue", "content")
     private val COMPOSE_GROUPS = listOf("org.jetbrains.compose", "androidx.compose")
     private const val ANDROID_HOST = "androidApp"
     private const val SHARED_HOST = "shared"

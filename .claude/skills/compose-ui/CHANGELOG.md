@@ -8,6 +8,14 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- uikit: icons `Share`, `Download`; `MagnestRadioRow(description)` (MOB-LIB-10)
+- uikit: `fileSize` (moved from saving) and `day` are shared texts (MOB-LIB-8)
+- images-ui: `MagnestFullImage` zooms, reads large files in parts and plays moving images (MOB-LIB-7)
+- PRJ-UI-05: screens that have the whole window from their first frame; `AppStatusBar(isOverImage)` (MOB-LIB-7)
+- images-ui: `MagnestFullImage`; `MagnestImageGrid` opens images and returns to the one seen last; tokens `imageBackdrop`, `onImageBackdrop` (MOB-LIB-7)
+- uikit: `MagnestEmptyMessage`, icon `Folder`; PRJ-UI-01: Collections is a main part, and the bar stays on `inner` screens (MOB-LIB-1, 5)
+- images-ui: `MagnestImageGrid` has a header that scrolls with the images; the back button of the app bar has a label (MOB-LIB-6)
+- images-ui: `MagnestImageGrid`, moved here from the library so that collections use the same grid (MOB-LIB-2, 6)
 - uikit: `MagnestMenu`, token `thumbnailInRow` (MOB-IMG-7)
 - images-ui: `MagnestLocalImagePart` shows the part of a file that will be saved (MOB-IMG-5, 6)
 - uikit: `MagnestFloatingButton`, token `floatingButton` (MOB-LIB-3)

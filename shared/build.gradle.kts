@@ -23,6 +23,7 @@ kotlin {
             implementation(project(":files")) // file addresses; the host provides FilesConfig (FilesBindings)
             implementation(project(":local-images")) // images on the phone that are not saved yet
             implementation(project(":upload-queue")) // saved images on their way to the server
+            implementation(project(":content")) // the lists of the user's images on the server
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
             implementation(project(":connectivity")) // changes of the network, for :server
             implementation(project(":server")) // the addresses and the proof of identity; ServerProvider and ServerGate of :network
@@ -38,6 +39,12 @@ kotlin {
             implementation(project(":saving-ui-api"))
             implementation(project(":saving-ui"))
             implementation(project(":saving"))
+            implementation(project(":collections-ui-api")) // a main part of the app
+            implementation(project(":collections-ui")) // registered as a feature
+            implementation(project(":collections")) // contributes to the graph
+            implementation(project(":item-ui-api")) // grids and the upload queue lead there
+            implementation(project(":item-ui")) // registered as a feature
+            implementation(project(":item")) // contributes to the graph
             // </arch-spec:shared-dependencies>
         }
     }

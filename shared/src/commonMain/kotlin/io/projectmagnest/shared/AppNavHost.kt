@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.item.ui.api.ItemRoutes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -41,6 +42,7 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.shared.message.HostBanner
 import io.projectmagnest.shared.resources.Res
+import io.projectmagnest.shared.resources.app_back
 import io.projectmagnest.shared.resources.app_menu
 
 /** Where the app opens: the launch screen, which waits for `StartupReadiness` and then leads on as the new root. */
@@ -48,6 +50,9 @@ internal const val START_ROUTE = ConnectRoutes.LAUNCH
 
 /** The first screen of the app itself, for a user who is connected. */
 internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
+
+/** Screens that have the whole window from their first frame and draw their own bars (PRJ-UI-05). */
+private val FullWindowRoutes = setOf(ItemRoutes.VIEW)
 
 /**
  * The app's single `NavHost` and the host chrome around it.
@@ -68,7 +73,8 @@ internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
  *   back swipe follows the finger everywhere.
  * - **Insets are handled once, here**: both apps draw edge-to-edge; the `NavHost` is padded from the
  *   navigation bar (the home indicator on iOS) and consumes the status-bar inset while the app bar (which pads
- *   itself) is shown. A destination that called `SetFullBleed` gets the whole window.
+ *   itself) is shown. A destination that called `SetFullBleed` gets the whole window,
+ *   and so does one of [FullWindowRoutes].
  *
  * @param startRoute read once, when the host enters the composition; a registered route **without** arguments.
  */
@@ -111,23 +117,26 @@ internal fun AppNavHost(
                 onDismiss = snackbarRequest?.onDismiss ?: {},
                 modifier = modifier.background(MagnestTheme.colors.surface),
             ) {
-                val barConfig = statusBarController.config
                 val entry by navController.currentBackStackEntryAsState()
+                val fillsWindow = entry?.destination?.route in FullWindowRoutes
+                // The bar of the screen below is only hidden: it is there again at once when the user comes back.
+                val barConfig = statusBarController.config.takeUnless { fillsWindow }
                 // The launch screen fills the window until the next screen has taken over: bars that came earlier would squeeze it.
-                val isMainPart = entry?.destination?.isMainPart() == true && !statusBarController.isFullBleed
+                val isMainPart = entry?.destination?.mainPart != null && !statusBarController.isFullBleed
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (barConfig != null) {
                         AppStatusBar(
                             config = barConfig,
                             onMenuClick = if (menuController.hasItems) menuController::open else null,
                             menuContentDescription = stringResource(Res.string.app_menu),
+                            backContentDescription = stringResource(Res.string.app_back),
                         )
                     }
                     if (isMainPart) banner.Show(navController)
                     val contentModifier = Modifier
                         .weight(1f)
                         // Above the bar with the main parts nothing is left to pad: the bar keeps clear of the system's.
-                        .let { if (statusBarController.isFullBleed || isMainPart) it else it.navigationBarsPadding() }
+                        .let { if (statusBarController.isFullBleed || isMainPart || fillsWindow) it else it.navigationBarsPadding() }
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
                     NavHost(
                         navController = navController,
@@ -170,7 +179,7 @@ internal fun AppNavHost(
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBetweenParts(): Boolean =
-    initialState.destination.isMainPart() && targetState.destination.isMainPart()
+    initialState.destination.mainPart.let { from -> from != null && targetState.destination.mainPart.let { it != null && it != from } }
 
 /** Without a transition: during one, the next screen would be there without its app bar, and then jump. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isLaunch(): Boolean = initialState.destination.route == START_ROUTE
