@@ -12,7 +12,9 @@ import io.projectmagnest.content.ImageTexts
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.SaveTextsResult
 import io.projectmagnest.content.TextField
+import io.projectmagnest.content.di.ContentScope
 import io.projectmagnest.content.texts
+import kotlinx.coroutines.CoroutineScope
 
 /** Changes images on the server and tells [ContentChanges] once that is certain (PRJ-DATA-05). */
 @Inject
@@ -21,23 +23,24 @@ class DefaultImageEditor internal constructor(
     private val calls: EditCalls,
     private val images: ImageDetailsSource,
     private val changes: ContentChanges,
+    @param:ContentScope private val scope: CoroutineScope,
 ) : ImageEditor {
 
-    override suspend fun saveTexts(id: String, base: ImageTexts, mine: ImageTexts): SaveTextsResult {
+    override suspend fun saveTexts(id: String, base: ImageTexts, mine: ImageTexts): SaveTextsResult = scope.finish {
         // The server knows no versions: whether somebody else was faster shows only right before.
         val before = when (val result = images.details(id, grid = null)) {
             is ImageDetailsResult.Loaded -> result.details
-            is ImageDetailsResult.Failed -> return failed(id, result.failure)
+            is ImageDetailsResult.Failed -> return@finish failed(id, result.failure)
         }
         val theirs = before.texts
         val wanted = mine.trimmed()
         val conflicts = TextField.entries.filter { wanted[it] != base[it] && theirs[it] != base[it] && theirs[it] != wanted[it] }
-        if (conflicts.isNotEmpty()) return SaveTextsResult.Conflict(conflicts.toSet(), theirs)
+        if (conflicts.isNotEmpty()) return@finish SaveTextsResult.Conflict(conflicts.toSet(), theirs)
         val merged = TextField.entries.fold(theirs) { texts, field ->
             if (wanted[field] != base[field]) texts.with(field, wanted[field]) else texts
         }
-        if (merged == theirs) return saved(id, base, before)
-        return when (val answer = calls.putTexts(id, merged)) {
+        if (merged == theirs) return@finish saved(id, base, before)
+        when (val answer = calls.putTexts(id, merged)) {
             is EditAnswer.Done -> saved(id, base, answer.value)
             is EditAnswer.Refused -> failed(id, answer.failure)
             EditAnswer.Lost -> checkTexts(id, merged)
@@ -55,10 +58,10 @@ class DefaultImageEditor internal constructor(
             }
     }
 
-    override suspend fun restore(ids: List<String>): ListFailure? {
+    override suspend fun restore(ids: List<String>): ListFailure? = scope.finish {
         // Once more after a lost answer: what is restored already is ignored.
         val answer = calls.restoreImages(ids).takeIf { it != EditAnswer.Lost } ?: calls.restoreImages(ids)
-        return when (answer) {
+        when (answer) {
             is EditAnswer.Done -> null.also { changes.onRestored(ids) }
             is EditAnswer.Refused -> answer.failure
             EditAnswer.Lost -> ListFailure.Unavailable

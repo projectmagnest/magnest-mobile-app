@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
 import kotlin.time.Instant
@@ -98,6 +99,54 @@ sealed interface ItemLeaving {
     data class Question(val problem: TextsProblem) : ItemLeaving
 }
 
+/** @param isBusy it is being put in or taken out. */
+data class CollectionChip(val id: String, val name: String, val isBusy: Boolean = false)
+
+/**
+ * The collections of the image, to be changed.
+ *
+ * @param isOpening the list of all collections is on its way.
+ * @param removedFrom the collection it was just taken out of, as long as "Undo" is offered.
+ */
+data class ItemCollections(
+    val chips: List<CollectionChip>,
+    val isEnabled: Boolean,
+    val isOpening: Boolean = false,
+    val problem: CollectionProblem? = null,
+    val removedFrom: RemovedFrom? = null,
+)
+
+/** @param number tells one removal from the next. */
+data class RemovedFrom(val number: Long, val name: String)
+
+/** The open list of all collections. It opens when they are loaded: a sheet that grows afterwards stays half off the screen. @param picker `null` when [hasFailed]. */
+data class ItemChooser(
+    val picker: CollectionPicker? = null,
+    val hasFailed: Boolean = false,
+    val isEnabled: Boolean = true,
+    val problem: CollectionProblem? = null,
+    val isLeaving: Boolean = false,
+)
+
+/** What can be done about the collections of the image. */
+interface ItemCollectionIntents {
+    fun onRemovedFrom(collectionId: String)
+    fun onRemovalUndone()
+    fun onRemovalNoticeSeen(number: Long)
+    fun onChooserOpened()
+    fun onChooserRetry()
+    fun onCollectionSearch(text: String)
+    fun onCollectionPicked(id: String?)
+    fun onNewCollection()
+    fun onNewCollectionNameChange(name: String)
+    fun onNewCollectionNameDone()
+    fun onNewCollectionDismissed()
+    fun onChooserDone()
+    fun onChooserDismissed()
+    fun onChooserKept()
+    fun onChooserDiscarded()
+}
+
 /** Why the details may be incomplete or old. */
 enum class ItemHint {
     Loading,
@@ -112,6 +161,8 @@ enum class ItemHint {
  * @param about the current image; `null` when nothing is known of it, or it is gone.
  * @param areDetailsOpen the sheet with everything about the image.
  * @param texts what can be changed; `null` while the server has not said what it is.
+ * @param collections what the image is in, to be changed; `null` like [texts].
+ * @param chooser every collection to tick, in the place of the details.
  * @param saveChoice the open sheet "Save to phone".
  * @param isPreparingShare the file is on its way to the phone.
  * @param toShare ready for the phone's share menu, see [ItemViewModelContract.onShareOpened].
@@ -128,6 +179,8 @@ data class ItemUxState(
     val areDetailsOpen: Boolean = false,
     val texts: ItemTexts? = null,
     val leaving: ItemLeaving? = null,
+    val collections: ItemCollections? = null,
+    val chooser: ItemChooser? = null,
     val saveChoice: ItemSaveChoice? = null,
     val isPreparingShare: Boolean = false,
     val toShare: SharedImage? = null,
@@ -137,7 +190,7 @@ data class ItemUxState(
     val currentIndex: Int get() = pages.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
 }
 
-interface ItemViewModelContract {
+interface ItemViewModelContract : ItemCollectionIntents {
     val uiState: StateFlow<ItemUxState>
 
     /** The user swiped to this image. */

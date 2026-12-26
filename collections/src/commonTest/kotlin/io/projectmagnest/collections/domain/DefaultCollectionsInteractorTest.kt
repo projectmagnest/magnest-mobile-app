@@ -1,5 +1,10 @@
 package io.projectmagnest.collections.domain
 
+import kotlin.time.Instant
+import io.projectmagnest.content.ShownNotice
+import io.projectmagnest.content.EditActions
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.AuthState
@@ -82,6 +87,8 @@ class DefaultCollectionsInteractorTest {
             changes,
             OpenedGridHolder(),
             session,
+            NoEdits,
+            NoEdits,
         )
     }
 
@@ -195,4 +202,20 @@ private class FakeAuth(state: AuthState) : AuthManager {
     override suspend fun signIn(server: Server, token: String, userId: String?, userName: String?) = Unit
     override suspend fun signOut() = Unit
     override suspend fun forget(serverId: String) = Unit
+}
+
+/** Reading only. */
+private object NoEdits : CollectionEditor, EditActions {
+    override suspend fun collectionNames() = error("not used")
+    override suspend fun createCollection(texts: CollectionTexts) = error("not used")
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
 }

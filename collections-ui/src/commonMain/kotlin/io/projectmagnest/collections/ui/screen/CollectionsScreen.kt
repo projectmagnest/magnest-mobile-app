@@ -46,6 +46,9 @@ import io.projectmagnest.libui.ui.compose.paging.PagingScrollTrigger
 import io.projectmagnest.libui.ui.compose.paging.pagingFooter
 import io.projectmagnest.libui.ui.compose.statusbar.AppStatusBarConfig
 import io.projectmagnest.libui.ui.compose.statusbar.SetAppStatusBar
+import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
+import io.projectmagnest.collections.ui.form.CollectionFormSheet
+import io.projectmagnest.collectionsui.resources.collections_new
 import io.projectmagnest.libui.ui.compose.uikit.BlockingAction
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBlockingMessageScreen
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
@@ -65,20 +68,27 @@ fun CollectionsScreen(onOpen: (id: String?) -> Unit, modifier: Modifier = Modifi
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val title = stringResource(Res.string.collections_title)
-    SetAppStatusBar(remember(title) { AppStatusBarConfig(title) })
-    val hasRefreshFailed = (uiState as? CollectionsUxState.Content)?.hasRefreshFailed == true
+    val newCollection = stringResource(Res.string.collections_new)
+    SetAppStatusBar(
+        remember(title, newCollection, uiState.canCreate, viewModel) {
+            val new = StatusBarAction(MagnestIcons.Plus, newCollection, isEnabled = uiState.canCreate, onClick = viewModel::onNewCollection)
+            AppStatusBarConfig(title, actions = listOf(new))
+        },
+    )
+    val hasRefreshFailed = (uiState.body as? CollectionsBody.Content)?.hasRefreshFailed == true
     SetAppSnackbar(
         data = if (hasRefreshFailed) refreshFailedNotice() else null,
         onRetry = viewModel::onRetry,
         onClose = viewModel::onNoticeDismissed,
         onDismiss = viewModel::onNoticeDismissed,
     )
-    CollectionsContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onOpen, modifier)
+    CollectionsContent(uiState.body, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onOpen, modifier)
+    uiState.form?.let { CollectionFormSheet(it, viewModel) }
 }
 
 @Composable
 private fun CollectionsContent(
-    uiState: CollectionsUxState,
+    uiState: CollectionsBody,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onLastVisibleIndex: (Int) -> Unit,
@@ -86,10 +96,10 @@ private fun CollectionsContent(
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
-        CollectionsUxState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CollectionsBody.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             MagnestLoader(color = MagnestTheme.colors.primary)
         }
-        is CollectionsUxState.Failure -> MagnestBlockingMessageScreen(
+        is CollectionsBody.Failure -> MagnestBlockingMessageScreen(
             title = stringResource(Res.string.collections_failure_title),
             message = stringResource(
                 if (uiState.isAllowed) Res.string.collections_failure_message else Res.string.collections_not_allowed,
@@ -97,7 +107,7 @@ private fun CollectionsContent(
             actions = listOf(BlockingAction(stringResource(Res.string.collections_retry), onRetry, icon = MagnestIcons.Refresh)),
             modifier = modifier,
         )
-        is CollectionsUxState.Content -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
+        is CollectionsBody.Content -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
             CollectionList(uiState, onRetry, onLastVisibleIndex, onOpen)
         }
     }
@@ -105,7 +115,7 @@ private fun CollectionsContent(
 
 @Composable
 private fun CollectionList(
-    content: CollectionsUxState.Content,
+    content: CollectionsBody.Content,
     onRetry: () -> Unit,
     onLastVisibleIndex: (Int) -> Unit,
     onOpen: (id: String?) -> Unit,
@@ -215,14 +225,14 @@ private val PreviewCards = listOf(
 
 @ReferenceDevicePreview
 @Composable
-private fun CollectionsContentPreview() = MagnestTheme { CollectionsContent(CollectionsUxState.Content(PreviewCards), {}, {}, {}, {}) }
+private fun CollectionsContentPreview() = MagnestTheme { CollectionsContent(CollectionsBody.Content(PreviewCards), {}, {}, {}, {}) }
 
 @ReferenceDevicePreview
 @Composable
 private fun CollectionsEmptyPreview() = MagnestTheme {
-    CollectionsContent(CollectionsUxState.Content(PreviewCards.take(1), isEmpty = true), {}, {}, {}, {})
+    CollectionsContent(CollectionsBody.Content(PreviewCards.take(1), isEmpty = true), {}, {}, {}, {})
 }
 
 @ReferenceDevicePreview
 @Composable
-private fun CollectionsFailurePreview() = MagnestTheme { CollectionsContent(CollectionsUxState.Failure(), {}, {}, {}, {}) }
+private fun CollectionsFailurePreview() = MagnestTheme { CollectionsContent(CollectionsBody.Failure(), {}, {}, {}, {}) }

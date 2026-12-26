@@ -15,8 +15,11 @@ import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.SavingInteractor
-import io.projectmagnest.saving.domain.choices.NameProblem
-import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.NameProblem
+import io.projectmagnest.content.SaveCollectionResult
+import io.projectmagnest.editing.NewCollectionField
+import io.projectmagnest.editing.NewCollectionProblem
 import io.projectmagnest.saving.domain.choices.SaveChoices
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveRules
@@ -65,7 +68,7 @@ private class FakeSavingInteractor(private val connected: Boolean = true) : Savi
     var refreshes = 0
     var answers = true
     val created = mutableListOf<String>()
-    var creation = CompletableDeferred<NewCollectionResult>()
+    var creation = CompletableDeferred<SaveCollectionResult>()
     val saves = mutableListOf<Save>()
     var hasRoom = true
 
@@ -82,7 +85,7 @@ private class FakeSavingInteractor(private val connected: Boolean = true) : Savi
         refreshes++
         return answers
     }
-    override suspend fun createCollection(name: String): NewCollectionResult {
+    override suspend fun createCollection(name: String): SaveCollectionResult {
         created += name
         return creation.await()
     }
@@ -457,7 +460,7 @@ class SaveSheetViewModelTest {
 
         vm.onSave()
         assertTrue(vm.sheet.isSaving)
-        interactor.creation.complete(NewCollectionResult.Created(SaveCollection("d", "Dunes")))
+        interactor.creation.complete(SaveCollectionResult.Saved(CollectionEntry.Collection("d", "Dunes", null, 0, emptyList())))
 
         assertEquals(SaveCollection("d", "Dunes"), interactor.saves.single().collection)
         assertEquals(SaveSheetUxState.Saved(1, "Dunes"), vm.uiState.value)
@@ -469,7 +472,7 @@ class SaveSheetViewModelTest {
         vm.onNewCollection()
         vm.onNewCollectionNameChange("mountains")
         val refreshes = interactor.refreshes
-        interactor.creation.complete(NewCollectionResult.Refused(NameProblem.TAKEN))
+        interactor.creation.complete(SaveCollectionResult.BadName(NameProblem.TAKEN))
         vm.onSave()
 
         assertEquals(NewCollectionField("mountains", NewCollectionProblem.Name(NameProblem.TAKEN)), vm.sheet.collections.newCollection)
@@ -497,7 +500,7 @@ class SaveSheetViewModelTest {
         val vm = sheet(ready(0))
         vm.onNewCollection()
         vm.onNewCollectionNameChange("Dunes")
-        interactor.creation.complete(NewCollectionResult.Created(SaveCollection("d", "Dunes")))
+        interactor.creation.complete(SaveCollectionResult.Saved(CollectionEntry.Collection("d", "Dunes", null, 0, emptyList())))
         vm.onSave()
         assertTrue(vm.sheet.isPhoneFull)
         interactor.hasRoom = true

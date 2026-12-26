@@ -13,7 +13,9 @@ import io.projectmagnest.collections.domain.kept.KeptCollections
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
+import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
@@ -36,7 +38,9 @@ class DefaultCollectionsInteractor internal constructor(
     private val contentChanges: ContentChanges,
     private val opened: OpenedGridHolder,
     session: ContentSession,
-) : CollectionsInteractor, ContentSession by session {
+    editor: CollectionEditor,
+    actions: EditActions,
+) : CollectionsInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

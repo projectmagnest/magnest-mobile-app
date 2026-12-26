@@ -1,5 +1,8 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CollectionRow
+import io.projectmagnest.editing.CollectionPicker
+import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
@@ -111,8 +114,22 @@ class ItemViewModel(
 
     private val editing = TextsEditing(viewModelScope, savedState, interactor, canEdit = { mState.value.canEdit }, onSaved = ::keepTexts)
 
-    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.changes, editing.state, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.changes.value, editing.state.value))
+    private val choosing = CollectionChoosing(
+        mState.value.currentId,
+        viewModelScope,
+        savedState,
+        interactor,
+        canEdit = { mState.value.canEdit },
+        onChanged = ::keepMembership,
+        onOutdated = { mState.upd { copy(attempt = attempt + 1) } },
+    )
+
+    override val uiState: StateFlow<ItemUxState> =
+        combine(mState, interactor.changes, editing.state, choosing.state, ::toUxState).stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            toUxState(mState.value, interactor.changes.value, editing.state.value, choosing.state.value),
+        )
 
     private fun startState(): State {
         val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
@@ -137,7 +154,10 @@ class ItemViewModel(
         viewModelScope.launch {
             interactor.contact.collect {
                 mState.upd { copy(contactTimes = it.times) }
-                if (!it.isLost) editing.onServerReached()
+                if (!it.isLost) {
+                    editing.onServerReached()
+                    choosing.onServerReached()
+                }
             }
         }
         viewModelScope.launch {
@@ -217,6 +237,12 @@ class ItemViewModel(
         copy(details = details + (saved.image.id to known.copy(image = saved.image, description = saved.description)))
     }
 
+    private fun keepMembership(imageId: String, collection: NamedCollection, isIn: Boolean) = mState.upd {
+        val known = details[imageId] ?: return@upd this
+        val collections = if (isIn) known.collections + (collection.id to collection.name) else known.collections - collection.id
+        copy(details = details + (imageId to known.copy(collections = collections)))
+    }
+
     private fun shownIds() = mState.value.shownIds(interactor.changes.value.gone)
 
     private fun State.shownIds(gone: Set<String>) = ids.filter { it == currentId || it !in gone }
@@ -226,6 +252,7 @@ class ItemViewModel(
         savedState[CURRENT] = id
         // What the user asked for was about the other image.
         sharing?.cancel()
+        choosing.onImageShown(id)
         mState.upd {
             copy(
                 currentId = id,
@@ -276,6 +303,33 @@ class ItemViewModel(
     }
 
     override fun onTextsDiscarded() = editing.onDiscarded()
+
+    private fun isIn(collectionId: String) = mState.value.run { collectionId in details[currentId]?.collections.orEmpty() }
+
+    override fun onRemovedFrom(collectionId: String) {
+        val name = mState.value.run { details[currentId]?.collections?.get(collectionId) } ?: return
+        choosing.onRemoved(NamedCollection(collectionId, name))
+    }
+
+    override fun onRemovalUndone() = choosing.onUndo()
+    override fun onRemovalNoticeSeen(number: Long) = choosing.onUndoTimeout(number)
+    override fun onChooserOpened() = choosing.onOpened()
+    override fun onChooserRetry() = choosing.onRetry()
+    override fun onCollectionSearch(text: String) = choosing.onSearchChange(text)
+
+    override fun onCollectionPicked(id: String?) {
+        val collection = choosing.state.value.names?.find { it.id == id } ?: return
+        choosing.onPicked(collection, isIn(collection.id))
+    }
+
+    override fun onNewCollection() = choosing.onNewCollection()
+    override fun onNewCollectionNameChange(name: String) = choosing.onNameChange(name)
+    override fun onNewCollectionNameDone() = choosing.onNameDone()
+    override fun onNewCollectionDismissed() = choosing.onNameDismissed()
+    override fun onChooserDone() = choosing.onDone()
+    override fun onChooserDismissed() = choosing.onDismissed()
+    override fun onChooserKept() = choosing.onKeepEditing()
+    override fun onChooserDiscarded() = choosing.onDiscarded()
 
     private fun showDetails(areOpen: Boolean) {
         savedState[DETAILS] = areOpen
@@ -337,7 +391,7 @@ class ItemViewModel(
         mState.upd { copy(attempt = attempt + 1) }
     }
 
-    private fun toUxState(state: State, changes: ChangedContent, edited: TextsState): ItemUxState {
+    private fun toUxState(state: State, changes: ChangedContent, edited: TextsState, choosing: ChoosingState): ItemUxState {
         val gone = changes.gone
         // Texts that are not saved yet stay within reach.
         val isGone = state.currentId in gone && edited.draft == null
@@ -363,6 +417,8 @@ class ItemViewModel(
             contactTimes = state.contactTimes + state.attempt,
             about = if (isGone) null else state.about(),
             texts = if (isGone) null else state.texts(edited),
+            collections = if (isGone) null else state.collections(choosing),
+            chooser = if (isGone || !state.areDetailsOpen || !choosing.isOpen) null else state.chooser(choosing).takeIf { it.isReady },
             leaving = edited.draft?.toLeaving(),
             hint = when (state.failure) {
                 null -> ItemHint.Loading.takeIf { state.currentId !in state.details }
@@ -391,6 +447,45 @@ class ItemViewModel(
             isEnabled = canEdit || draft != null,
             isSaving = draft?.isSaving == true,
             problem = draft?.problem,
+        )
+    }
+
+    private fun State.collections(choosing: ChoosingState): ItemCollections? {
+        val known = details[currentId]?.collections ?: return null
+        val pending = choosing.pending.mapKeys { it.key.id }
+        val coming = choosing.pending.filterValues {
+            it
+        }.keys.filter { it.id !in known }.map { CollectionChip(it.id, it.name, isBusy = true) }
+        return ItemCollections(
+            chips = known.map { (id, name) -> CollectionChip(id, name, isBusy = id in pending) } + coming,
+            isEnabled = canEdit,
+            isOpening = choosing.isOpen && !chooser(choosing).isReady,
+            problem = choosing.problem,
+            removedFrom = choosing.takenOut?.let { RemovedFrom(it.number, it.collection.name) },
+        )
+    }
+
+    private val ItemChooser.isReady get() = picker != null || hasFailed
+
+    private fun State.chooser(choosing: ChoosingState): ItemChooser {
+        val isIn = details[currentId]?.collections
+        val pending = choosing.pending.mapKeys { it.key.id }
+        val hasSearch = choosing.names.orEmpty().size > CollectionPicker.SEARCH_ABOVE
+        val wanted = choosing.search.trim()
+        return ItemChooser(
+            picker = choosing.names?.takeIf { isIn != null }?.let { names ->
+                CollectionPicker(
+                    rows = names.filter { !hasSearch || it.name.contains(wanted, ignoreCase = true) }
+                        .map { CollectionRow(it.id, it.name, pending[it.id] ?: (it.id in isIn.orEmpty()), isBusy = it.id in pending) },
+                    search = choosing.search.takeIf { hasSearch },
+                    newCollection = choosing.newCollection,
+                    canCreate = canEdit,
+                )
+            },
+            hasFailed = choosing.hasNamesFailed,
+            isEnabled = canEdit,
+            problem = choosing.problem,
+            isLeaving = choosing.isLeaving,
         )
     }
 

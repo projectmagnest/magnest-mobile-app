@@ -12,7 +12,14 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 internal fun AppRoot(graph: SharedGraph, startRoute: String) {
     CompositionLocalProvider(LocalMetroViewModelFactory provides graph.metroViewModelFactory) {
         MagnestTheme {
-            AppNavHost(graph.hostExtensions, graph.hostBanner, graph.entryRequests, startRoute, modifier = Modifier.fillMaxSize())
+            AppNavHost(
+                graph.hostExtensions,
+                graph.hostBanner,
+                graph.editMessages,
+                graph.entryRequests,
+                startRoute,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

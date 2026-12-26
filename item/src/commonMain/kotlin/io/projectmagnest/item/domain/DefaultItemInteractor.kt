@@ -1,5 +1,6 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.item.domain.export.ImageExport
 import kotlinx.coroutines.flow.first
@@ -33,7 +34,8 @@ class DefaultItemInteractor internal constructor(
     private val session: ContentSession,
     private val export: ImageExport,
     private val editor: ImageEditor,
-) : ItemInteractor, ContentSession by session, ImageExport by export, ImageEditor by editor {
+    private val collectionEditor: CollectionEditor,
+) : ItemInteractor, ContentSession by session, ImageExport by export, ImageEditor by editor, CollectionEditor by collectionEditor {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

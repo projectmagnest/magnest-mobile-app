@@ -19,7 +19,9 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | TopSnackBar / TopSnackbarHost / TopSnackbarData / TopSnackbarStyle | the banner, its host (host-chrome reference) and its data |
 | MagnestSegmentedControl | one of two or three short options, all visible |
 | MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()`; `description` below its text |
-| MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive` |
+| MagnestCheckRow | one of several choices to tick; `isBusy` while it is being saved |
+| MagnestChip (+ ChipRemoval) | a short name, with a way to take it away |
+| MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive`; what needs the server is not `isEnabled` without it, and `note` says why |
 | `fileSize(bytes)`, `day(instant)` (`libui.ui.text`) | "412 KB" and "3 December 2026", the same everywhere |
 | MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry |
 | MagnestSwitchRow | a setting that is on or off, with a note about what the current value means |
@@ -68,6 +70,11 @@ shows only when `isError`; a trailing icon has a content description and is clic
 `onTrailingIconClick` is given. *Why:* state held inside an input fights the ViewModel's single source of
 truth (UI-04).
 <!-- origin: arch-spec DS-16 -->
+
+> **Project override** — DS-16 — 2026-12-26
+> Rule: MagnestTextField shows what was typed at once and keeps it until the owner's `value` catches up (`TypedText`). The owner still has the
+> last word: a value that is no echo of the typing replaces the text, and after a second of quiet `value` counts.
+> Reason: a value that returns a moment late overwrote letters of fast typing (found on the emulator, MOB-LIB-6).
 
 ## 4. Banner data
 

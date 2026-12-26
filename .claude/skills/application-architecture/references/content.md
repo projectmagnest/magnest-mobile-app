@@ -28,6 +28,12 @@ greyed out while `ContentSession.canEdit` is false and are never kept for later.
 user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
 <!-- origin: project -->
 
+**PRJ-DATA-07** — Collections are changed through `CollectionEditor`. A change that has begun is finished in the content scope (`finish`), also when
+its screen closes. What offers "Undo" after its screen is gone goes through `EditActions`; the host shows its `editNotice` (`EditMessages`), no
+screen does. The one change shown before the server confirmed it is the tick in the list of collections: it is marked as being saved and
+jumps back on a failure. *Why:* a cancelled request may have been carried out, and then no list would hear of it (MOB-LIB-6, 9, 12).
+<!-- origin: project -->
+
 **PRJ-DATA-06** — A request that changes something ends in `EditAnswer`: `Done`, `Refused` (the server said no, nothing changed) or `Lost` (no answer, or
 one that is not the server's). After `Lost` the app finds out what happened before it says anything: it reads and compares, or sends again
 what the server ignores the second time. If the server cannot be asked, the outcome is "not known" and is looked up when it answers.

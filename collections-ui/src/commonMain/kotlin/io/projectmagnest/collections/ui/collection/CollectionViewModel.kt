@@ -1,5 +1,9 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.texts
+import io.projectmagnest.content.CollectionField
+import io.projectmagnest.collections.ui.form.CollectionFormEditing
+import io.projectmagnest.collections.ui.form.CollectionForm
 import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
@@ -61,8 +65,18 @@ class CollectionViewModel(
         fun create(savedState: SavedStateHandle): CollectionViewModel
     }
 
-    /** @param entry the server's answer, otherwise what the phone remembers. */
-    private data class State(val source: ContentSource? = null, val entry: CollectionEntry? = null) : ViewModelState
+    /**
+     * @param entry the server's answer, otherwise what the phone remembers.
+     * @param isEntryNew it is the server's: what the phone remembers must not become a new text by accident.
+     */
+    private data class State(
+        val source: ContentSource? = null,
+        val entry: CollectionEntry? = null,
+        val isEntryNew: Boolean = false,
+        val canEdit: Boolean = false,
+        val isMovingToTrash: Boolean = false,
+        val isTrashed: Boolean = false,
+    ) : ViewModelState
 
     /** `null`: the route without an id is that of Unsorted. */
     private val id: String? = savedState[CollectionsRoutes.ARG_ID]
@@ -83,17 +97,35 @@ class CollectionViewModel(
         itemKey = { it.id },
     )
 
-    override val uiState: StateFlow<CollectionUxState> = combine(mState, list.state, interactor.changes, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.changes.value))
+    private val editing = CollectionFormEditing(
+        viewModelScope,
+        savedState,
+        interactor,
+        canEdit = { mState.value.canEdit },
+        onSaved = { mState.upd { copy(entry = it) } },
+    )
+
+    override val uiState: StateFlow<CollectionUxState> = combine(mState, list.state, interactor.changes, editing.form, ::toUxState)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            toUxState(mState.value, list.state.value, interactor.changes.value, editing.form.value),
+        )
 
     init {
         savedState.get<Int>(PLACE)?.let(list::restore)
-        viewModelScope.launch { interactor.contact.collect(list::onContact) }
+        viewModelScope.launch {
+            interactor.contact.collect {
+                list.onContact(it)
+                if (!it.isLost) editing.onServerReached()
+            }
+        }
+        viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
                 entryJob?.cancel()
-                mState.upd { State(source = source) }
+                mState.upd { State(source = source, canEdit = canEdit) }
                 list.leave()
                 if (owner == null) return@collectLatest
                 list.show(owner)
@@ -109,7 +141,7 @@ class CollectionViewModel(
         entryJob?.cancel()
         entryJob = viewModelScope.launch {
             val result = interactor.entry(id)
-            if (result is CollectionEntryResult.Loaded) mState.upd { copy(entry = result.entry) }
+            if (result is CollectionEntryResult.Loaded) mState.upd { copy(entry = result.entry, isEntryNew = true) }
         }
     }
 
@@ -123,7 +155,32 @@ class CollectionViewModel(
         list.retry()
     }
 
+    override fun onFormChanged(field: CollectionField, text: String) = editing.onChanged(field, text)
+    override fun onFormSaved() = editing.save()
+    override fun onFormConflictSolved(field: CollectionField, keepMine: Boolean) = editing.onConflictSolved(field, keepMine)
+    override fun onFormRestoreAndSave() = editing.onRestoreAndSave()
+    override fun onFormClosed() = editing.onClose()
+    override fun onFormKept() = editing.onKeepEditing()
+    override fun onFormDiscarded() = editing.onDiscarded()
+
     override fun onNoticeDismissed() = list.dismissNotice()
+
+    override fun onEdit() {
+        val collection = mState.value.entry as? CollectionEntry.Collection ?: return
+        if (mState.value.canChange) editing.open(collection.id, collection.texts)
+    }
+
+    override fun onMoveToTrash() {
+        val collection = mState.value.entry as? CollectionEntry.Collection ?: return
+        if (!mState.value.canChange) return
+        mState.upd { copy(isMovingToTrash = true) }
+        viewModelScope.launch {
+            val isDone = interactor.moveCollectionToTrash(collection.id, collection.name)
+            mState.upd { copy(isMovingToTrash = false, isTrashed = isDone) }
+        }
+    }
+
+    private val State.canChange get() = canEdit && isEntryNew && !isMovingToTrash
 
     override fun onOpen() = interactor.onOpen(
         id,
@@ -136,8 +193,23 @@ class CollectionViewModel(
         list.onLastVisibleIndex(index)
     }
 
-    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent) =
-        CollectionUxState(id, state.entry?.toHeader(), if (state.source == null) CollectionBody.Loading else body(live, changes))
+    private fun toUxState(
+        state: State,
+        live: LiveListState<ServerImage, ListFailure>,
+        changes: ChangedContent,
+        form: CollectionForm?,
+    ): CollectionUxState {
+        val body = if (state.source == null) CollectionBody.Loading else body(live, changes)
+        return CollectionUxState(
+            id = id,
+            header = state.entry?.toHeader(),
+            // Until the screen has closed: it was not deleted by somebody else.
+            body = if (state.isTrashed || (state.isMovingToTrash && body == CollectionBody.Gone)) CollectionBody.Loading else body,
+            menu = if (id == null || id in changes.gone || state.entry == null) null else CollectionMenu(state.canChange),
+            form = form,
+            isTrashed = state.isTrashed,
+        )
+    }
 
     private fun body(live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent): CollectionBody {
         val paging = live.paging

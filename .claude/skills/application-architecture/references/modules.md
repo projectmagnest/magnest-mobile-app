@@ -58,6 +58,11 @@ registered through the host's `feature-registrations` marker (an installer inser
 | `:lib-ui` | theme + tokens, UI kit, host-chrome controllers and `Set…` effects, BaseViewModel / ViewModelState, AppTransitions, nav-result helpers, preview annotations, host extension seams | any infra module or feature contract |
 | `:core-testing` | runMainTest, TestDispatcherProvider, FakeTimeSource, recordReports | anything feature- or infra-specific |
 
+**PRJ-MOD-01** — `:editing` holds the Compose parts that several features need to change content: the list of collections with the name field, the
+choice between two texts, the question before leaving, the message with "Undo". It shows models of `:content` and holds no state of its own.
+*Why:* features may not depend on each other (MOD-11), and `:lib-ui` may not know `:content` (MOD-06).
+<!-- origin: project -->
+
 **MOD-04** — `:lib-common` is the kernel: no Compose, no UI, no navigation. Its API is common code; it may use
 platform APIs in `androidMain` / `iosMain` (system log, process lifecycle, monotonic clock) behind an interface
 or an `expect` function, and Metro. *Why:* the honest boundary is "no UI", not "no platform": the kernel is

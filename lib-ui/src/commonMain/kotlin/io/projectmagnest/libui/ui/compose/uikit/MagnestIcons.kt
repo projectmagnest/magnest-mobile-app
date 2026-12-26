@@ -107,6 +107,19 @@ object MagnestIcons {
         circle(19f, 12f, 1f)
     }
 
+    val Edit: ImageVector = strokeIcon("Edit") {
+        moveTo(17f, 3f); lineTo(21f, 7f); lineTo(8f, 20f); lineTo(3f, 21f); lineTo(4f, 16f); close()
+        moveTo(14f, 6f); lineTo(18f, 10f)
+    }
+
+    val Trash: ImageVector = strokeIcon("Trash") {
+        moveTo(3f, 6f); lineTo(21f, 6f)
+        moveTo(8f, 6f); lineTo(8f, 3f); lineTo(16f, 3f); lineTo(16f, 6f)
+        moveTo(5.5f, 6f); lineTo(6.5f, 21f); lineTo(17.5f, 21f); lineTo(18.5f, 6f)
+        moveTo(10f, 11f); lineTo(10f, 16.5f)
+        moveTo(14f, 11f); lineTo(14f, 16.5f)
+    }
+
     val Info: ImageVector = strokeIcon("Info") {
         circle(12f, 12f, 10f)
         moveTo(12f, 16f); lineTo(12f, 12f)

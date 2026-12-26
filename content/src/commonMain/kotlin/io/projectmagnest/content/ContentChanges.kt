@@ -67,6 +67,15 @@ class ContentChanges {
         ids: Collection<String>,
     ) = change(ids) { copy(left = left + (grid to left[grid].orEmpty() - ids.toSet())) }
 
+    /** They are in the collection now, and therefore no longer in Unsorted. */
+    fun onAdded(collectionId: String, ids: Collection<String>) = change(ids) {
+        val grid = ImageGrid.Collection(collectionId)
+        copy(left = left + (grid to left[grid].orEmpty() - ids.toSet()) + (ImageGrid.Unsorted to left[ImageGrid.Unsorted].orEmpty() + ids))
+    }
+
+    /** They were taken out of the collection. Whether they are in Unsorted now, only the server knows. */
+    fun onTakenOut(collectionId: String, ids: Collection<String>) = onLeft(ImageGrid.Collection(collectionId), ids)
+
     fun onRetitled(id: String, title: String?) = change(listOf(id)) { copy(titles = titles + (id to title)) }
 
     /** Something else changed that only the server can tell, such as a name, a number or an order. */

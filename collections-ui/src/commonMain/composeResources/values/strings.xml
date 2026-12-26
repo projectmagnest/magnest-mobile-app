@@ -7,7 +7,7 @@
         <item quantity="one">%1$d image</item>
         <item quantity="other">%1$d images</item>
     </plurals>
-    <string name="collections_empty">You have no collections yet. You can create one when you save an image.</string>
+    <string name="collections_empty">You have no collections yet. Create one with “+”.</string>
     <string name="collections_failure_title">Your collections could not be loaded</string>
     <string name="collections_failure_message">Your server does not answer. Check that it runs and that this phone can reach it.</string>
     <string name="collections_not_allowed">This phone may not look at your images. Sign out in Settings and sign in again to allow it.</string>
@@ -28,4 +28,26 @@
     <string name="collections_gone_title">This collection no longer exists</string>
     <string name="collections_gone_message">It was deleted, for example in the web app. Its images may still be in your library.</string>
     <string name="collections_gone_action">Back to collections</string>
+    <string name="collections_new">New collection</string>
+    <string name="collections_menu">More actions for this collection</string>
+    <string name="collections_menu_edit">Edit name and description</string>
+    <string name="collections_menu_trash">Move collection to trash</string>
+    <string name="collections_menu_offline">These need your server.</string>
+    <string name="collections_form_new">New collection</string>
+    <string name="collections_form_edit">Edit collection</string>
+    <string name="collections_form_name">Name</string>
+    <string name="collections_form_description">Description (optional)</string>
+    <string name="collections_form_description_too_long">Use at most 2000 characters.</string>
+    <string name="collections_form_cancel">Cancel</string>
+    <string name="collections_form_save">Save</string>
+    <string name="collections_form_leaving">The collection is not saved yet.</string>
+    <string name="collections_form_no_connection">Not saved: your server does not answer.</string>
+    <string name="collections_form_unknown">The connection was lost while saving. The app checks whether it was saved as soon as your server answers.</string>
+    <string name="collections_form_not_allowed">Not saved: your server does not allow this phone to change collections. Disconnect it in Settings and connect it again.</string>
+    <string name="collections_form_signed_out">Not saved: sign in to your server again first.</string>
+    <string name="collections_form_conflict">Not saved: this was changed somewhere else in the meantime.</string>
+    <string name="collections_form_gone">Not saved: this collection was moved to the trash or deleted in the meantime.</string>
+    <string name="collections_form_deleted">Not saved: this collection was deleted for good. You can still copy your text.</string>
+    <string name="collections_form_failed">Not saved. Try again.</string>
+    <string name="collections_form_restore">Restore and save</string>
 </resources>

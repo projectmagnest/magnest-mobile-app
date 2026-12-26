@@ -24,6 +24,7 @@ kotlin {
             implementation(project(":local-images")) // images on the phone that are not saved yet
             implementation(project(":upload-queue")) // saved images on their way to the server
             implementation(project(":content")) // the lists of the user's images on the server
+            implementation(project(":editing")) // how a change went, on every screen
             implementation(project(":images")) // the Coil singleton loader over the credential-aware client
             implementation(project(":connectivity")) // changes of the network, for :server
             implementation(project(":server")) // the addresses and the proof of identity; ServerProvider and ServerGate of :network

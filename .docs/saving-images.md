@@ -71,7 +71,7 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 8 | Rotation | Nothing is copied twice | `SaveSheetViewModelTest` |
 | 9 | AVIF on Android 10 and 11 | No picture and no size in pixels, but it can be saved | `DefaultImageInspectorTest` |
 | 10 | More than ten collections | A search field; it finds a part of the name | `SaveSheetViewModelTest` |
-| 11 | New collection with a name that exists | The field says so, nothing is saved | `SaveSheetViewModelTest` |
+| 11 | New collection with a name that exists, or longer than 100 characters | The field says so, nothing is saved and nothing is cut off | `SaveSheetViewModelTest` |
 | 12 | The admin allows no originals | No switch; images are compressed | `SaveSheetViewModelTest` |
 | 13 | A file or an image above the server's limits | "Cannot save" with both numbers; the others are saved | `SaveSheetViewModelTest` |
 | 14 | The server cannot be reached | A note; saving works, a new collection does not | `SaveSheetViewModelTest` |

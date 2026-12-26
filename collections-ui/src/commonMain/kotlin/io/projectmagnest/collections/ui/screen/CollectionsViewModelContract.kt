@@ -1,6 +1,8 @@
 package io.projectmagnest.collections.ui.screen
 
 import io.projectmagnest.libcommon.paging.PagingState
+import io.projectmagnest.collections.ui.form.CollectionForm
+import io.projectmagnest.collections.ui.form.CollectionFormIntents
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -10,15 +12,15 @@ import kotlinx.coroutines.flow.StateFlow
  */
 data class CollectionCard(val id: String?, val name: String, val imageCount: Int, val previewUrls: List<String?>)
 
-sealed interface CollectionsUxState {
-    data object Loading : CollectionsUxState
+sealed interface CollectionsBody {
+    data object Loading : CollectionsBody
 
     /**
      * Nothing was ever kept on this phone, and the server gives nothing.
      *
      * @param isAllowed `false`: this phone was connected without the permission to look at collections.
      */
-    data class Failure(val isAllowed: Boolean = true) : CollectionsUxState
+    data class Failure(val isAllowed: Boolean = true) : CollectionsBody
 
     /**
      * @param isEmpty there is nothing but Unsorted.
@@ -34,10 +36,20 @@ sealed interface CollectionsUxState {
         val isRefreshing: Boolean = false,
         val hasRefreshFailed: Boolean = false,
         val contactTimes: Int = 0,
-    ) : CollectionsUxState
+    ) : CollectionsBody
 }
 
-interface CollectionsViewModelContract {
+/**
+ * @param canCreate a new collection needs the server.
+ * @param form for a new collection, while it is open.
+ */
+data class CollectionsUxState(
+    val body: CollectionsBody = CollectionsBody.Loading,
+    val canCreate: Boolean = false,
+    val form: CollectionForm? = null,
+)
+
+interface CollectionsViewModelContract : CollectionFormIntents {
     val uiState: StateFlow<CollectionsUxState>
 
     fun onRefresh()
@@ -45,5 +57,6 @@ interface CollectionsViewModelContract {
     /** From the full failure, the footer and the message about a failed refresh. */
     fun onRetry()
     fun onNoticeDismissed()
+    fun onNewCollection()
     fun onLastVisibleIndex(index: Int)
 }

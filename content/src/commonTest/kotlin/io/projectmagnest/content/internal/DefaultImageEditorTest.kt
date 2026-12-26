@@ -12,6 +12,8 @@ import io.projectmagnest.content.ServerImage
 import io.projectmagnest.content.StoredFile
 import io.projectmagnest.content.TextField
 import io.projectmagnest.content.characterCount
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,7 +67,7 @@ class DefaultImageEditorTest {
 
     private val server = FakeServer()
     private val changes = ContentChanges()
-    private val editor = DefaultImageEditor(server, server, changes)
+    private val editor = DefaultImageEditor(server, server, changes, CoroutineScope(Dispatchers.Unconfined))
     private val base = ImageTexts("Hut", "Evening")
 
     @Test

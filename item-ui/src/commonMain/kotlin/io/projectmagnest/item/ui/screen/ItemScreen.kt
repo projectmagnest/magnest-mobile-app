@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CollectionPickerActions
 import io.projectmagnest.itemui.resources.item_save_to_phone
 import io.projectmagnest.itemui.resources.item_more
 import io.projectmagnest.itemui.resources.item_share
@@ -105,7 +106,29 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
         },
     )
     val about = uiState.about
-    if (uiState.areDetailsOpen && about != null) {
+    val chooser = uiState.chooser
+    if (chooser != null) {
+        ItemChooserSheet(
+            chooser,
+            remember(viewModel) {
+                ChooserActions(
+                    CollectionPickerActions(
+                        viewModel::onCollectionSearch,
+                        viewModel::onCollectionPicked,
+                        viewModel::onNewCollection,
+                        viewModel::onNewCollectionNameChange,
+                        viewModel::onNewCollectionNameDone,
+                        viewModel::onNewCollectionDismissed,
+                    ),
+                    viewModel::onChooserRetry,
+                    viewModel::onChooserDone,
+                    viewModel::onChooserDismissed,
+                    viewModel::onChooserKept,
+                    viewModel::onChooserDiscarded,
+                )
+            },
+        )
+    } else if (uiState.areDetailsOpen && about != null) {
         ItemDetailsSheet(
             about = about,
             texts = uiState.texts,
@@ -119,6 +142,8 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
                     viewModel::onRestoreAndSave,
                 )
             },
+            collections = uiState.collections,
+            collectionActions = viewModel,
             onShare = {
                 viewModel.onDetailsClosed()
                 viewModel.onShare()

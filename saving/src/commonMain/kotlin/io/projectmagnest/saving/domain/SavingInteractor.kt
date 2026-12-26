@@ -1,7 +1,7 @@
 package io.projectmagnest.saving.domain
 
 import kotlinx.coroutines.flow.Flow
-import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.saving.domain.choices.SaveChoices
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveServer
@@ -31,8 +31,8 @@ interface SavingInteractor {
     /** Asks the server for collections and rules. `false`: it gave no usable answer, and what is remembered stays. */
     suspend fun refresh(): Boolean
 
-    /** @param name already checked with `CollectionName`. */
-    suspend fun createCollection(name: String): NewCollectionResult
+    /** @param name already checked with `nameProblemOf`. */
+    suspend fun createCollection(name: String): SaveCollectionResult
 
     /**
      * Hands the images over to the upload queue and remembers the choice for the next time. Once begun it ends, also when the sheet

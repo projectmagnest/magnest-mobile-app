@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":item-ui-api"))
             implementation(project(":item"))
+            implementation(project(":editing")) // choosing collections, conflicts, questions
             implementation(project(":images")) // the image, full screen
         }
         androidMain.dependencies {

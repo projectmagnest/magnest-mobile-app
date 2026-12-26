@@ -8,6 +8,8 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- DS-16: project override, `TypedText` keeps up with fast typing (MOB-LIB-6)
+- uikit: `MagnestCheckRow`, `MagnestChip`, `MagnestMenu(note)` and disabled items; icons `Edit`, `Trash` (MOB-LIB-6, 9)
 - uikit: `MagnestTextField(supportingText)`, and room above and below several lines (MOB-LIB-9)
 - uikit: `MagnestBottomMessage`; colour roles `inverseSurface`, `onInverseSurface`, `inversePrimary` (MOB-LIB-12)
 - uikit: icons `Share`, `Download`; `MagnestRadioRow(description)` (MOB-LIB-10)

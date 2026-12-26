@@ -21,7 +21,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +48,7 @@ private const val DISABLED_ALPHA = 0.6f
  *
  * **Stateless / unidirectional** — the caller (ultimately the ViewModel) owns [value], [isError] and
  * [enabled] and receives edits through [onValueChange]; state kept inside an input fights the screen's single
- * source of truth.
+ * source of truth. The one exception is [TypedText]: what was typed is shown before the owner has answered.
  *
  * Built on [BasicTextField] rather than Material's `OutlinedTextField` because the design controls the box
  * height, the inner padding and the error border width, which the Material component fixes.
@@ -84,6 +87,13 @@ fun MagnestTextField(
     val shape = RoundedCornerShape(dimens.radiusMedium)
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    val typed = remember { TypedText(value) }
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(value) { typed.onValue(value) }
+    LaunchedEffect(value, typed.field.text) {
+        delay(TypedText.QUIET_MILLIS)
+        typed.settle(value)
+    }
 
     val showError = enabled && isError
     val fill = if (enabled) colors.inputFill else colors.surfaceVariant
@@ -104,8 +114,8 @@ fun MagnestTextField(
         }
 
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = typed.field,
+            onValueChange = { typed.onTyped(it, currentOnValueChange) },
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (singleLine) Modifier.height(dimens.inputHeight) else Modifier.heightIn(min = dimens.inputHeight))
@@ -128,7 +138,7 @@ fun MagnestTextField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty() && placeholder != null) {
+                        if (typed.field.text.isEmpty() && placeholder != null) {
                             Text(
                                 text = placeholder,
                                 style = typography.bodyLarge,

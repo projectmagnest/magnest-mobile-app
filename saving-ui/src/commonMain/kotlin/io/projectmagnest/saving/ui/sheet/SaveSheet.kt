@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +23,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import io.projectmagnest.editing.CollectionPicker
+import io.projectmagnest.editing.CollectionRow
+import io.projectmagnest.editing.NewCollectionField
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerStyle
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet

@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":collections-ui-api"))
             implementation(project(":collections"))
+            implementation(project(":editing")) // names, conflicts, questions
             implementation(project(":images")) // the previews
         }
     }

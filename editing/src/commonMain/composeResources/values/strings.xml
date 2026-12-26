@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the module's package so modules never collide. -->
+<resources>
+    <string name="editing_unsorted">Unsorted</string>
+    <string name="editing_search">Search collections</string>
+    <string name="editing_none_found">No collection with this name</string>
+    <string name="editing_none">You have no collections yet.</string>
+    <string name="editing_new">New collection</string>
+    <string name="editing_new_name">Name of the new collection</string>
+    <string name="editing_new_dismiss">Do not create a collection</string>
+    <string name="editing_name_empty">Enter a name.</string>
+    <string name="editing_name_too_long">Use at most 100 characters.</string>
+    <string name="editing_name_taken">You already have a collection with this name.</string>
+    <string name="editing_name_reserved">This name cannot be used.</string>
+    <string name="editing_new_no_answer">Your server did not answer. Try again, or pick another collection.</string>
+    <string name="editing_new_unknown">The connection was lost, so it is not known yet whether the collection was created. Try again when your server answers.</string>
+    <string name="editing_new_not_allowed">Your server does not allow this phone to change collections. Disconnect it in Settings and connect it again.</string>
+
+    <string name="editing_theirs">Saved somewhere else:</string>
+    <string name="editing_theirs_empty">It was removed there.</string>
+    <string name="editing_keep_mine">Keep mine</string>
+    <string name="editing_use_other">Use the other</string>
+
+    <string name="editing_leave_title">Leave without saving?</string>
+    <string name="editing_keep_editing">Keep editing</string>
+    <string name="editing_discard">Discard changes</string>
+
+    <string name="editing_undo">Undo</string>
+    <string name="editing_retry">Try again</string>
+    <string name="editing_collection_trashed">“%1$s” moved to the trash. Its images stay in your library.</string>
+    <string name="editing_collection_restored">“%1$s” is back.</string>
+    <string name="editing_collection_restored_as">Restored as “%1$s”, because the name was taken.</string>
+    <string name="editing_trash_failed">“%1$s” was not moved to the trash.</string>
+    <string name="editing_trash_unknown">The connection was lost. The app checks whether “%1$s” was moved to the trash as soon as your server answers.</string>
+    <string name="editing_restore_failed">“%1$s” was not restored.</string>
+    <string name="editing_restore_unknown">The connection was lost. The app checks whether “%1$s” was restored as soon as your server answers.</string>
+    <string name="editing_restore_gone">“%1$s” is no longer in the trash. It was deleted for good.</string>
+    <string name="editing_not_allowed">Your server does not allow this phone to change this. Disconnect it in Settings and connect it again.</string>
+    <string name="editing_signed_out">Sign in to your server again first.</string>
+</resources>

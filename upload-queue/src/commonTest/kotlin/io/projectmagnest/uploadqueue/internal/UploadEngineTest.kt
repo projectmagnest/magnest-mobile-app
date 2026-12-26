@@ -273,6 +273,21 @@ class UploadEngineTest {
     }
 
     @Test
+    fun `after undo the collection takes images again and the one sent meanwhile stays in unsorted`() = runTest {
+        val env = started()
+        env.sender.answers += SendResult.CollectionGone
+        env.save("one")
+        runCurrent()
+        // The collection is back: nothing is told to the queue, the server simply accepts it again.
+        env.save("two")
+        runCurrent()
+
+        val targets = env.sender.requests.map { it.upload.name to it.upload.target }
+        val mountains = UploadTarget("m", "Mountains")
+        assertEquals(listOf("one" to mountains, "one" to UploadTarget(), "two" to mountains), targets)
+    }
+
+    @Test
     fun `retry now ends the pauses and looks for the server`() = runTest {
         val env = started()
         env.sender.answers += SendResult.NotNow()

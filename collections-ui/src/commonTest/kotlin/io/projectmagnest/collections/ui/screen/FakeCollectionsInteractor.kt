@@ -5,7 +5,12 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.collections.domain.CollectionsInteractor
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
+import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.EditFailure
+import io.projectmagnest.content.RestoreCollectionResult
+import io.projectmagnest.content.SaveCollectionResult
+import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerContact
@@ -67,6 +72,35 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override fun onOpen(id: String?, name: String?, images: List<ServerImage>) {
         opened = Triple(id, name, images)
     }
+
+    /** Changes, answered by the test. */
+    val saves = mutableListOf<Triple<String?, CollectionTexts, CompletableDeferred<SaveCollectionResult>>>()
+    val checks = mutableListOf<CompletableDeferred<SaveCollectionResult>>()
+    var restoring: RestoreCollectionResult = RestoreCollectionResult.Failed(EditFailure(ListFailure.Gone))
+    val trashed = mutableListOf<String>()
+    var trashing = CompletableDeferred<Boolean>()
+
+    private suspend fun answered(id: String?, texts: CollectionTexts) =
+        CompletableDeferred<SaveCollectionResult>().also { saves += Triple(id, texts, it) }.await()
+
+    fun answerSave(result: SaveCollectionResult) = saves.last().third.complete(result)
+
+    override suspend fun createCollection(texts: CollectionTexts) = answered(null, texts)
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = answered(id, mine)
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) =
+        CompletableDeferred<SaveCollectionResult>().also { checks += it }.await()
+    override suspend fun restoreCollection(id: String) = restoring
+    override suspend fun moveCollectionToTrash(id: String, name: String): Boolean {
+        trashed += name
+        return trashing.await()
+    }
+    override suspend fun collectionNames() = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
 
     fun answer(result: ListPageResult<CollectionEntry>) = loads.last().second.complete(result)
 

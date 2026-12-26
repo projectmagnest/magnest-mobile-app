@@ -11,12 +11,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-/** A trailing icon action in the app bar. With a [label], such as a number, it is a mark that stands out. */
+/** A trailing icon action in the app bar. With a [label], such as a number, it is a mark that stands out. @param isEnabled `false` greys it out. */
 @Immutable
 data class StatusBarAction(
     val icon: ImageVector,
     val contentDescription: String?,
     val label: String? = null,
+    val isEnabled: Boolean = true,
     val onClick: () -> Unit,
 )
 

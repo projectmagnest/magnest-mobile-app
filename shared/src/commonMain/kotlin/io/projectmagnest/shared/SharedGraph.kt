@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.editing.EditMessages
 import androidx.lifecycle.ViewModel
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -43,6 +44,7 @@ internal interface SharedGraph : ViewModelGraph {
 
     /** Messages about the server and the session, above the content. */
     val hostBanner: HostBanner
+    val editMessages: EditMessages
 
     /** Host UI contributed by optional modules. See [HostExtension]. */
     @Multibinds(allowEmpty = true)

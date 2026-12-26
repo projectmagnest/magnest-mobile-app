@@ -26,9 +26,14 @@ import io.projectmagnest.libui.base.state.upd
 import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.saving.domain.SavingInteractor
-import io.projectmagnest.saving.domain.choices.CollectionName
-import io.projectmagnest.saving.domain.choices.NameProblem
-import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.content.SaveCollectionResult
+import io.projectmagnest.content.nameProblemOf
+import io.projectmagnest.editing.CollectionPicker
+import io.projectmagnest.editing.CollectionRow
+import io.projectmagnest.editing.NewCollectionField
+import io.projectmagnest.editing.NewCollectionProblem
+import io.projectmagnest.editing.toNewCollectionProblem
+import io.projectmagnest.content.NameProblem
 import io.projectmagnest.saving.domain.choices.SaveChoices
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveServer
@@ -200,12 +205,12 @@ class SaveSheetViewModel(
     override fun onNewCollection() {
         if (mState.value.isSaving) return
         // A search without a result is usually the name of the collection that is missing.
-        mState.upd { copy(newCollection = NewCollectionField(search.trim().take(CollectionName.MAX_LENGTH)), search = "") }
+        mState.upd { copy(newCollection = NewCollectionField(search.trim()), search = "") }
     }
 
     override fun onNewCollectionNameChange(name: String) {
         if (mState.value.isSaving) return
-        mState.upd { copy(newCollection = newCollection?.let { NewCollectionField(name.take(CollectionName.MAX_LENGTH)) }) }
+        mState.upd { copy(newCollection = newCollection?.let { NewCollectionField(name) }) }
     }
 
     override fun onNewCollectionDismissed() {
@@ -250,7 +255,7 @@ class SaveSheetViewModel(
     override fun onSave() {
         if (mState.value.isSaving || mState.value.saved != null || copyJob == null) return
         mState.value.newCollection?.let { field ->
-            CollectionName.problemOf(field.name)?.let { return showNameProblem(it) }
+            nameProblemOf(field.name)?.let { return showNameProblem(NewCollectionProblem.Name(it)) }
         }
         mState.upd { copy(isSaving = true, isPhoneFull = false) }
         viewModelScope.launch {
@@ -304,33 +309,27 @@ class SaveSheetViewModel(
     }
 
     /** Afterwards the collection is an ordinary one that is picked: if saving fails, the next try does not create it again. */
-    private suspend fun create(name: String): Boolean = when (val result = interactor.createCollection(name)) {
-        is NewCollectionResult.Created -> {
-            mState.upd {
-                val known = choices ?: SaveChoices()
-                val others = known.collections.filterNot { it.id == result.collection.id }
-                copy(
-                    choices = known.copy(collections = listOf(result.collection) + others),
-                    pick = Pick(result.collection.id),
-                    newCollection = null,
-                )
-            }
-            true
-        }
-        is NewCollectionResult.Refused -> {
-            showNameProblem(result.reason)
+    private suspend fun create(name: String): Boolean {
+        val result = interactor.createCollection(name)
+        result.toNewCollectionProblem()?.let { problem ->
+            showNameProblem(problem)
             // The list may be old: the collection with this name should be in it.
-            if (result.reason == NameProblem.TAKEN) viewModelScope.launch { interactor.refresh() }
-            false
+            if (problem == NewCollectionProblem.Name(NameProblem.TAKEN)) viewModelScope.launch { interactor.refresh() }
         }
-        NewCollectionResult.Unavailable -> {
-            mState.upd { copy(newCollection = newCollection?.copy(problem = NewCollectionProblem.NoAnswer)) }
-            false
+        if (result !is SaveCollectionResult.Saved) return false
+        val new = SaveCollection(result.collection.id, result.collection.name)
+        mState.upd {
+            val known = choices ?: SaveChoices()
+            copy(
+                choices = known.copy(collections = listOf(new) + known.collections.filterNot { it.id == new.id }),
+                pick = Pick(new.id),
+                newCollection = null,
+            )
         }
+        return true
     }
 
-    private fun showNameProblem(problem: NameProblem) =
-        mState.upd { copy(newCollection = newCollection?.copy(problem = NewCollectionProblem.Name(problem))) }
+    private fun showNameProblem(problem: NewCollectionProblem) = mState.upd { copy(newCollection = newCollection?.copy(problem = problem)) }
 
     private suspend fun copyAll(addresses: List<String>) = addresses.forEachIndexed { index, address ->
         val result = interactor.copy(draft, index, address)

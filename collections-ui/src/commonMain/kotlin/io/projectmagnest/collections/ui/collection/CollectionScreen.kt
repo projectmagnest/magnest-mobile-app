@@ -1,5 +1,16 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.collectionsui.resources.collections_menu_offline
+import io.projectmagnest.collectionsui.resources.collections_menu_trash
+import io.projectmagnest.collectionsui.resources.collections_menu_edit
+import io.projectmagnest.collectionsui.resources.collections_menu
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenu
+import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
+import io.projectmagnest.collections.ui.form.CollectionFormSheet
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import io.projectmagnest.images.ui.GridReturn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +84,16 @@ fun CollectionScreen(
 
     val title = if (uiState.id == null) stringResource(Res.string.collections_unsorted) else header?.name.orEmpty()
     val currentOnBack by rememberUpdatedState(onBack)
-    SetAppStatusBar(remember(title) { AppStatusBarConfig(title, onBack = { currentOnBack() }) })
+    val more = stringResource(Res.string.collections_menu)
+    var isMenuOpen by remember { mutableStateOf(false) }
+    val hasMenu = uiState.menu != null
+    SetAppStatusBar(
+        remember(title, more, hasMenu) {
+            val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
+            AppStatusBarConfig(title, onBack = { currentOnBack() }, actions = if (hasMenu) listOf(menu) else emptyList())
+        },
+    )
+    LaunchedEffect(uiState.isTrashed) { if (uiState.isTrashed) currentOnBack() }
     SetAppSnackbar(
         data = if ((body as? CollectionBody.Content)?.hasRefreshFailed == true) refreshFailedNotice() else null,
         onRetry = viewModel::onRetry,
@@ -100,8 +120,31 @@ fun CollectionScreen(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(MagnestTheme.dimens.screenEdge),
             )
         }
+        uiState.menu?.let { menu ->
+            Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
+                Menu(menu, isMenuOpen, viewModel::onEdit, viewModel::onMoveToTrash, onDismiss = { isMenuOpen = false })
+            }
+        }
     }
+    uiState.form?.let { CollectionFormSheet(it, viewModel) }
 }
+
+@Composable
+private fun Menu(menu: CollectionMenu, isOpen: Boolean, onEdit: () -> Unit, onTrash: () -> Unit, onDismiss: () -> Unit) = MagnestMenu(
+    isOpen = isOpen,
+    items = listOf(
+        MagnestMenuItem(stringResource(Res.string.collections_menu_edit), MagnestIcons.Edit, isEnabled = menu.canChange, onClick = onEdit),
+        MagnestMenuItem(
+            stringResource(Res.string.collections_menu_trash),
+            MagnestIcons.Trash,
+            isDestructive = true,
+            isEnabled = menu.canChange,
+            onClick = onTrash,
+        ),
+    ),
+    onDismiss = onDismiss,
+    note = if (menu.canChange) null else stringResource(Res.string.collections_menu_offline),
+)
 
 @Composable
 private fun CollectionContent(

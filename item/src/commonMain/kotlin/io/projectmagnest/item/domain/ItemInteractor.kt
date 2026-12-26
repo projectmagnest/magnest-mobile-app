@@ -1,5 +1,6 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.item.domain.export.ImageExport
 import io.projectmagnest.content.StoredImageResult
@@ -12,7 +13,7 @@ import io.projectmagnest.content.OpenedGrid
 import kotlinx.coroutines.flow.StateFlow
 
 /** The only thing the ViewModel of the item view talks to. */
-interface ItemInteractor : ContentSession, ImageExport, ImageEditor {
+interface ItemInteractor : ContentSession, ImageExport, ImageEditor, CollectionEditor {
 
     /** Images that turned out to be deleted on the server, see `ContentChanges`. */
     val changes: StateFlow<ChangedContent>

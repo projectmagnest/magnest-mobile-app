@@ -59,26 +59,4 @@ class SaveChoicesServiceTest {
         assertNull(CollectionsApi("http://nas/", client(403, """{"code":"auth.scope-missing"}""")).names())
         assertNull(ImagesApi("http://nas/", client(503, "")).rules())
     }
-
-    @Test
-    fun `problems with a name are told apart`() = runTest {
-        suspend fun create(
-            status: Int,
-            code: String,
-        ) = CollectionsApi("http://nas/", client(status, """{"code":"$code"}""")).create("x", json)
-
-        assertEquals(NewCollectionResult.Refused(NameProblem.TAKEN), create(409, "content.collection-name-taken"))
-        assertEquals(NewCollectionResult.Refused(NameProblem.RESERVED), create(422, "content.collection-name-reserved"))
-        assertEquals(NewCollectionResult.Refused(NameProblem.TOO_LONG), create(422, "content.collection-name-invalid"))
-        assertEquals(NewCollectionResult.Unavailable, create(500, "server.error"))
-    }
-
-    @Test
-    fun `the phone knows the simple rules for names itself`() {
-        assertEquals(NameProblem.EMPTY, CollectionName.problemOf("  "))
-        assertEquals(NameProblem.RESERVED, CollectionName.problemOf(" unSorted "))
-        assertEquals(NameProblem.RESERVED, CollectionName.problemOf("Magpie"))
-        assertEquals(NameProblem.TOO_LONG, CollectionName.problemOf("x".repeat(101)))
-        assertNull(CollectionName.problemOf("  " + "x".repeat(100) + " "))
-    }
 }

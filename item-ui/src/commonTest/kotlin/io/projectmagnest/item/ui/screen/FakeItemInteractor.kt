@@ -1,5 +1,10 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.SaveCollectionResult
+import io.projectmagnest.content.RemoveImagesResult
+import io.projectmagnest.content.EditFailure
+import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import io.projectmagnest.item.domain.export.SharedImage
@@ -63,7 +68,7 @@ internal class FakeItemInteractor : ItemInteractor {
         val details = ImageDetails(
             images[imageId] ?: image(imageId),
             StoredFile("jpeg", 9),
-            collections = mapOf("c" to "Mountains"),
+            collections = memberships,
         ).let(change)
         if (index < 0 || grid == null) return ImageDetailsResult.Loaded(details)
         return ImageDetailsResult.Loaded(
@@ -74,6 +79,31 @@ internal class FakeItemInteractor : ItemInteractor {
             ),
         )
     }
+
+    /** The collections every image is in, their names by their ids. */
+    var memberships = mapOf("c" to "Mountains")
+    var names: List<NamedCollection>? = listOf(NamedCollection("c", "Mountains"), NamedCollection("s", "Night skies"))
+
+    /** Changes, answered by the test. */
+    val additions = mutableListOf<Triple<String, Map<String, Instant?>, CompletableDeferred<EditFailure?>>>()
+    val removals = mutableListOf<Pair<String, CompletableDeferred<RemoveImagesResult>>>()
+    val creations = mutableListOf<Pair<String, CompletableDeferred<SaveCollectionResult>>>()
+
+    var namesGate = CompletableDeferred(Unit)
+    override suspend fun collectionNames(): List<NamedCollection>? {
+        namesGate.await()
+        return names
+    }
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) =
+        CompletableDeferred<EditFailure?>().also { additions += Triple(id, images, it) }.await()
+    override suspend fun removeFromCollection(id: String, images: List<String>) =
+        CompletableDeferred<RemoveImagesResult>().also { removals += id to it }.await()
+    override suspend fun createCollection(texts: CollectionTexts) =
+        CompletableDeferred<SaveCollectionResult>().also { creations += texts.name to it }.await()
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
 
     var change: (ImageDetails) -> ImageDetails = { it }
 

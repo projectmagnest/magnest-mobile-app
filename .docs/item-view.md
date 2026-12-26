@@ -68,7 +68,14 @@ updated with the code.
 | 32 | The image was moved to the trash or deleted while a text was typed | It says so. From the trash: "Restore and save". Deleted: the text can still be copied | `ItemTextsTest` |
 | 33 | Rotation, or Android closed the app, with a text that is not saved | It is there again. Swiping the app away loses it | `ItemTextsTest` |
 
-Deliberately invisible — do not file as bugs: changing the collections, moving to the trash, compressing, and tags do not exist yet.
+| 34 | A tick in the list of collections | It changes at once and shows that it is being saved; if that fails, it jumps back and says why | `ItemCollectionsTest` |
+| 35 | "×" at a collection in the details | The image is taken out, with "Undo": it returns to its old place there | `ItemCollectionsTest` |
+| 36 | "New collection" in the list | It is created and gets the image. "Done" with a name in the field creates it first | `ItemCollectionsTest` |
+| 37 | Closing the list with a typed name | A question | `ItemCollectionsTest` |
+| 38 | The connection is lost while a tick is saved | The app says that it does not know yet; the collections are read again when the server answers | `ItemCollectionsTest` |
+| 39 | No connection | "Add" and "×" are grey | `ItemCollectionsTest` |
+
+Deliberately invisible — do not file as bugs: moving to the trash, compressing, and tags do not exist yet.
 
 ## Part 3 — for developers
 
@@ -84,11 +91,13 @@ Deliberately invisible — do not file as bugs: changing the collections, moving
    other app sees before they are complete.
 7. `TextsEditing` holds what was typed, with the text the user started from, in the `SavedStateHandle`. `ImageEditor` (`:content`) reads the image
    right before saving and compares three ways, because the server has no versions; after a lost answer it reads again (PRJ-DATA-05, 06).
+8. `CollectionChoosing` puts the image into collections and takes it out. Only here a change is shown before the server confirmed it.
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
 | Changing the texts | `ItemTextsTest`, `DefaultImageEditorTest`, `ApiEditCallsTest` |
+| Changing the collections | `ItemCollectionsTest`, `DefaultCollectionEditorTest` |
 | Request and refusals | `ApiImageDetailsTest` |
 | Files kept on the phone | `DefaultStoredImagesTest`, `StoredImageLoaderTest` |
 | Sharing and saving | `DefaultImageExportTest`, `DownloadNameTest` |

@@ -1,26 +1,21 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.TextConflict
+import io.projectmagnest.editing.DiscardDialog
 import io.projectmagnest.itemui.resources.Res
 import io.projectmagnest.itemui.resources.item_title_too_long
 import io.projectmagnest.itemui.resources.item_title_hint
 import io.projectmagnest.itemui.resources.item_title
-import io.projectmagnest.itemui.resources.item_texts_use_other
 import io.projectmagnest.itemui.resources.item_texts_unknown
 import io.projectmagnest.itemui.resources.item_texts_too_long
-import io.projectmagnest.itemui.resources.item_texts_theirs_empty
-import io.projectmagnest.itemui.resources.item_texts_theirs
 import io.projectmagnest.itemui.resources.item_texts_signed_out
 import io.projectmagnest.itemui.resources.item_texts_saving
 import io.projectmagnest.itemui.resources.item_texts_restore
 import io.projectmagnest.itemui.resources.item_texts_not_allowed
 import io.projectmagnest.itemui.resources.item_texts_no_connection
-import io.projectmagnest.itemui.resources.item_texts_leave_title
-import io.projectmagnest.itemui.resources.item_texts_keep_mine
-import io.projectmagnest.itemui.resources.item_texts_keep_editing
 import io.projectmagnest.itemui.resources.item_texts_in_trash
 import io.projectmagnest.itemui.resources.item_texts_gone
 import io.projectmagnest.itemui.resources.item_texts_failed
-import io.projectmagnest.itemui.resources.item_texts_discard
 import io.projectmagnest.itemui.resources.item_texts_conflict
 import io.projectmagnest.itemui.resources.item_text_saved
 import io.projectmagnest.itemui.resources.item_retry
@@ -29,12 +24,8 @@ import io.projectmagnest.itemui.resources.item_description_hint
 import io.projectmagnest.itemui.resources.item_description
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,9 +41,6 @@ import io.projectmagnest.content.TextField
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerAction
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerStyle
-import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
-import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonRow
-import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
 import io.projectmagnest.libui.ui.compose.uikit.MagnestDialog
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestInlineBanner
@@ -107,28 +95,9 @@ private fun Field(field: TextField, text: ItemText, texts: ItemTexts, actions: T
                 hadFocus = it.hasFocus
             },
         )
-        if (text.theirs != null) Choice(field, text.theirs, actions)
-    }
-}
-
-/** Both texts are there, so nothing is lost by mistake. */
-@Composable
-private fun Choice(field: TextField, theirs: String, actions: TextActions) {
-    val typography = MagnestTheme.typography
-    val colors = MagnestTheme.colors
-    Text(stringResource(Res.string.item_texts_theirs), style = typography.labelMedium, color = colors.textSecondary)
-    SelectionContainer {
-        Text(theirs.ifEmpty { stringResource(Res.string.item_texts_theirs_empty) }, style = typography.bodyLarge, color = colors.onSurface)
-    }
-    MagnestButtonRow {
-        val button = Modifier.weight(1f).fillMaxHeight()
-        MagnestButton(stringResource(Res.string.item_texts_keep_mine), { actions.onConflictSolved(field, true) }, button)
-        MagnestButton(
-            stringResource(Res.string.item_texts_use_other),
-            { actions.onConflictSolved(field, false) },
-            button,
-            MagnestButtonVariant.Secondary,
-        )
+        if (text.theirs != null) {
+            TextConflict(text.theirs, { actions.onConflictSolved(field, true) }, { actions.onConflictSolved(field, false) })
+        }
     }
 }
 
@@ -170,15 +139,7 @@ internal fun ItemLeavingDialog(leaving: ItemLeaving, onKeepEditing: () -> Unit, 
         onDismissRequest = {},
         showClose = false,
     ) { MagnestLoader(MagnestTheme.colors.primary, Modifier.align(Alignment.CenterHorizontally)) }
-    is ItemLeaving.Question -> MagnestDialog(
-        title = stringResource(Res.string.item_texts_leave_title),
-        message = stringResource(leaving.problem.text),
-        onDismissRequest = onKeepEditing,
-        showClose = false,
-    ) {
-        MagnestButton(stringResource(Res.string.item_texts_keep_editing), onKeepEditing, Modifier.fillMaxWidth())
-        MagnestButton(stringResource(Res.string.item_texts_discard), onDiscard, Modifier.fillMaxWidth(), MagnestButtonVariant.Negative)
-    }
+    is ItemLeaving.Question -> DiscardDialog(stringResource(leaving.problem.text), onKeepEditing, onDiscard)
 }
 
 @ReferenceWidthPreview
