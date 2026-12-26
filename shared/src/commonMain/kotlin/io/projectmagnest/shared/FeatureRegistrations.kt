@@ -5,6 +5,7 @@ import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.saving.ui.SaveInto
 import io.projectmagnest.saving.ui.api.SavingRoutes
 import io.projectmagnest.settings.ui.api.SettingsRoutes
+import io.projectmagnest.trash.ui.api.TrashRoutes
 
 /**
  * One line per feature, so `AppNavHost` can attach its destinations on both platforms.
@@ -23,6 +24,7 @@ internal fun registerFeatures() {
         uploadsRoute = SavingRoutes.QUEUE,
         rememberAddImages = { rememberAddImages(into = null) },
         imageRoute = ItemRoutes::inLibrary,
+        trashRoute = TrashRoutes.MAIN,
     ).addToRegistry()
     io.projectmagnest.settings.ui.SettingsFeatureImpl(
         homeNetworkRoute = ConnectRoutes::homeNetwork,
@@ -34,5 +36,6 @@ internal fun registerFeatures() {
         imageRoute = ItemRoutes::inCollection,
     ).addToRegistry()
     io.projectmagnest.item.ui.ItemFeatureImpl().addToRegistry()
+    io.projectmagnest.trash.ui.TrashFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

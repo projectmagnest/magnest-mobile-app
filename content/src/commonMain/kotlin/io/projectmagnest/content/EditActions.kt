@@ -26,7 +26,16 @@ sealed interface EditAction {
 
     /** @param addedAt when each image had been added: it returns to its old place. */
     data class PutBackImages(val collection: NamedCollection, val addedAt: Map<String, Instant?>) : EditAction
+
+    /** @param done and [asked]: see [TrashImages]. */
+    data class DeleteImages(val ids: List<String>, val done: Int = 0, val asked: Int = ids.size) : EditAction
+    data class DeleteCollection(val id: String, val name: String) : EditAction
+    data class EmptyTrash(val summary: TrashSummary, val known: Set<String>) : EditAction
 }
+
+/** It is never offered again with one tap: the user was asked about what was there then. */
+val EditAction.isForGood: Boolean
+    get() = this is EditAction.DeleteImages || this is EditAction.DeleteCollection || this is EditAction.EmptyTrash
 
 /** What the app says about a change, on whatever screen the user is by then. A smaller number than `asked`: the rest was not done. */
 sealed interface EditNotice {
@@ -42,7 +51,13 @@ sealed interface EditNotice {
      * @param inCollections one image: in how many collections it was. Several: how many of them were in a collection.
      */
     data class ImagesTrashed(val ids: List<String>, val inCollections: Int, val asked: Int = ids.size) : EditNotice
-    data class ImagesRestored(val ids: List<String>) : EditNotice
+    data class ImagesRestored(val ids: List<String>, val asked: Int = ids.size) : EditNotice
+
+    /** One image left the trash. It can be opened. @param collections where it is now; empty for Unsorted. */
+    data class ImageBroughtBack(val id: String, val collections: List<String>) : EditNotice
+    data class ImagesDeleted(val count: Int, val asked: Int = count) : EditNotice
+    data class CollectionDeleted(val name: String) : EditNotice
+    data class TrashEmptied(val summary: TrashSummary) : EditNotice
 
     /** @param missing how many of the [asked] ones were deleted meanwhile. */
     data class ImagesAdded(
@@ -64,7 +79,7 @@ sealed interface EditNotice {
 
     /** While [EditFailure.isKnown] is `false`, the app finds out by itself. */
     data class NotDone(val action: EditAction, val reason: EditFailure) : EditNotice {
-        val canRetry: Boolean get() = reason.isKnown && reason.failure == ListFailure.Unavailable
+        val canRetry: Boolean get() = reason.isKnown && reason.failure == ListFailure.Unavailable && !action.isForGood
     }
 }
 

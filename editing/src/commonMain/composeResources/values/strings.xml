@@ -120,4 +120,27 @@
     <string name="editing_choose_none">Choose a collection</string>
     <string name="editing_choose_not_loaded">Your collections could not be loaded.</string>
     <string name="editing_choose_leaving">The new collection has not been created yet.</string>
+    <string name="editing_working_bring_back">Restoring…</string>
+    <string name="editing_working_delete">Deleting forever…</string>
+    <string name="editing_images_partly_restored">%1$d of %2$d images are back. The others were not restored.</string>
+    <string name="editing_image_back_in">Restored to %1$s.</string>
+    <string name="editing_image_back_in_unsorted">Restored to Unsorted.</string>
+    <string name="editing_open">Open</string>
+    <plurals name="editing_images_deleted">
+        <item quantity="one">Deleted forever.</item>
+        <item quantity="other">%1$d images deleted forever.</item>
+    </plurals>
+    <string name="editing_images_partly_deleted">%1$d of %2$d images deleted forever. The others are still in the trash.</string>
+    <string name="editing_collection_deleted">“%1$s” deleted forever. Its images stay in your library.</string>
+    <string name="editing_trash_emptied">The trash is empty.</string>
+    <plurals name="editing_images_delete_failed">
+        <item quantity="one">The image was not deleted.</item>
+        <item quantity="other">%1$d images were not deleted.</item>
+    </plurals>
+    <string name="editing_images_delete_unknown">The connection was lost. The app checks what was deleted as soon as your server answers.</string>
+    <string name="editing_delete_failed">“%1$s” was not deleted.</string>
+    <string name="editing_delete_unknown">The connection was lost. The app checks whether “%1$s” was deleted as soon as your server answers.</string>
+    <string name="editing_empty_failed">The trash could not be emptied completely.</string>
+    <string name="editing_empty_unknown">The connection was lost. The app checks whether the trash is empty as soon as your server answers.</string>
+    <string name="editing_delete_gone">“%1$s” is no longer in the trash.</string>
 </resources>

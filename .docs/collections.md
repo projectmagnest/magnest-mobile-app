@@ -47,12 +47,12 @@ The images of a collection need the server. Without it, the name and the number 
 | 13 | The collection was changed on the web while it is edited | The same text on both sides: "Keep mine" or "Use the other". Different texts: both changes are kept | `DefaultCollectionEditorTest`, `CollectionFormTest` |
 | 14 | It was moved to the trash or deleted on the web while it is edited | It says so. From the trash: "Restore and save" | `CollectionFormTest` |
 | 15 | Leaving with a text that is not saved | A question. Rotation, or Android closing the app, keeps the text | `CollectionFormTest` |
-| 16 | "Move collection to trash" | No question; back in the list, with "Undo" for 8 seconds. Its images stay in the library | `DefaultEditActionsTest`, `CollectionViewModelTest` |
+| 16 | "Move collection to trash" | No question; back in the list, with "Undo" for 8 seconds, later through [the trash](trash.md). Its images stay in the library | `DefaultEditActionsTest`, `CollectionViewModelTest` |
 | 17 | "Undo", and the name was taken meanwhile | It comes back with a number: "Restored as …" | `DefaultEditActionsTest` |
 | 18 | The answer to a change is lost | The app finds out what the server did before it says anything; "create" pressed again does not create a second one | `DefaultCollectionEditorTest`, `DefaultEditActionsTest` |
 | 19 | No connection | "+" and the menu's entries are grey, with a note | `CollectionsViewModelTest`, by hand |
 
-Deliberately invisible — do not file as bugs: the trash itself does not exist yet. Images may change
+Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.
 
 ## Part 3 — for developers

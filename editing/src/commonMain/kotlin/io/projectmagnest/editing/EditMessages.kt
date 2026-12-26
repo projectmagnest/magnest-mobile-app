@@ -1,5 +1,20 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_delete_gone
+import io.projectmagnest.editing.resources.editing_empty_unknown
+import io.projectmagnest.editing.resources.editing_images_delete_failed
+import io.projectmagnest.editing.resources.editing_collection_deleted
+import io.projectmagnest.editing.resources.editing_images_partly_restored
+import io.projectmagnest.editing.resources.editing_open
+import io.projectmagnest.editing.resources.editing_delete_failed
+import io.projectmagnest.editing.resources.editing_trash_emptied
+import io.projectmagnest.editing.resources.editing_empty_failed
+import io.projectmagnest.editing.resources.editing_images_delete_unknown
+import io.projectmagnest.editing.resources.editing_images_partly_deleted
+import io.projectmagnest.editing.resources.editing_delete_unknown
+import io.projectmagnest.editing.resources.editing_image_back_in_unsorted
+import io.projectmagnest.editing.resources.editing_image_back_in
+import io.projectmagnest.editing.resources.editing_images_deleted
 import io.projectmagnest.content.EditFailure
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.PluralStringResource
@@ -58,13 +73,22 @@ import org.jetbrains.compose.resources.stringResource
 @Inject
 class EditMessages(private val actions: EditActions) {
 
-    /** @param bottomPadding what lies at the bottom of [content] and must stay reachable. */
+    /**
+     * @param onOpenImage "Open" after an image left the trash.
+     * @param bottomPadding what lies at the bottom of [content] and must stay reachable.
+     */
     @Composable
-    fun Host(modifier: Modifier = Modifier, bottomPadding: Dp = 0.dp, content: @Composable () -> Unit) {
+    fun Host(onOpenImage: (id: String) -> Unit, modifier: Modifier = Modifier, bottomPadding: Dp = 0.dp, content: @Composable () -> Unit) {
         val shown by actions.editNotice.collectAsStateWithLifecycle()
         MagnestBottomMessageHost(
             data = shown?.toMessage(),
-            onAction = { shown?.let { actions.onNoticeAction(it.number) } },
+            onAction = {
+                shown?.let {
+                    // It also takes the notice away.
+                    actions.onNoticeAction(it.number)
+                    (it.notice as? EditNotice.ImageBroughtBack)?.let { image -> onOpenImage(image.id) }
+                }
+            },
             onTimeout = { shown?.let { actions.onNoticeSeen(it.number) } },
             modifier = modifier,
             bottomPadding = bottomPadding,
@@ -88,7 +112,33 @@ private fun ShownNotice.toMessage(): BottomMessageData {
             BottomMessageData(number, stringResource(text, notice.name))
         }
         is EditNotice.ImagesTrashed -> BottomMessageData(number, notice.text(), undo)
-        is EditNotice.ImagesRestored -> BottomMessageData(number, counted(Res.plurals.editing_images_restored, notice.ids.size))
+        is EditNotice.ImagesRestored -> {
+            val count = notice.ids.size
+            val text = if (count < notice.asked) {
+                stringResource(Res.string.editing_images_partly_restored, count, notice.asked)
+            } else {
+                counted(Res.plurals.editing_images_restored, count)
+            }
+            BottomMessageData(number, text)
+        }
+        is EditNotice.ImageBroughtBack -> {
+            val text = if (notice.collections.isEmpty()) {
+                stringResource(Res.string.editing_image_back_in_unsorted)
+            } else {
+                stringResource(Res.string.editing_image_back_in, notice.collections.joinToString())
+            }
+            BottomMessageData(number, text, stringResource(Res.string.editing_open))
+        }
+        is EditNotice.ImagesDeleted -> {
+            val text = if (notice.count < notice.asked) {
+                stringResource(Res.string.editing_images_partly_deleted, notice.count, notice.asked)
+            } else {
+                counted(Res.plurals.editing_images_deleted, notice.count)
+            }
+            BottomMessageData(number, text)
+        }
+        is EditNotice.CollectionDeleted -> BottomMessageData(number, stringResource(Res.string.editing_collection_deleted, notice.name))
+        is EditNotice.TrashEmptied -> BottomMessageData(number, stringResource(Res.string.editing_trash_emptied))
         is EditNotice.ImagesAdded -> BottomMessageData(number, notice.text())
         is EditNotice.ImagesTakenOut -> {
             val name = notice.collection.name
@@ -137,6 +187,7 @@ private class NotDoneTexts(val failed: PluralStringResource, val unknown: String
 
 private val TrashTexts = NotDoneTexts(Res.plurals.editing_images_trash_failed, Res.string.editing_images_trash_unknown)
 private val RestoreTexts = NotDoneTexts(Res.plurals.editing_images_restore_failed, Res.string.editing_images_restore_unknown)
+private val DeleteTexts = NotDoneTexts(Res.plurals.editing_images_delete_failed, Res.string.editing_images_delete_unknown)
 private val AddTexts = NotDoneTexts(Res.plurals.editing_images_add_failed, Res.string.editing_images_add_unknown)
 private val TakeOutTexts = NotDoneTexts(Res.plurals.editing_images_take_out_failed, Res.string.editing_images_take_out_unknown)
 
@@ -147,6 +198,16 @@ private fun EditNotice.NotDone.text(): String = when (val action = action) {
     is EditAction.TrashImages -> imagesText(TrashTexts, action.ids.size)
     is EditAction.RestoreImages -> imagesText(RestoreTexts, action.ids.size)
     is EditAction.AddImages -> imagesText(AddTexts, action.ids.size)
+    is EditAction.DeleteImages -> imagesText(DeleteTexts, action.ids.size)
+    is EditAction.DeleteCollection -> when {
+        !reason.isKnown -> stringResource(Res.string.editing_delete_unknown, action.name)
+        reason.failure == ListFailure.Gone -> stringResource(Res.string.editing_delete_gone, action.name)
+        else -> listOfNotNull(stringResource(Res.string.editing_delete_failed, action.name), reason.why()).joinToString(" ")
+    }
+    is EditAction.EmptyTrash -> when {
+        !reason.isKnown -> stringResource(Res.string.editing_empty_unknown)
+        else -> listOfNotNull(stringResource(Res.string.editing_empty_failed), reason.why()).joinToString(" ")
+    }
     is EditAction.TakeOutImages -> imagesText(TakeOutTexts, action.ids.size)
     is EditAction.PutBackImages -> imagesText(AddTexts, action.addedAt.size)
 }

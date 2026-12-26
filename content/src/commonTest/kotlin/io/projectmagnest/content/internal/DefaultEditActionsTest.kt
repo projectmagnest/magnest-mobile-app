@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashSummary
 import kotlin.time.Instant
 import io.projectmagnest.content.StoredFile
 import io.projectmagnest.content.ServerImage
@@ -74,11 +75,21 @@ class DefaultEditActionsTest {
 
     private val images = FakeImages()
     private val server = FakeCollections().apply { put("m", CollectionTexts("Mountains"), images = 2) }
+    private val trash = FakeTrash()
     private val changes = ContentChanges()
     private val session = FakeSession()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val actions =
-        DefaultEditActions(images, DefaultCollectionEditor(server, server, changes, scope), server, details, session, scope)
+        DefaultEditActions(
+            images,
+            DefaultCollectionEditor(server, server, changes, scope),
+            server,
+            details,
+            TrashEditor(trash, trash, changes),
+            trash,
+            session,
+            scope,
+        )
 
     private val notice get() = actions.editNotice.value?.notice
     private fun press() = actions.onNoticeAction(requireNotNull(actions.editNotice.value).number)
@@ -241,5 +252,89 @@ class DefaultEditActionsTest {
         session.contact.value = ServerContact(2)
 
         assertEquals(EditNotice.ImagesTakenOut(mountains, 2, ids(2).associateWith { null }), notice)
+    }
+
+    /** CORE-TRASH-3: one image says where it is now. */
+    @Test
+    fun `restoring from the trash tells where the image is`() = runTest {
+        trash.images["a"] = listOf("Hills", "Lakes")
+        trash.images["b"] = emptyList()
+
+        assertEquals(setOf("a"), actions.bringBackImages(listOf("a")))
+        assertEquals(EditNotice.ImageBroughtBack("a", listOf("Hills", "Lakes")), notice)
+        actions.bringBackImages(listOf("b"))
+        assertEquals(EditNotice.ImageBroughtBack("b", emptyList()), notice)
+        actions.bringBackImages(listOf("a", "b"))
+        assertEquals(EditNotice.ImagesRestored(listOf("a", "b")), notice)
+    }
+
+    @Test
+    fun `an image whose place is unknown is restored all the same`() = runTest {
+        trash.canRead = false
+
+        assertEquals(setOf("a"), actions.bringBackImages(listOf("a")))
+        assertEquals(EditNotice.ImagesRestored(listOf("a")), notice)
+    }
+
+    /** CORE-TRASH-4. */
+    @Test
+    fun `any number of images is deleted forever in groups`() = runTest {
+        trash.images += ids(1200).associateWith { emptyList() }
+
+        assertEquals(ids(1200).toSet(), actions.deleteImages(ids(1200)))
+
+        assertEquals(listOf("images 500", "images 500", "images 200"), trash.requests)
+        assertEquals(EditNotice.ImagesDeleted(1200), notice)
+        assertEquals(emptyMap(), trash.images)
+    }
+
+    @Test
+    fun `nothing that deletes for good is offered again or repeated by itself`() = runTest {
+        trash.images["a"] = emptyList()
+        for (wasDone in listOf(false, true)) {
+            session.contact.value = ServerContact(1, isLost = true)
+            images.inTrash = if (wasDone) emptySet() else setOf("a")
+            trash.loses = 2
+            trash.doesIt = false
+            trash.requests.clear()
+            assertEquals(emptySet(), actions.deleteImages(listOf("a")))
+            assertEquals(false, (notice as EditNotice.NotDone).reason.isKnown)
+
+            session.contact.value = ServerContact(2)
+
+            val open = EditNotice.NotDone(EditAction.DeleteImages(listOf("a")), EditFailure(ListFailure.Unavailable))
+            assertFalse(open.canRetry)
+            assertEquals(if (wasDone) EditNotice.ImagesDeleted(1) else open, notice)
+            assertEquals(wasDone, "a" in changes.state.value.outOfTrash)
+            assertEquals(2, trash.requests.size)
+        }
+    }
+
+    @Test
+    fun `emptying that is found out later leaves nothing in the lists`() = runTest {
+        trash.images["a"] = emptyList()
+        trash.loses = 1
+        trash.canRead = false
+        session.contact.value = ServerContact(1, isLost = true)
+        val summary = TrashSummary(30, 1, 0)
+        assertFalse(actions.emptyTrash(summary, setOf("a")))
+
+        trash.canRead = true
+        session.contact.value = ServerContact(2)
+
+        assertEquals(EditNotice.TrashEmptied(summary), notice)
+        assertEquals(setOf("a"), changes.state.value.outOfTrash)
+        assertEquals(listOf("empty"), trash.requests)
+    }
+
+    @Test
+    fun `a collection is deleted forever or brought back`() = runTest {
+        trash.collections += "m"
+        assertTrue(actions.deleteCollection("m", "Mountains"))
+        assertEquals(EditNotice.CollectionDeleted("Mountains"), notice)
+
+        server.trashed += "m"
+        assertTrue(actions.bringBackCollection("m", "Mountains"))
+        assertEquals(EditNotice.CollectionRestored("Mountains", "Mountains"), notice)
     }
 }

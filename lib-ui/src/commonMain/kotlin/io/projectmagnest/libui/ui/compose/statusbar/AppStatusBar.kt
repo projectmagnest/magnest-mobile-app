@@ -1,5 +1,7 @@
 package io.projectmagnest.libui.ui.compose.statusbar
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
@@ -100,7 +102,9 @@ fun AppStatusBar(
                 }
             }
             config.actions.forEach { action ->
-                if (action.label == null) {
+                if (action.isDestructive && action.label != null) {
+                    BarWord(action.label, action.isEnabled, action.contentDescription, action.onClick)
+                } else if (action.label == null) {
                     BarIconButton(action.icon, action.contentDescription, action.onClick, action.isEnabled)
                 } else {
                     BarMark(action.icon, action.label, action.contentDescription, action.onClick)
@@ -135,6 +139,14 @@ private fun BarIconButton(icon: ImageVector, contentDescription: String?, onClic
             tint = MagnestTheme.colors.onSurface.let { if (isEnabled) it else it.copy(alpha = DISABLED_ALPHA) },
             modifier = Modifier.size(dimens.iconSize),
         )
+    }
+}
+
+@Composable
+private fun BarWord(word: String, isEnabled: Boolean, contentDescription: String?, onClick: () -> Unit) {
+    val color = MagnestTheme.colors.errorText
+    TextButton(onClick, enabled = isEnabled, modifier = Modifier.semantics { contentDescription?.let { this.contentDescription = it } }) {
+        Text(word, style = MagnestTheme.typography.labelLarge, color = if (isEnabled) color else color.copy(alpha = DISABLED_ALPHA))
     }
 }
 

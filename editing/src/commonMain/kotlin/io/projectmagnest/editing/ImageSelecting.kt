@@ -11,13 +11,9 @@ import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.nameProblemOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class SelectionWork { Add, TakeOut, Trash }
+enum class SelectionWork { Add, TakeOut, Trash, BringBack, Delete }
 
 /** @param done images so far. Worth showing only when there is more than one group. */
 data class SelectionProgress(val work: SelectionWork, val done: Int, val total: Int)
@@ -62,19 +58,8 @@ data class SelectionState(
     val canAct: Boolean get() = canEdit && ids.isNotEmpty() && progress == null
 }
 
-/** Selecting several images on a screen with a grid, and what can be done with them (MOB-LIB-4). */
-interface SelectionContract {
-    val state: StateFlow<SelectionState>
-
-    /** "Select images" in a menu. */
-    fun onStarted()
-    fun onToggled(id: String)
-
-    /** These are selected now, and nothing else. */
-    fun onSelected(ids: Set<String>)
-
-    /** The X, back, or the user left the screen. What is being changed goes on. */
-    fun onEnded()
+/** What can be done with several selected images of the library (MOB-LIB-4). */
+interface SelectionContract : SelectingContract {
     fun onMoveToTrash()
 
     /** Only on the page of a collection. */
@@ -96,8 +81,8 @@ interface SelectionContract {
 }
 
 /**
- * The one way to select images, for every ViewModel with a grid. The screen's ViewModel tells it when the server is reached or not and what
- * changed elsewhere.
+ * Selecting images of the library, for every ViewModel with such a grid. The screen's ViewModel tells it when the server is reached or not
+ * and what changed elsewhere.
  *
  * @param openCollection the collection whose page this is, as far as it is known.
  */
@@ -107,61 +92,38 @@ class ImageSelecting(
     private val editor: CollectionEditor,
     private val actions: EditActions,
     private val openCollection: () -> NamedCollection? = { null },
-) : SelectionContract {
-
-    private val mState = MutableStateFlow(restored())
-    override val state: StateFlow<SelectionState> = mState.asStateFlow()
+) : Selecting(scope, savedState), SelectionContract {
 
     private var loading: Job? = null
 
     init {
-        if (mState.value.chooser != null) load()
-    }
-
-    private fun restored(): SelectionState {
-        val ids = savedState.get<Array<String>>(IDS) ?: return SelectionState()
-        val picked = savedState.get<Array<String>>(PICKED)
-        val chooser = picked?.let { ids ->
-            SelectionChooser(picked = ids.toSet(), newCollection = savedState.get<String>(NAME)?.let { NewCollectionField(it) })
+        if (state.value.isActive) {
+            savedState.get<Array<String>>(PICKED)?.let { picked ->
+                val name = savedState.get<String>(NAME)
+                change { copy(chooser = SelectionChooser(picked = picked.toSet(), newCollection = name?.let { NewCollectionField(it) })) }
+                load()
+            }
         }
-        return SelectionState(ids.toSet(), isActive = true, chooser = chooser)
     }
 
-    private fun change(apply: SelectionState.() -> SelectionState) {
-        mState.update(apply)
-        val now = mState.value
-        // Android has little room for this: a larger selection comes back smaller, and says so by its number.
-        savedState[IDS] = if (now.isActive) now.ids.take(MAX_SAVED).toTypedArray() else null
+    override fun onChange(now: SelectionState) {
         savedState[PICKED] = now.chooser?.picked?.toTypedArray()
         savedState[NAME] = now.chooser?.newCollection?.name
     }
 
     private fun changeChooser(apply: SelectionChooser.() -> SelectionChooser) = change { copy(chooser = chooser?.apply()) }
 
-    fun onCanEdit(canEdit: Boolean) {
-        change { copy(canEdit = canEdit) }
-        if (canEdit && mState.value.chooser?.hasFailed == true) load()
+    override fun onCanEdit(canEdit: Boolean) {
+        super.onCanEdit(canEdit)
+        if (canEdit && state.value.chooser?.hasFailed == true) load()
     }
 
     /** What is no longer in the grid is no longer selected. */
-    fun onContentChanged(changes: ChangedContent, grid: ImageGrid) {
-        val ids = mState.value.ids
-        val left = ids - changes.gone - changes.left[grid].orEmpty()
-        if (left.size == ids.size) return
-        if (left.isEmpty() && mState.value.progress == null) onEnded() else change { copy(ids = left) }
-    }
-
-    override fun onStarted() = change { copy(isActive = true) }
-
-    override fun onToggled(id: String) = change {
-        if (progress != null) this else copy(ids = if (id in ids) ids - id else ids + id, isActive = true)
-    }
-
-    override fun onSelected(ids: Set<String>) = change { if (progress != null) this else copy(ids = ids, isActive = true) }
+    fun onContentChanged(changes: ChangedContent, grid: ImageGrid) = drop(changes.gone + changes.left[grid].orEmpty())
 
     override fun onEnded() {
         loading?.cancel()
-        change { SelectionState(canEdit = canEdit) }
+        super.onEnded()
     }
 
     override fun onMoveToTrash() = work(SelectionWork.Trash) { ids, onProgress -> actions.moveImagesToTrash(ids, onProgress = onProgress) }
@@ -171,32 +133,8 @@ class ImageSelecting(
         work(SelectionWork.TakeOut) { ids, onProgress -> actions.takeOutImages(ids, collection, onProgress) }
     }
 
-    private fun work(work: SelectionWork, act: suspend (ids: List<String>, onProgress: (Int) -> Unit) -> Set<String>) {
-        if (!mState.value.canAct) return
-        val ids = mState.value.ids.toList()
-        // Another object for every piece of work: a selection that was begun meanwhile is not touched by an old one.
-        var mine = SelectionProgress(work, 0, ids.size)
-        change { copy(progress = mine, chooser = null) }
-        scope.launch {
-            val done = act(ids) { count ->
-                val next = mine.copy(done = count)
-                // Not from the main thread, and nothing of it is saved.
-                mState.update { if (it.progress === mine) it.copy(progress = next) else it }
-                mine = next
-            }
-            change {
-                val rest = this.ids - done
-                when {
-                    progress !== mine -> this
-                    done.isNotEmpty() && rest.isEmpty() -> SelectionState(canEdit = canEdit)
-                    else -> copy(ids = rest, progress = null)
-                }
-            }
-        }
-    }
-
     override fun onChoose() {
-        if (!mState.value.canAct) return
+        if (!state.value.canAct) return
         change { copy(chooser = SelectionChooser()) }
         load()
     }
@@ -228,28 +166,28 @@ class ImageSelecting(
     override fun onNameDone() = create(adds = false)
 
     override fun onChosen() {
-        val field = mState.value.chooser?.newCollection
+        val field = state.value.chooser?.newCollection
         if (field == null || field.name.isBlank()) add() else create(adds = true)
     }
 
     private fun add() {
-        val chooser = mState.value.chooser ?: return
+        val chooser = state.value.chooser ?: return
         val collections = chooser.names.orEmpty().filter { it.id in chooser.picked }
         if (collections.isEmpty()) return
         work(SelectionWork.Add) { ids, onProgress -> actions.addImages(ids, collections, onProgress) }
     }
 
     private fun create(adds: Boolean) {
-        val state = mState.value
-        val field = state.chooser?.newCollection?.takeIf { !it.isCreating } ?: return
-        val problem = nameProblemOf(field.name)?.let(NewCollectionProblem::Name) ?: NewCollectionProblem.NoAnswer.takeIf { !state.canEdit }
+        val now = state.value
+        val field = now.chooser?.newCollection?.takeIf { !it.isCreating } ?: return
+        val problem = nameProblemOf(field.name)?.let(NewCollectionProblem::Name) ?: NewCollectionProblem.NoAnswer.takeIf { !now.canEdit }
         if (problem != null) return changeChooser { copy(newCollection = field.copy(problem = problem)) }
         val creating = field.copy(problem = null, isCreating = true)
         changeChooser { copy(newCollection = creating) }
         scope.launch {
             val result = editor.createCollection(CollectionTexts(field.name))
             // Closed meanwhile, and perhaps opened again for other images.
-            if (mState.value.chooser?.newCollection !== creating) return@launch
+            if (state.value.chooser?.newCollection !== creating) return@launch
             if (result !is SaveCollectionResult.Saved) {
                 return@launch changeChooser { copy(newCollection = field.copy(problem = result.toNewCollectionProblem())) }
             }
@@ -262,7 +200,7 @@ class ImageSelecting(
     }
 
     override fun onChooserDismissed() {
-        val field = mState.value.chooser?.newCollection
+        val field = state.value.chooser?.newCollection
         when {
             field?.isCreating == true -> Unit
             field == null || field.name.isBlank() -> onChooserDiscarded()
@@ -278,9 +216,7 @@ class ImageSelecting(
     }
 
     private companion object {
-        const val IDS = "selected"
         const val PICKED = "selected-collections"
         const val NAME = "selected-new-collection"
-        const val MAX_SAVED = 500
     }
 }

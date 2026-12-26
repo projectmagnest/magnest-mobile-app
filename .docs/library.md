@@ -15,6 +15,8 @@ updated with the code.
 "+" opens the phone's own photo picker. For what the user chose, the same sheet opens as for shared images, see
 [saving images](saving-images.md). The app never asks for access to all photos.
 
+The "…" menu has "Select images" and "Trash", see [the trash](trash.md).
+
 The bar at the bottom has Library, [Collections](collections.md) and Settings. Each keeps its place while the user is in another one. "Back"
 leads to the Library, and from there out of the app.
 
@@ -65,7 +67,7 @@ The same in the library, in Unsorted and in a collection.
 | 24 | No connection | Selecting works, the actions are grey: "Changes need your server." | `ImageSelectingTest` |
 | 25 | The answer is lost | The app says so, looks when the server answers, and then says how it went. It never does it later by itself | `DefaultEditActionsTest`, by hand |
 
-Deliberately invisible — do not file as bugs: the trash and compressing a selection do not exist yet. An image without a title is
+Deliberately invisible — do not file as bugs: compressing a selection does not exist yet. An image without a title is
 read out as "Image without a title".
 
 ## Part 3 — for developers

@@ -46,6 +46,9 @@ kotlin {
             implementation(project(":item-ui-api")) // grids and the upload queue lead there
             implementation(project(":item-ui")) // registered as a feature
             implementation(project(":item")) // contributes to the graph
+            implementation(project(":trash-ui-api")) // the library leads there
+            implementation(project(":trash-ui")) // registered as a feature
+            implementation(project(":trash")) // contributes to the graph
             // </arch-spec:shared-dependencies>
         }
     }

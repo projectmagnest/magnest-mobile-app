@@ -1,5 +1,7 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
+import io.projectmagnest.libraryui.resources.library_trash
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import io.projectmagnest.libraryui.resources.library_menu
@@ -63,6 +65,7 @@ fun LibraryScreen(
     onUploads: () -> Unit,
     onAddImages: (() -> Unit)?,
     onOpenImage: (id: String) -> Unit,
+    onTrash: () -> Unit,
     gridReturn: GridReturn,
     onLeaving: @Composable (onLeft: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -121,7 +124,10 @@ fun LibraryScreen(
         Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
             MagnestMenu(
                 isOpen = isMenuOpen,
-                items = listOf(selectImagesMenuItem(isEnabled = uiState is LibraryUxState.Content, viewModel.selection::onStarted)),
+                items = listOf(
+                    selectImagesMenuItem(isEnabled = uiState is LibraryUxState.Content, viewModel.selection::onStarted),
+                    MagnestMenuItem(stringResource(Res.string.library_trash), MagnestIcons.Trash, onClick = onTrash),
+                ),
                 onDismiss = { isMenuOpen = false },
             )
         }

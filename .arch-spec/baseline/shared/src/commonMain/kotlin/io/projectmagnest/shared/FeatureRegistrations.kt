@@ -17,5 +17,6 @@ internal fun registerFeatures() {
     io.projectmagnest.saving.ui.SavingFeatureImpl().addToRegistry()
     io.projectmagnest.collections.ui.CollectionsFeatureImpl().addToRegistry()
     io.projectmagnest.item.ui.ItemFeatureImpl().addToRegistry()
+    io.projectmagnest.trash.ui.TrashFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

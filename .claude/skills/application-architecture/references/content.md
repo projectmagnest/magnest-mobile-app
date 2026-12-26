@@ -28,9 +28,16 @@ greyed out while `ContentSession.canEdit` is false and are never kept for later.
 user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
 <!-- origin: project -->
 
+**PRJ-DATA-10** — What deletes for good goes through `TrashActions` (`:content`), after the screen has asked with the number of things. A deletion
+is sent again at most at once, and only where the server ignores what is gone already; emptying is never sent twice, the numbers are read
+instead. Found out later, it is only told, and its notice has no "Try again" (`EditAction.isForGood`). Content of the trash is addressed below
+`/api/v1/trash/` and never written to the phone (`isOfTrash`); its lists leave out `ContentChanges.outOfTrash`. *Why:* the user agreed to what was
+there when they were asked; something thrown away meanwhile must not go with it (CORE-TRASH-4, MOB-LIB-12).
+<!-- origin: project -->
+
 **PRJ-DATA-09** — Changes of several images go through `EditActions`, which cuts them into groups of `IMAGES_AT_ONCE` (500, the server's limit), reports
 progress and returns the ids that are done. A failed group ends the work: what is done stays done and can be undone, the others stay selected.
-A ViewModel with a grid has one `ImageSelecting` (`:editing`) and hands its `SelectionContract` to the screen, which shows `selectionStatusBar` and
+A ViewModel with a grid has one `ImageSelecting` (`:editing`; the trash, with other actions, its base `Selecting`) and hands its `SelectionContract` to the screen, which shows `selectionStatusBar` and
 `SelectionOverlay`; it ends when the user leaves (`OnLeaving` in the FeatureImpl). *Why:* selecting is the same everywhere (MOB-LIB-4), and an
 entry's lifecycle cannot tell leaving from rotation.
 <!-- origin: project -->

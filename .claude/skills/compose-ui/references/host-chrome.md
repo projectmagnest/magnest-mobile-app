@@ -13,7 +13,7 @@ Contents: 1. Controllers and effects · 2. Banners · 3. Re-rooting · 4. Insets
 
 | Chrome | Controller (CompositionLocal) | Screen-side effect |
 |---|---|---|
-| app bar | AppStatusBarController (LocalAppStatusBarController) | `SetAppStatusBar(AppStatusBarConfig(title, subtitle, onBack, actions))`, or `SetFullBleed()` for a screen that owns the whole window |
+| app bar | AppStatusBarController (LocalAppStatusBarController) | `SetAppStatusBar(AppStatusBarConfig(title, subtitle, onBack, actions))`, or `SetFullBleed()` for a screen that owns the whole window. An action with `isDestructive` shows its `label` alone in `errorText` |
 | screen banner | AppSnackbarController (LocalAppSnackbarController) | `SetAppSnackbar(data, onClose, onDismiss, onRetry)` |
 | app menu | AppMenuController (LocalAppMenuController) | `SetAppMenuOptions(listOf(AppMenuItem(title, onClick, icon)))` |
 

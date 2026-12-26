@@ -1,5 +1,7 @@
 package io.projectmagnest.images
 
+import io.projectmagnest.content.isOfTrash
+import coil3.request.CachePolicy
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import io.projectmagnest.network.server.Server
@@ -12,6 +14,8 @@ import io.projectmagnest.network.server.ServerProvider
  *   at a switch, and switching back finds the images still there.
  * - A server that is reached under several addresses (at home, through a VPN) keeps one set of images.
  *
+ * An image in the trash is never written to the disk.
+ *
  * Other images keep Coil's own key, their URL. A key the caller has set wins.
  */
 internal class ServerImageKeys(private val servers: ServerProvider) : Interceptor {
@@ -22,6 +26,7 @@ internal class ServerImageKeys(private val servers: ServerProvider) : Intercepto
         val keyed = request.newBuilder()
             .memoryCacheKey(request.memoryCacheKey ?: key)
             .diskCacheKey(request.diskCacheKey ?: key)
+            .diskCachePolicy(if (isOfTrash(request.data.toString())) CachePolicy.DISABLED else request.diskCachePolicy)
             .build()
         return chain.withRequest(keyed).proceed()
     }

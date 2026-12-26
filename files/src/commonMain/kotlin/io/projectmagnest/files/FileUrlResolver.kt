@@ -19,9 +19,13 @@ class FileUrlResolver(private val config: FilesConfig, private val servers: Serv
      * server is chosen, so the UI shows its placeholder without a request. `/` in the name separates folders.
      */
     fun fileUrl(fileName: String?): String? {
-        val server = servers.current.value ?: return null
         val name = fileName?.trim('/')?.takeIf { it.isNotBlank() } ?: return null
-        val path = name.split('/').joinToString("/", transform = UrlEncoder::encode)
-        return config.baseUrl(server).trimEnd('/') + "/" + config.filesPath.trim('/') + "/" + path
+        return serverUrl(config.filesPath.trim('/') + "/" + name)
+    }
+
+    /** Absolute URL for files that lie elsewhere on the server than the others. @param path from the server's root. */
+    fun serverUrl(path: String): String? {
+        val server = servers.current.value ?: return null
+        return config.baseUrl(server).trimEnd('/') + "/" + path.split('/').joinToString("/", transform = UrlEncoder::encode)
     }
 }

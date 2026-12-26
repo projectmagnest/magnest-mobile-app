@@ -80,4 +80,25 @@ class ContentChangesTest {
 
         assertEquals(2, now.times)
     }
+
+    /** CORE-TRASH-3 and 4. */
+    @Test
+    fun `what left the trash stays out of its lists until it is thrown away again`() {
+        val before = changes.mark()
+        changes.onRemoved(listOf("a", "b"))
+        changes.onRestored(listOf("a"))
+        changes.onErased(listOf("b"))
+        assertEquals(setOf("a", "b"), now.outOfTrash)
+        assertEquals(setOf("b"), now.gone)
+
+        // An answer from before knows nothing of it.
+        changes.onListedInTrash(listOf("a", "b"), before)
+        assertEquals(setOf("a", "b"), now.outOfTrash)
+
+        // Thrown away on the web.
+        changes.onListedInTrash(listOf("a"), changes.mark())
+        assertEquals(setOf("b"), now.outOfTrash)
+        changes.onRemoved(listOf("b"))
+        assertEquals(emptySet(), now.outOfTrash)
+    }
 }

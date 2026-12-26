@@ -1,5 +1,7 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_working_delete
+import io.projectmagnest.editing.resources.editing_working_bring_back
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -69,27 +71,42 @@ fun selectImagesMenuItem(isEnabled: Boolean, onClick: () -> Unit) =
  */
 @Composable
 fun selectionStatusBar(state: SelectionState, selection: SelectionContract, isInCollection: Boolean): AppStatusBarConfig? {
+    val add = stringResource(Res.string.editing_selected_add)
+    val takeOut = stringResource(Res.string.editing_selected_take_out)
+    val trash = stringResource(Res.string.editing_selected_trash)
+    val actions = remember(state.canAct, isInCollection, selection, add, takeOut, trash) {
+        listOfNotNull(
+            StatusBarAction(MagnestIcons.Folder, add, isEnabled = state.canAct, onClick = selection::onChoose),
+            StatusBarAction(MagnestIcons.FolderMinus, takeOut, isEnabled = state.canAct, onClick = selection::onTakeOut)
+                .takeIf { isInCollection },
+            StatusBarAction(MagnestIcons.Trash, trash, isEnabled = state.canAct, onClick = selection::onMoveToTrash),
+        )
+    }
+    return selectionStatusBar(state, selection, actions)
+}
+
+/** The same with other [actions]. Grey them out while [SelectionState.canAct] is `false`; remember them. */
+@Composable
+fun selectionStatusBar(state: SelectionState, selection: SelectingContract, actions: List<StatusBarAction>): AppStatusBarConfig? {
     if (!state.isActive) return null
     val count = state.ids.size
     val title = pluralStringResource(Res.plurals.editing_selected, count, count)
     val subtitle = state.progress?.text() ?: if (state.canEdit) null else stringResource(Res.string.editing_selected_offline)
-    val add = stringResource(Res.string.editing_selected_add)
-    val takeOut = stringResource(Res.string.editing_selected_take_out)
-    val trash = stringResource(Res.string.editing_selected_trash)
     val end = stringResource(Res.string.editing_select_end)
-    return remember(title, subtitle, state.canAct, isInCollection, selection) {
+    return remember(title, subtitle, actions, end, selection) {
         AppStatusBarConfig(
-            title = title,
-            subtitle = subtitle,
-            actions = listOfNotNull(
-                StatusBarAction(MagnestIcons.Folder, add, isEnabled = state.canAct, onClick = selection::onChoose),
-                StatusBarAction(MagnestIcons.FolderMinus, takeOut, isEnabled = state.canAct, onClick = selection::onTakeOut)
-                    .takeIf { isInCollection },
-                StatusBarAction(MagnestIcons.Trash, trash, isEnabled = state.canAct, onClick = selection::onMoveToTrash),
-            ),
+            title,
+            subtitle,
+            actions = actions,
             close = StatusBarAction(MagnestIcons.Close, end, onClick = selection::onEnded),
         )
     }
+}
+
+/** Back ends selecting. */
+@Composable
+fun SelectionBackHandler(state: SelectionState, selection: SelectingContract) {
+    if (state.isActive) NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = selection::onEnded)
 }
 
 @Composable
@@ -99,6 +116,8 @@ private fun SelectionProgress.text(): String {
             SelectionWork.Add -> Res.string.editing_working_add
             SelectionWork.TakeOut -> Res.string.editing_working_take_out
             SelectionWork.Trash -> Res.string.editing_working_trash
+            SelectionWork.BringBack -> Res.string.editing_working_bring_back
+            SelectionWork.Delete -> Res.string.editing_working_delete
         },
     )
     return if (done == 0) what else stringResource(Res.string.editing_working_count, what, done, total)
@@ -107,8 +126,8 @@ private fun SelectionProgress.text(): String {
 /** Back ends selecting, and the collections to choose from while they are open. */
 @Composable
 fun SelectionOverlay(state: SelectionState, selection: SelectionContract) {
+    SelectionBackHandler(state, selection)
     if (!state.isActive) return
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = selection::onEnded)
     val chooser = state.chooser ?: return
     if (chooser.names != null || chooser.hasFailed) {
         MagnestBottomSheet(onDismissRequest = selection::onChooserDismissed) { Chooser(chooser, state.canEdit, selection) }

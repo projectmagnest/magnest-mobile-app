@@ -52,4 +52,9 @@ class FileUrlResolverTest {
 
         assertEquals("https://new.test/v1/files/a.jpg", resolver.fileUrl("a.jpg"))
     }
+
+    @Test
+    fun `other files lie below the same address`() {
+        assertEquals("https://h.test/app/api/a%20b/c", resolver(baseUrl = "https://h.test/app/").serverUrl("api/a b/c"))
+    }
 }

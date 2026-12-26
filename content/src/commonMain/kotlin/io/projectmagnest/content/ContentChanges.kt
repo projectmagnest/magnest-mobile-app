@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
  *
  * @param times how often this phone changed something. Every new time, all lists are loaded again (see [ContentSession.contact]).
  * @param gone images and collections that are in the trash or deleted.
+ * @param outOfTrash images and collections that were restored or deleted for good: a list of the trash leaves them out.
  * @param left images that are no longer in one grid, but still in others.
  * @param titles new titles of images; `null` when it was taken away.
  * @param clock counts everything that was learned, and [learned] says when it was, by the id it is about.
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.update
 data class ChangedContent(
     val times: Int = 0,
     val gone: Set<String> = emptySet(),
+    val outOfTrash: Set<String> = emptySet(),
     val left: Map<ImageGrid, Set<String>> = emptyMap(),
     val titles: Map<String, String?> = emptyMap(),
     internal val clock: Long = 0,
@@ -67,10 +69,17 @@ class ContentChanges {
     fun onGone(id: String) = mState.update { if (id in it.gone) it else it.learn(listOf(id)).copy(gone = it.gone + id) }
 
     /** This phone moved them to the trash, or deleted them. */
-    fun onRemoved(ids: Collection<String>) = change(ids) { copy(gone = gone + ids) }
+    fun onRemoved(ids: Collection<String>) = change(ids) { copy(gone = gone + ids, outOfTrash = outOfTrash - ids.toSet()) }
 
     /** They were taken out of the trash. */
-    fun onRestored(ids: Collection<String>) = change(ids) { copy(gone = gone - ids.toSet()) }
+    fun onRestored(ids: Collection<String>) = change(ids) { copy(gone = gone - ids.toSet(), outOfTrash = outOfTrash + ids) }
+
+    /** They were in the trash and are deleted for good. */
+    fun onErased(ids: Collection<String>) = change(ids) { copy(gone = gone + ids, outOfTrash = outOfTrash + ids) }
+
+    /** The server listed them in the trash. @param since the [mark] from before the request. */
+    fun onListedInTrash(ids: Collection<String>, since: Long) =
+        mState.update { state -> state.copy(outOfTrash = state.outOfTrash - ids.filter { state.isOlder(it, since) }.toSet()) }
 
     /** They are no longer in [grid]. */
     fun onLeft(grid: ImageGrid, ids: Collection<String>) = change(ids) { copy(left = left + (grid to left[grid].orEmpty() + ids)) }

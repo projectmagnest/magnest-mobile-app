@@ -149,7 +149,11 @@ internal fun AppNavHost(
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
                     val systemBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     val isBehindSystemBar = statusBarController.isFullBleed || fillsWindow
-                    editMessages.Host(contentModifier, bottomPadding = if (isBehindSystemBar) systemBar else 0.dp) {
+                    editMessages.Host(
+                        onOpenImage = { navController.navigate(ItemRoutes.single(it)) { launchSingleTop = true } },
+                        modifier = contentModifier,
+                        bottomPadding = if (isBehindSystemBar) systemBar else 0.dp,
+                    ) {
                         NavHost(
                             navController = navController,
                             startDestination = startRoute,

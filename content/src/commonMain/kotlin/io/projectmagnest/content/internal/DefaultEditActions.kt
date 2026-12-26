@@ -1,5 +1,10 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashedImageResult
+import io.projectmagnest.content.TrashSummary
+import io.projectmagnest.content.TrashLists
+import io.projectmagnest.content.TrashActions
+import dev.zacsweers.metro.binding
 import kotlin.time.Instant
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageDetailsSource
@@ -37,15 +42,18 @@ import kotlin.time.Duration.Companion.seconds
 
 @Inject
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
+@ContributesBinding(AppScope::class, binding = binding<EditActions>())
+@ContributesBinding(AppScope::class, binding = binding<TrashActions>())
 class DefaultEditActions internal constructor(
     private val images: ImageEditor,
     private val collections: CollectionEditor,
     private val lists: CollectionLists,
     private val details: ImageDetailsSource,
+    private val trash: TrashEditor,
+    private val trashLists: TrashLists,
     private val session: ContentSession,
     @param:ContentScope private val scope: CoroutineScope,
-) : EditActions {
+) : EditActions, TrashActions {
 
     private val mNotice = MutableStateFlow<ShownNotice?>(null)
     override val editNotice: StateFlow<ShownNotice?> = mNotice.asStateFlow()
@@ -57,7 +65,7 @@ class DefaultEditActions internal constructor(
         scope.launch { session.source.map { it?.owner }.distinctUntilChanged().collect { mNotice.value = null } }
     }
 
-    override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trash(id, name) }
+    override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trashCollection(id, name) }
 
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = scope.finish {
         // Before they are in the trash: afterwards nobody can tell.
@@ -71,6 +79,26 @@ class DefaultEditActions internal constructor(
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) =
         scope.finish { takeOut(EditAction.TakeOutImages(ids, collection), onProgress = onProgress) }
 
+    override suspend fun bringBackImages(ids: List<String>, onProgress: (Int) -> Unit) = scope.finish {
+        val only = ids.singleOrNull() ?: return@finish restoreImages(ids, onProgress)
+        // Before it is restored: afterwards it is an image like any other.
+        val where = (trashLists.image(only) as? TrashedImageResult.Loaded)?.details?.collections?.map { it.name }
+        restoreImages(ids, onProgress, where)
+    }
+
+    override suspend fun bringBackCollection(id: String, name: String): Boolean = scope.finish { restore(id, name) }
+
+    override suspend fun deleteImages(ids: List<String>, onProgress: (Int) -> Unit) =
+        scope.finish { deleteForGood(EditAction.DeleteImages(ids), onProgress) }
+
+    override suspend fun deleteCollection(id: String, name: String): Boolean = scope.finish {
+        concludes(EditAction.DeleteCollection(id, name), trash.deleteCollection(id), EditNotice.CollectionDeleted(name))
+    }
+
+    override suspend fun emptyTrash(summary: TrashSummary, known: Set<String>): Boolean = scope.finish {
+        concludes(EditAction.EmptyTrash(summary, known), trash.empty(known), EditNotice.TrashEmptied(summary))
+    }
+
     override fun onNoticeAction(number: Long) {
         val shown = mNotice.value?.takeIf { it.number == number } ?: return
         onNoticeSeen(number)
@@ -82,6 +110,8 @@ class DefaultEditActions internal constructor(
                 is EditNotice.ImagesTakenOut -> putBack(notice.collection, notice.addedAt)
                 is EditNotice.CollectionRestored, is EditNotice.ImagesRestored -> Unit
                 is EditNotice.ImagesAdded, is EditNotice.ImagesPutBack -> Unit
+                is EditNotice.ImageBroughtBack, is EditNotice.ImagesDeleted -> Unit
+                is EditNotice.CollectionDeleted, is EditNotice.TrashEmptied -> Unit
             }
         }
     }
@@ -95,14 +125,33 @@ class DefaultEditActions internal constructor(
 
     private suspend fun perform(action: EditAction) {
         when (action) {
-            is EditAction.TrashCollection -> trash(action.id, action.name)
+            is EditAction.TrashCollection -> trashCollection(action.id, action.name)
             is EditAction.RestoreCollection -> restore(action.id, action.name)
             is EditAction.TrashImages -> trashImages(action)
             is EditAction.RestoreImages -> restoreImages(action.ids)
             is EditAction.AddImages -> add(action)
             is EditAction.TakeOutImages -> takeOut(action)
             is EditAction.PutBackImages -> putBack(action.collection, action.addedAt)
+            // Only after another question on the screen.
+            is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash -> Unit
         }
+    }
+
+    /** Tells how it went. Returns whether it is done. */
+    private fun concludes(action: EditAction, failure: EditFailure?, done: EditNotice): Boolean {
+        if (failure == null) show(done) else notDone(action, failure)
+        return failure == null
+    }
+
+    private suspend fun deleteForGood(action: EditAction.DeleteImages, onProgress: (Int) -> Unit): Set<String> {
+        val groups = inGroups(action.ids, onProgress) { trash.deleteImages(it) }
+        val reason = groups.reason
+        if (reason == null || groups.isPartlyDone) {
+            show(EditNotice.ImagesDeleted(groups.done.size, action.asked))
+        } else {
+            notDone(action.copy(ids = groups.failed, done = groups.done.size), reason)
+        }
+        return groups.done.toSet()
     }
 
     /** @param failed what is still to be done, or only the group whose outcome is not known. */
@@ -134,10 +183,17 @@ class DefaultEditActions internal constructor(
         return done.toSet()
     }
 
-    private suspend fun restoreImages(ids: List<String>) {
-        val groups = inGroups(ids, {}) { images.restore(it) }
+    /** @param where the collections the only image returns to, when that is worth telling. */
+    private suspend fun restoreImages(ids: List<String>, onProgress: (Int) -> Unit = {}, where: List<String>? = null): Set<String> {
+        val groups = inGroups(ids, onProgress) { images.restore(it) }
         val reason = groups.reason
-        if (reason == null) show(EditNotice.ImagesRestored(ids)) else notDone(EditAction.RestoreImages(ids.drop(groups.done.size)), reason)
+        when {
+            reason == null && where != null -> show(EditNotice.ImageBroughtBack(ids.single(), where))
+            reason == null -> show(EditNotice.ImagesRestored(ids))
+            groups.isPartlyDone -> show(EditNotice.ImagesRestored(groups.done, ids.size))
+            else -> notDone(EditAction.RestoreImages(ids.drop(groups.done.size)), reason)
+        }
+        return groups.done.toSet()
     }
 
     private suspend fun add(action: EditAction.AddImages, onProgress: (Int) -> Unit = {}): Set<String> {
@@ -190,7 +246,7 @@ class DefaultEditActions internal constructor(
         }
     }
 
-    private suspend fun trash(id: String, name: String): Boolean {
+    private suspend fun trashCollection(id: String, name: String): Boolean {
         val failure = collections.trashCollection(id)
         when {
             failure == null -> show(EditNotice.CollectionTrashed(id, name))
@@ -201,9 +257,9 @@ class DefaultEditActions internal constructor(
         return failure == null
     }
 
-    private suspend fun restore(id: String, name: String) = when (val result = collections.restoreCollection(id)) {
-        is RestoreCollectionResult.Restored -> show(EditNotice.CollectionRestored(result.collection.name, name))
-        is RestoreCollectionResult.Failed -> notDone(EditAction.RestoreCollection(id, name), result.reason)
+    private suspend fun restore(id: String, name: String): Boolean = when (val result = collections.restoreCollection(id)) {
+        is RestoreCollectionResult.Restored -> true.also { show(EditNotice.CollectionRestored(result.collection.name, name)) }
+        is RestoreCollectionResult.Failed -> false.also { notDone(EditAction.RestoreCollection(id, name), result.reason) }
     }
 
     private fun notDone(action: EditAction, reason: EditFailure) {
@@ -224,7 +280,21 @@ class DefaultEditActions internal constructor(
             when {
                 !isDone && action is EditAction.TrashImages && action.done.isNotEmpty() ->
                     show(EditNotice.ImagesTrashed(action.done, action.inCollections, action.asked))
-                !isDone -> show(EditNotice.NotDone(action, EditFailure(ListFailure.Unavailable)))
+                !isDone && action is EditAction.DeleteImages && action.done > 0 -> show(EditNotice.ImagesDeleted(action.done, action.asked))
+                !isDone -> show(EditNotice.NotDone(action, StillOpen))
+                // Not sent again: somebody may have restored one of them meanwhile.
+                action is EditAction.DeleteImages -> {
+                    trash.onErased(action.ids)
+                    show(EditNotice.ImagesDeleted(action.done + action.ids.size, action.asked))
+                }
+                action is EditAction.DeleteCollection -> {
+                    trash.onErased(listOf(action.id))
+                    show(EditNotice.CollectionDeleted(action.name))
+                }
+                action is EditAction.EmptyTrash -> {
+                    trash.onErased(action.known)
+                    show(EditNotice.TrashEmptied(action.summary))
+                }
                 action is EditAction.TrashCollection -> {
                     // Asks once more, which tells every list.
                     collections.trashCollection(action.id)
@@ -258,6 +328,9 @@ class DefaultEditActions internal constructor(
         is EditAction.AddImages -> collectionsOf(action.ids.first())?.containsAll(action.collections.map { it.id })
         is EditAction.TakeOutImages -> collectionsOf(action.ids.first())?.let { action.collection.id !in it }
         is EditAction.PutBackImages -> collectionsOf(action.addedAt.keys.first())?.contains(action.collection.id)
+        is EditAction.DeleteImages -> images.isInTrash(action.ids.first())?.not()
+        is EditAction.DeleteCollection -> trash.isCollectionInTrash(action.id)?.not()
+        is EditAction.EmptyTrash -> trash.isEmpty()
     }
 
     private suspend fun collectionsOf(imageId: String): Set<String>? = when (val result = details.details(imageId, grid = null)) {
