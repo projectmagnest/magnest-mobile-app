@@ -79,7 +79,7 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 16 | Another user signs in | Collections and last choice of the first one are gone | `DefaultSavingInteractorTest` |
 | 17 | The connection breaks during an upload | It is sent again; one copy in the library | `UploadEngineTest`, `ImageSenderTest` |
 | 18 | The app is opened during an upload | The upload goes on | `DefaultServerManagerTest` |
-| 19 | The phone is restarted with images waiting | They are sent without opening the app | by hand |
+| 19 | The phone is restarted with images waiting | They are sent without opening the app. After a hard power-off within about 10 seconds of the first save they wait until Magnest is opened: Android had not yet stored that the app wants to know about restarts | by hand |
 | 20 | The same image again | "Already saved in your library" with "Open", "Save anyway", "Delete" | `UploadEngineTest` |
 | 21 | The collection was deleted meanwhile | "Saved to Unsorted, because …" with "Open" | `UploadEngineTest` |
 | 22 | The session was ended | "Waiting until you sign in"; sent after signing in as the same user | `UploadEngineTest` |
