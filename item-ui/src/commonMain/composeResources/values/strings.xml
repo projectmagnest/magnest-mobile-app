@@ -91,4 +91,6 @@
     <string name="item_collections_signed_out">Not changed: sign in to your server again first.</string>
     <string name="item_collections_gone">Not changed: the image or the collection was deleted in the meantime.</string>
     <string name="item_collections_failed">Not changed. Try again.</string>
+    <string name="item_move_to_trash">Move to trash</string>
+    <string name="item_menu_offline">Moving to the trash needs your server.</string>
 </resources>

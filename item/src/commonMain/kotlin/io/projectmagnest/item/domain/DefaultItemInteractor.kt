@@ -1,5 +1,6 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.item.domain.export.ImageExport
@@ -35,7 +36,13 @@ class DefaultItemInteractor internal constructor(
     private val export: ImageExport,
     private val editor: ImageEditor,
     private val collectionEditor: CollectionEditor,
-) : ItemInteractor, ContentSession by session, ImageExport by export, ImageEditor by editor, CollectionEditor by collectionEditor {
+    actions: EditActions,
+) : ItemInteractor,
+    ContentSession by session,
+    ImageExport by export,
+    ImageEditor by editor,
+    CollectionEditor by collectionEditor,
+    EditActions by actions {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

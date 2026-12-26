@@ -57,6 +57,12 @@ interface ImageEditor {
     /** After an unknown outcome: what the server has now. Changes nothing. */
     suspend fun checkTexts(id: String, mine: ImageTexts): SaveTextsResult
 
-    /** Takes images out of the trash. Doing it again does no harm. Returns why it failed, or `null`. */
-    suspend fun restore(ids: List<String>): ListFailure?
+    /** Moves images to the trash. Doing it again does no harm. Returns why it failed, or `null`. */
+    suspend fun trash(ids: List<String>): EditFailure?
+
+    /** Takes images out of the trash, back to where they were. Doing it again does no harm. Returns why it failed, or `null`. */
+    suspend fun restore(ids: List<String>): EditFailure?
+
+    /** After an unknown outcome. `null` when the server cannot be asked. */
+    suspend fun isInTrash(id: String): Boolean?
 }

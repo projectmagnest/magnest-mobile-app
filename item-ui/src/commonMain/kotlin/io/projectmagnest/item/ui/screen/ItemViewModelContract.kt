@@ -161,6 +161,9 @@ enum class ItemHint {
  * @param about the current image; `null` when nothing is known of it, or it is gone.
  * @param areDetailsOpen the sheet with everything about the image.
  * @param texts what can be changed; `null` while the server has not said what it is.
+ * @param canChange `false` without a connection.
+ * @param jumps grows when [currentId] is another image although the user did not swipe there.
+ * @param isClosed no image is left to show.
  * @param collections what the image is in, to be changed; `null` like [texts].
  * @param chooser every collection to tick, in the place of the details.
  * @param saveChoice the open sheet "Save to phone".
@@ -183,6 +186,10 @@ data class ItemUxState(
     val chooser: ItemChooser? = null,
     val saveChoice: ItemSaveChoice? = null,
     val isPreparingShare: Boolean = false,
+    val isMovingToTrash: Boolean = false,
+    val canChange: Boolean = false,
+    val jumps: Int = 0,
+    val isClosed: Boolean = false,
     val toShare: SharedImage? = null,
     val areBarsShown: Boolean = true,
     val contactTimes: Int = 0,
@@ -211,6 +218,9 @@ interface ItemViewModelContract : ItemCollectionIntents {
     fun onRestoreAndSave()
     fun onKeepEditing()
     fun onTextsDiscarded()
+
+    /** At once; the next image takes its place. */
+    fun onMoveToTrash()
     fun onShare()
 
     /** The share menu was opened: once is enough. */

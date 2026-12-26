@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlinx.coroutines.flow.drop
+import io.projectmagnest.content.EditNotice
 import io.projectmagnest.editing.CollectionRow
 import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.content.NamedCollection
@@ -75,6 +77,8 @@ class ItemViewModel(
      * @param isDetailWanted the user zoomed into the current image.
      * @param file the current image's own file.
      * @param saveFormat the choice in the open sheet "Save to phone"; `null` while it is closed.
+     * @param trashing the image that is on its way to the trash: until another one is shown, it stays on screen.
+     * @param jumps see [ItemUxState.jumps].
      * @param attempt counts the user's wishes to try again.
      */
     private data class State(
@@ -95,6 +99,9 @@ class ItemViewModel(
         val isPreparingShare: Boolean = false,
         val toShare: SharedImage? = null,
         val canEdit: Boolean = false,
+        val trashing: String? = null,
+        val jumps: Int = 0,
+        val isClosed: Boolean = false,
     ) : ViewModelState
 
     private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
@@ -150,6 +157,8 @@ class ItemViewModel(
         // Android closed the app over texts that were not saved: they are there again.
         editing.state.value.draft?.let { draft -> if (draft.id == mState.value.currentId) showDetails(true) else editing.onDiscarded() }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(address = it?.address) } } }
+        // Not the one that was there before this screen.
+        viewModelScope.launch { interactor.editNotice.drop(1).collect { onEditNotice(it?.notice) } }
         viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
         viewModelScope.launch {
             interactor.contact.collect {
@@ -248,7 +257,10 @@ class ItemViewModel(
     private fun State.shownIds(gone: Set<String>) = ids.filter { it == currentId || it !in gone }
 
     override fun onShown(id: String) {
-        if (id == mState.value.currentId) return
+        if (id != mState.value.currentId) show(id)
+    }
+
+    private fun show(id: String) {
         savedState[CURRENT] = id
         // What the user asked for was about the other image.
         sharing?.cancel()
@@ -336,6 +348,39 @@ class ItemViewModel(
         mState.upd { copy(areDetailsOpen = areOpen) }
     }
 
+    override fun onMoveToTrash() {
+        val state = mState.value
+        val id = state.currentId
+        // A text that is still being saved or asked about comes first.
+        if (!state.canEdit || state.trashing != null || editing.state.value.draft != null) return
+        mState.upd { copy(trashing = id) }
+        viewModelScope.launch {
+            if (interactor.moveImagesToTrash(listOf(id), state.details[id]?.collections?.size ?: 0)) leave(id)
+            mState.upd { copy(trashing = null) }
+        }
+    }
+
+    private fun onEditNotice(notice: EditNotice?) {
+        when (notice) {
+            // Also when it turns out later that a lost request was carried out.
+            is EditNotice.ImagesTrashed -> if (mState.value.currentId in notice.ids) leave(mState.value.currentId)
+            is EditNotice.ImagesRestored -> notice.ids.firstOrNull { it in mState.value.ids }?.let { id ->
+                show(id)
+                mState.upd { copy(jumps = jumps + 1) }
+            }
+            else -> Unit
+        }
+    }
+
+    /** The next image takes the place of this one, at the end the one before it. */
+    private fun leave(id: String) {
+        if (mState.value.currentId != id) return
+        val ids = shownIds()
+        val index = ids.indexOf(id)
+        val next = ids.getOrNull(index + 1) ?: ids.getOrNull(index - 1)
+        if (next == null) mState.upd { copy(isClosed = true) } else show(next)
+    }
+
     override fun onShare() {
         if (mState.value.isPreparingShare) return
         mState.upd { copy(isPreparingShare = true) }
@@ -394,7 +439,7 @@ class ItemViewModel(
     private fun toUxState(state: State, changes: ChangedContent, edited: TextsState, choosing: ChoosingState): ItemUxState {
         val gone = changes.gone
         // Texts that are not saved yet stay within reach.
-        val isGone = state.currentId in gone && edited.draft == null
+        val isGone = state.currentId in gone && edited.draft == null && state.currentId != state.trashing
         val ids = state.shownIds(gone)
         return ItemUxState(
             pages = ids.map { id ->
@@ -407,7 +452,7 @@ class ItemViewModel(
                     width = image?.width ?: 0,
                     height = image?.height ?: 0,
                     file = state.file.takeIf { id == state.currentId },
-                    isGone = id in gone,
+                    isGone = id in gone && id != state.trashing,
                 )
             },
             currentId = state.currentId,
@@ -427,6 +472,10 @@ class ItemViewModel(
             },
             saveChoice = if (isGone) null else state.saveChoice(),
             isPreparingShare = state.isPreparingShare,
+            isMovingToTrash = state.trashing == state.currentId,
+            canChange = state.canEdit,
+            jumps = state.jumps,
+            isClosed = state.isClosed,
             toShare = state.toShare,
             areDetailsOpen = state.areDetailsOpen && !isGone,
         )

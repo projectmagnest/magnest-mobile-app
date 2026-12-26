@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.EditFailure
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -58,13 +59,18 @@ class DefaultImageEditor internal constructor(
             }
     }
 
-    override suspend fun restore(ids: List<String>): ListFailure? = scope.finish {
-        // Once more after a lost answer: what is restored already is ignored.
-        val answer = calls.restoreImages(ids).takeIf { it != EditAnswer.Lost } ?: calls.restoreImages(ids)
-        when (answer) {
-            is EditAnswer.Done -> null.also { changes.onRestored(ids) }
-            is EditAnswer.Refused -> answer.failure
-            EditAnswer.Lost -> ListFailure.Unavailable
+    override suspend fun trash(ids: List<String>) = twice({ calls.trashImages(ids) }) { changes.onRemoved(ids) }
+
+    override suspend fun restore(ids: List<String>) = twice({ calls.restoreImages(ids) }) { changes.onRestored(ids) }
+
+    override suspend fun isInTrash(id: String): Boolean? = calls.isInTrash(id)
+
+    /** Once more after a lost answer: the server ignores what is done already. */
+    private suspend fun twice(call: suspend () -> EditAnswer<Unit>, onDone: () -> Unit): EditFailure? = scope.finish {
+        when (val answer = call().takeIf { it != EditAnswer.Lost } ?: call()) {
+            is EditAnswer.Done -> null.also { onDone() }
+            is EditAnswer.Refused -> EditFailure(answer.failure)
+            EditAnswer.Lost -> EditFailure(ListFailure.Unavailable, isKnown = false)
         }
     }
 

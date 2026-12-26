@@ -48,6 +48,7 @@ class DefaultCollectionsInteractorTest {
     private val auth = FakeAuth(alex.signedIn())
     private var answer: ListPageResult<CollectionEntry> = ListPageResult.Loaded(entries(2), null)
 
+    private var changes = ContentChanges()
     private val grids = mutableListOf<ImageGrid>()
 
     private fun entries(collections: Int): List<CollectionEntry> = listOf(CollectionEntry.Unsorted(3, listOf("u1", "u2"))) +
@@ -56,7 +57,7 @@ class DefaultCollectionsInteractorTest {
     /** Each call is a new start of the app over the same [files]. */
     private fun TestScope.interactor(): DefaultCollectionsInteractor {
         val kept = KeptCollections(files, Json)
-        val changes = ContentChanges()
+        changes = ContentChanges()
         val keeper = CollectionsKeeper(auth, kept, changes, backgroundScope).also { it.start() }
         val lists = object : CollectionLists {
             override suspend fun page(cursor: String?, size: Int) = answer
@@ -167,6 +168,22 @@ class DefaultCollectionsInteractorTest {
         assertEquals(entries(2).filterNot { (it as? CollectionEntry.Collection)?.id == "c0" }, interactor().kept(alex).first())
     }
 
+    /** MOB-LIB-12: neither in what is kept nor in an answer that is older than the change. */
+    @Test
+    fun `an image in the trash is no longer among the kept previews`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+        changes.onRemoved(listOf("u1", "i1"))
+        runCurrent()
+        fun List<CollectionEntry>.previews() = flatMap { it.newestImages }
+        assertEquals(listOf("u2", "i0"), interactor.kept(alex).first().previews())
+
+        interactor.loadPage(alex, null, 50)
+        runCurrent()
+        assertEquals(listOf("u2", "i0"), interactor.kept(alex).first().previews())
+    }
+
     /** MOB-LIB-6. */
     @Test
     fun `a deleted collection is noticed by its images or its entry and Unsorted cannot be deleted`() = runTest {
@@ -216,6 +233,7 @@ private object NoEdits : CollectionEditor, EditActions {
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 }

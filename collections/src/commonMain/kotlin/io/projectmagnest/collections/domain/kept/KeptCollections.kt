@@ -26,9 +26,17 @@ class KeptCollections internal constructor(files: LocalFiles, json: Json) {
     internal suspend fun write(owner: SessionOwner, entries: List<CollectionEntry>) = content.write(owner, entries.map { it.toDto() })
 
     internal suspend fun remove(owner: SessionOwner, ids: Set<String>) =
-        content.update(owner) { entries -> entries.filterNot { it.id in ids } }
+        content.update(owner) { entries -> entries.map { it.toDomain() }.without(ids).map { it.toDto() } }
 
     internal suspend fun deleteAllBut(owner: SessionOwner?): Boolean = content.deleteAllBut(owner)
+}
+
+/** Neither these collections nor these images among the previews. */
+internal fun List<CollectionEntry>.without(ids: Set<String>): List<CollectionEntry> = mapNotNull { entry ->
+    when (entry) {
+        is CollectionEntry.Unsorted -> entry.copy(newestImages = entry.newestImages - ids)
+        is CollectionEntry.Collection -> entry.copy(newestImages = entry.newestImages - ids).takeIf { it.id !in ids }
+    }
 }
 
 /** @param id `null` for Unsorted. */

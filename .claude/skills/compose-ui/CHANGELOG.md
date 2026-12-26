@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- uikit: `KeepBottomMessagesAbove`; `MagnestFullImage(onSwipedUp)` (MOB-LIB-8, 12)
 - DS-16: project override, `TypedText` keeps up with fast typing (MOB-LIB-6)
 - uikit: `MagnestCheckRow`, `MagnestChip`, `MagnestMenu(note)` and disabled items; icons `Edit`, `Trash` (MOB-LIB-6, 9)
 - uikit: `MagnestTextField(supportingText)`, and room above and below several lines (MOB-LIB-9)

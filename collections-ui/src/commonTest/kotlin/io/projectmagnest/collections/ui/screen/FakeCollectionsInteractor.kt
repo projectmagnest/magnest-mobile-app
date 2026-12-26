@@ -90,6 +90,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) =
         CompletableDeferred<SaveCollectionResult>().also { checks += it }.await()
     override suspend fun restoreCollection(id: String) = restoring
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean {
         trashed += name
         return trashing.await()

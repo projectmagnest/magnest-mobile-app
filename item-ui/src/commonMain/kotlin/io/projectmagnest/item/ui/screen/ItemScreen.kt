@@ -1,5 +1,10 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_menu_offline
+import io.projectmagnest.itemui.resources.item_move_to_trash
+import io.projectmagnest.libui.ui.compose.uikit.KeepBottomMessagesAbove
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import io.projectmagnest.editing.CollectionPickerActions
 import io.projectmagnest.itemui.resources.item_save_to_phone
 import io.projectmagnest.itemui.resources.item_more
@@ -84,15 +89,17 @@ import org.jetbrains.compose.resources.stringResource
 fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: ItemViewModel = metroViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val latestOnSeen by rememberUpdatedState(onSeen)
+    var seen by remember { mutableStateOf(uiState.currentId) }
+    LaunchedEffect(uiState.currentId) {
+        if (seen != uiState.currentId) latestOnSeen(uiState.currentId)
+        seen = uiState.currentId
+    }
+    val latestOnBack by rememberUpdatedState(onBack)
+    LaunchedEffect(uiState.isClosed) { if (uiState.isClosed) latestOnBack() }
     HideStatusBar(isHidden = !uiState.areBarsShown)
     ItemContent(
         uiState = uiState,
-        onShown = { id ->
-            if (id != uiState.currentId) {
-                viewModel.onShown(id)
-                latestOnSeen(id)
-            }
-        },
+        onShown = viewModel::onShown,
         actions = remember(viewModel, onBack) {
             PageActions(
                 viewModel::onImageTapped,
@@ -102,6 +109,7 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
                 viewModel::onDetailsOpened,
                 viewModel::onShare,
                 viewModel::onSaveOpened,
+                viewModel::onMoveToTrash,
             )
         },
     )
@@ -175,6 +183,7 @@ private class PageActions(
     val onDetails: () -> Unit,
     val onShare: () -> Unit,
     val onSave: () -> Unit,
+    val onTrash: () -> Unit,
 )
 
 @Composable
@@ -191,9 +200,19 @@ private fun ItemContent(
         // By its key the pager stays on an image when others come before it. Only its own number changes then.
         snapshotFlow { pager.settledPage }.collect { page -> pages.getOrNull(page)?.let { latestOnShown(it.id) } }
     }
+    LaunchedEffect(uiState.jumps) {
+        val wanted = uiState.currentId
+        val index = pages.indexOfFirst { it.id == wanted }
+        if (uiState.jumps > 0 && index >= 0) {
+            pager.scrollToPage(index)
+            latestOnShown(wanted)
+        }
+    }
     var isMenuOpen by remember { mutableStateOf(false) }
     var barHeight by remember { mutableIntStateOf(0) }
     val aboveBar = with(LocalDensity.current) { barHeight.toDp() }
+    val systemBar = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    KeepBottomMessagesAbove(if (uiState.areBarsShown && uiState.about != null) (aboveBar - systemBar).coerceAtLeast(0.dp) else 0.dp)
     Box(Modifier.fillMaxSize().background(colors.imageBackdrop)) {
         HorizontalPager(
             state = pager,
@@ -224,9 +243,21 @@ private fun ItemContent(
             ).statusBarsPadding().padding(top = MagnestTheme.dimens.appBarHeight, end = MagnestTheme.dimens.spaceSmall),
         ) {
             val save = MagnestMenuItem(stringResource(Res.string.item_save_to_phone), MagnestIcons.Download, onClick = actions.onSave)
-            MagnestMenu(isMenuOpen, listOf(save), onDismiss = { isMenuOpen = false })
+            val trash = MagnestMenuItem(
+                stringResource(Res.string.item_move_to_trash),
+                MagnestIcons.Trash,
+                isDestructive = true,
+                isEnabled = uiState.canChange,
+                onClick = actions.onTrash,
+            )
+            MagnestMenu(
+                isMenuOpen,
+                listOf(save, trash),
+                onDismiss = { isMenuOpen = false },
+                note = if (uiState.canChange) null else stringResource(Res.string.item_menu_offline),
+            )
         }
-        if (uiState.isPreparingShare) {
+        if (uiState.isPreparingShare || uiState.isMovingToTrash) {
             MagnestLoader(
                 colors.primary,
                 Modifier.align(Alignment.BottomCenter).padding(bottom = aboveBar).padding(MagnestTheme.dimens.screenEdge),
@@ -289,6 +320,7 @@ private fun Page(page: ItemPage, uiState: ItemUxState, actions: PageActions, abo
         file = remember(file) { (file as? ItemFile.Ready)?.let { FullImageFile(it.path, it.isAnimated) } },
         isCurrent = page.id == uiState.currentId,
         onDetailWanted = { actions.onDetailWanted(page.id) },
+        onSwipedUp = actions.onDetails,
         retryKey = uiState.contactTimes,
         modifier = Modifier.fillMaxSize(),
     ) { state ->
@@ -357,7 +389,7 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
 @Composable
 private fun PreviewOf(page: ItemPage) = MagnestTheme {
     ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {
-    }, PageActions({}, {}, {}, {}, {}, {}, {}))
+    }, PageActions({}, {}, {}, {}, {}, {}, {}, {}))
 }
 
 @ReferenceDevicePreview

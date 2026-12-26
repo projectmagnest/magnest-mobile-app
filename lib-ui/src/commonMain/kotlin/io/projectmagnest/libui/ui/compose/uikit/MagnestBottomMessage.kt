@@ -1,5 +1,9 @@
 package io.projectmagnest.libui.ui.compose.uikit
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Stable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,6 +47,24 @@ private val Elevation = 6.dp
 @Immutable
 data class BottomMessageData(val id: Long, val text: String, val action: String? = null)
 
+/** How much the screen on top has at its own bottom that a message must not cover. */
+@Stable
+internal class BottomMessageSpace {
+    var height by mutableStateOf(0.dp)
+}
+
+internal val LocalBottomMessageSpace = staticCompositionLocalOf<BottomMessageSpace?> { null }
+
+/** For a screen that draws a bar at its bottom itself: messages of the host appear above it. @param height without the system's bar. */
+@Composable
+fun KeepBottomMessagesAbove(height: Dp) {
+    val space = LocalBottomMessageSpace.current ?: return
+    DisposableEffect(space, height) {
+        space.height = height
+        onDispose { space.height = 0.dp }
+    }
+}
+
 /**
  * Shows [data] above [content], at the bottom, for [BOTTOM_MESSAGE_MILLIS] or as long as the user's accessibility settings ask for. Placed by
  * the **host**, so it outlives the screen the change was made on. A newer message replaces the old one.
@@ -58,8 +80,9 @@ fun MagnestBottomMessageHost(
     bottomPadding: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
+    val space = remember { BottomMessageSpace() }
     Box(modifier) {
-        content()
+        CompositionLocalProvider(LocalBottomMessageSpace provides space, content)
         var last by remember { mutableStateOf<BottomMessageData?>(null) }
         if (data != null) last = data
         val accessibility = LocalAccessibilityManager.current
@@ -76,7 +99,7 @@ fun MagnestBottomMessageHost(
         }
         AnimatedVisibility(
             visible = data != null,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = bottomPadding),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = bottomPadding + space.height),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         ) {

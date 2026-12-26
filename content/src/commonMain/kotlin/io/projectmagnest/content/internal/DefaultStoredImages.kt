@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.libcommon.security.secureRandomBytes
 import io.projectmagnest.content.ImageConversion
 import dev.zacsweers.metro.AppScope
@@ -53,6 +54,7 @@ import kotlinx.serialization.json.Json
 class DefaultStoredImages internal constructor(
     private val loader: StoredImageLoader,
     private val auth: AuthManager,
+    private val changes: ContentChanges,
     private val root: NoBackupFolder,
     files: LocalFiles,
     json: Json,
@@ -71,12 +73,27 @@ class DefaultStoredImages internal constructor(
     internal var maxBytes = MAX_BYTES
 
     override fun start() {
+        scope.launch { changes.leaving.collect(::forget) }
         scope.launch {
             // Nothing is being converted yet: these are from an app that was closed in the middle.
             guard.withLock { withContext(dispatchers.io) { deleteConverted() } }
             auth.authState.filter { it != AuthState.Initializing }.map { it.owner }.distinctUntilChanged().collect { owner ->
                 guard.withLock { withContext(dispatchers.io) { deleteAllBut(owner) } }
                 used.deleteAllBut(owner)
+            }
+        }
+    }
+
+    /** What is in the trash must not be on the phone any more (MOB-LIB-12). After "Undo" it is loaded again. */
+    private suspend fun forget(imageIds: Set<String>) = guard.withLock {
+        withContext(dispatchers.io) {
+            val owner = auth.authState.value.owner ?: return@withContext
+            val place = Path(folder, owner.fileKey())
+            val prefixes = imageIds.map { "${UrlEncoder.encode(it)}." }
+            try {
+                names(place).filter { name -> prefixes.any(name::startsWith) }.forEach { disk.delete(Path(place, it), mustExist = false) }
+            } catch (e: IOException) {
+                Reporter.warn("the file of a trashed image could not be deleted", where = logTag, exception = e)
             }
         }
     }

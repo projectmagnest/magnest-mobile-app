@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageConversion
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
@@ -48,13 +49,14 @@ class DefaultStoredImagesTest {
     }
 
     private val loader = FakeLoader()
+    private val changes = ContentChanges()
 
     private fun TestScope.stored(): DefaultStoredImages {
         val place = object : NoBackupFolder {
             override val path = root
         }
         val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
-        return DefaultStoredImages(loader, auth, place, texts, Json, dispatchers, backgroundScope)
+        return DefaultStoredImages(loader, auth, changes, place, texts, Json, dispatchers, backgroundScope)
             .apply { maxBytes = 30 }
     }
 
@@ -73,6 +75,20 @@ class DefaultStoredImagesTest {
 
     @AfterTest
     fun cleanUp() = delete(root)
+
+    /** MOB-LIB-12. */
+    @Test
+    fun `the file of an image in the trash is deleted and loaded again after undo`() = runTest {
+        val stored = stored().also { it.start() }
+        listOf("a", "ab").forEach { stored.get(Alex, it, jpeg) }
+        changes.onRemoved(listOf("a"))
+        runCurrent()
+        assertEquals(listOf("ab.10.jpeg"), files())
+
+        changes.onRestored(listOf("a"))
+        assertIs<StoredImageResult.Ready>(stored.get(Alex, "a", jpeg))
+        assertEquals(listOf("a", "ab", "a"), loader.loads)
+    }
 
     @Test
     fun `a file is loaded once and found again without a server`() = runTest {

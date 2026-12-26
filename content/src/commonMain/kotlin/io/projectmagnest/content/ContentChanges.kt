@@ -1,5 +1,9 @@
 package io.projectmagnest.content
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.Flow
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -45,6 +49,16 @@ data class ChangedContent(
 class ContentChanges {
     private val mState = MutableStateFlow(ChangedContent())
     val state: StateFlow<ChangedContent> = mState.asStateFlow()
+
+    /** What the phone must not keep any longer: every time only what is gone since the last time, first all of it. */
+    val leaving: Flow<Set<String>> = flow {
+        var before = emptySet<String>()
+        state.map { it.gone }.distinctUntilChanged().collect { gone ->
+            val new = gone - before
+            before = gone
+            if (new.isNotEmpty()) emit(new)
+        }
+    }
 
     /** Take it before a request. */
     fun mark(): Long = mState.value.clock

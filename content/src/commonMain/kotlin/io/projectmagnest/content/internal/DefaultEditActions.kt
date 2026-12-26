@@ -1,11 +1,11 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.ImageEditor
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.projectmagnest.content.CollectionEditor
-import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
 import io.projectmagnest.content.ContentSession
@@ -33,6 +33,7 @@ import kotlin.time.Duration.Companion.seconds
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class DefaultEditActions internal constructor(
+    private val images: ImageEditor,
     private val collections: CollectionEditor,
     private val lists: CollectionLists,
     private val session: ContentSession,
@@ -51,17 +52,18 @@ class DefaultEditActions internal constructor(
 
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trash(id, name) }
 
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int): Boolean =
+        scope.finish { trashImages(ids, inCollections) }
+
     override fun onNoticeAction(number: Long) {
         val shown = mNotice.value?.takeIf { it.number == number } ?: return
         onNoticeSeen(number)
         scope.launch {
             when (val notice = shown.notice) {
                 is EditNotice.CollectionTrashed -> restore(notice.id, notice.name)
-                is EditNotice.NotDone -> when (val action = notice.action) {
-                    is EditAction.TrashCollection -> trash(action.id, action.name)
-                    is EditAction.RestoreCollection -> restore(action.id, action.name)
-                }
-                is EditNotice.CollectionRestored -> Unit
+                is EditNotice.ImagesTrashed -> restoreImages(notice.ids)
+                is EditNotice.NotDone -> perform(notice.action)
+                is EditNotice.CollectionRestored, is EditNotice.ImagesRestored -> Unit
             }
         }
     }
@@ -71,6 +73,32 @@ class DefaultEditActions internal constructor(
     private fun show(notice: EditNotice) {
         numbers.update { it + 1 }
         mNotice.value = ShownNotice(numbers.value, notice)
+    }
+
+    private suspend fun perform(action: EditAction) {
+        when (action) {
+            is EditAction.TrashCollection -> trash(action.id, action.name)
+            is EditAction.RestoreCollection -> restore(action.id, action.name)
+            is EditAction.TrashImages -> trashImages(action.ids, action.inCollections)
+            is EditAction.RestoreImages -> restoreImages(action.ids)
+        }
+    }
+
+    private suspend fun trashImages(ids: List<String>, inCollections: Int): Boolean {
+        val failure = images.trash(ids)
+        if (failure ==
+            null
+        ) {
+            show(EditNotice.ImagesTrashed(ids, inCollections))
+        } else {
+            notDone(EditAction.TrashImages(ids, inCollections), failure)
+        }
+        return failure == null
+    }
+
+    private suspend fun restoreImages(ids: List<String>) {
+        val failure = images.restore(ids)
+        if (failure == null) show(EditNotice.ImagesRestored(ids)) else notDone(EditAction.RestoreImages(ids), failure)
     }
 
     private suspend fun trash(id: String, name: String): Boolean {
@@ -99,35 +127,37 @@ class DefaultEditActions internal constructor(
         val owner = session.source.first()?.owner
         while (session.source.first()?.owner == owner) {
             session.contact.first { !it.isLost }
-            val id = when (action) {
-                is EditAction.TrashCollection -> action.id
-                is EditAction.RestoreCollection -> action.id
+            val isDone = isDone(action)
+            if (isDone == null) {
+                delay(LOOK_AGAIN)
+                continue
             }
-            val found = when (val result = lists.entry(id)) {
-                is CollectionEntryResult.Loaded -> result.entry as CollectionEntry.Collection
-                is CollectionEntryResult.Failed -> if (result.failure == ListFailure.Gone) {
-                    null
-                } else {
-                    delay(LOOK_AGAIN)
-                    continue
-                }
-            }
-            when (action) {
-                is EditAction.TrashCollection -> if (found == null) {
+            when {
+                !isDone -> show(EditNotice.NotDone(action, EditFailure(ListFailure.Unavailable)))
+                action is EditAction.TrashCollection -> {
                     // Asks once more, which tells every list.
-                    collections.trashCollection(id)
-                    show(EditNotice.CollectionTrashed(id, action.name))
-                } else {
-                    show(EditNotice.NotDone(action, EditFailure(ListFailure.Unavailable)))
+                    collections.trashCollection(action.id)
+                    show(EditNotice.CollectionTrashed(action.id, action.name))
                 }
-                is EditAction.RestoreCollection -> if (found == null) {
-                    show(EditNotice.NotDone(action, EditFailure(ListFailure.Unavailable)))
-                } else {
-                    restore(id, action.name)
-                }
+                // The server ignores what is done already, and every list is told.
+                else -> perform(action)
             }
             return
         }
+    }
+
+    /** `null` when the server cannot be asked. */
+    private suspend fun isDone(action: EditAction): Boolean? = when (action) {
+        is EditAction.TrashCollection -> exists(action.id)?.not()
+        is EditAction.RestoreCollection -> exists(action.id)
+        // They were sent together: one tells it for all.
+        is EditAction.TrashImages -> images.isInTrash(action.ids.first())
+        is EditAction.RestoreImages -> images.isInTrash(action.ids.first())?.not()
+    }
+
+    private suspend fun exists(collectionId: String): Boolean? = when (val result = lists.entry(collectionId)) {
+        is CollectionEntryResult.Loaded -> true
+        is CollectionEntryResult.Failed -> if (result.failure == ListFailure.Gone) false else null
     }
 
     private companion object {

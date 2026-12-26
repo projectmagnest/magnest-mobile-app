@@ -88,6 +88,28 @@ class LibraryKeeperTest {
         assertEquals(listOf(image(0), image(2)), keptBy(Alex))
     }
 
+    /** MOB-LIB-12. */
+    @Test
+    fun `an image in the trash leaves the phone with its previews and an older answer does not bring it back`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        kept.write(Alex, List(3, ::image))
+        val keeper = keeper()
+        lists.total = 3
+        changes.onRemoved(listOf("i1"))
+        runCurrent()
+        assertEquals(listOf("small", "medium").map { "http://192.168.1.20/api/v1/items/i1/preview/$it" }, images.removed)
+
+        keeper.renew()
+        runCurrent()
+        assertEquals(listOf(image(0), image(2)), keptBy(Alex))
+        assertEquals(2, images.kept.size)
+
+        changes.onRestored(listOf("i1"))
+        keeper.renew()
+        runCurrent()
+        assertEquals(List(3, ::image), keptBy(Alex))
+    }
+
     @Test
     fun `a renewal that breaks off keeps the older list and the first one keeps what it has`() = runTest {
         auth.authState.value = Alex.signedIn()

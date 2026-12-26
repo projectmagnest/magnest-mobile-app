@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageDetails
 import io.projectmagnest.content.ImageDetailsResult
@@ -56,6 +57,13 @@ class DefaultImageEditorTest {
             return if (loses) EditAnswer.Lost else EditAnswer.Done(details(texts))
         }
 
+        var trashes = 0
+        override suspend fun trashImages(ids: List<String>): EditAnswer<Unit> {
+            trashes++
+            if (doesIt) isTrashed = true
+            return if (loses && (trashes == 1 || !canRead)) EditAnswer.Lost else EditAnswer.Done(Unit)
+        }
+
         override suspend fun restoreImages(ids: List<String>): EditAnswer<Unit> {
             restores++
             isTrashed = false
@@ -69,6 +77,26 @@ class DefaultImageEditorTest {
     private val changes = ContentChanges()
     private val editor = DefaultImageEditor(server, server, changes, CoroutineScope(Dispatchers.Unconfined))
     private val base = ImageTexts("Hut", "Evening")
+
+    /** MOB-LIB-12, CORE-ITEM-7. */
+    @Test
+    fun `an image goes to the trash and a lost answer is asked for again`() = runTest {
+        server.loses = true
+        assertEquals(null, editor.trash(listOf("a")))
+        assertEquals(2, server.trashes)
+        assertEquals(setOf("a"), changes.state.value.gone)
+
+        assertEquals(null, editor.restore(listOf("a")))
+        assertEquals(emptySet(), changes.state.value.gone)
+    }
+
+    @Test
+    fun `without any answer it is not known whether an image is in the trash`() = runTest {
+        server.loses = true
+        server.canRead = false
+        assertEquals(EditFailure(ListFailure.Unavailable, isKnown = false), editor.trash(listOf("a")))
+        assertEquals(emptySet(), changes.state.value.gone)
+    }
 
     @Test
     fun `a new title is saved without the spaces around it and shown everywhere`() = runTest {

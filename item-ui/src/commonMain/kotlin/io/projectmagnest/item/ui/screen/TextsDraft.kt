@@ -206,7 +206,13 @@ internal class TextsEditing(
         if (!canEdit()) return change { copy(problem = TextsProblem.NoConnection) }.let { }
         send(draft) {
             val failure = editor.restore(listOf(draft.id))
-            if (failure == null) editor.saveTexts(draft.id, draft.base, draft.mine) else SaveTextsResult.Failed(failure)
+            if (failure ==
+                null
+            ) {
+                editor.saveTexts(draft.id, draft.base, draft.mine)
+            } else {
+                SaveTextsResult.Failed(failure.failure, failure.isKnown)
+            }
         }
     }
 

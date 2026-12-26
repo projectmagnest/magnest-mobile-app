@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.EditNotice
+import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.RemoveImagesResult
@@ -128,7 +130,33 @@ internal class FakeItemInteractor : ItemInteractor {
 
     override suspend fun checkTexts(id: String, mine: ImageTexts) = CompletableDeferred<SaveTextsResult>().also { checks += it }.await()
 
-    override suspend fun restore(ids: List<String>): ListFailure? = null.also { restored += ids }
+    override suspend fun restore(ids: List<String>): EditFailure? = null.also { restored += ids }
+    override suspend fun trash(ids: List<String>) = error("not used")
+    override suspend fun isInTrash(id: String) = error("not used")
+
+    /** Images on their way to the trash with the number of their collections, answered by the test. */
+    val trashed = mutableListOf<Triple<List<String>, Int, CompletableDeferred<Boolean>>>()
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int) =
+        CompletableDeferred<Boolean>().also { trashed += Triple(ids, inCollections, it) }.await()
+    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
+
+    /** The server did it, and every screen learns of it before the answer is there. */
+    fun trashNow(id: String) {
+        val inCollections = trashed.last().second
+        onServer = onServer - id
+        changes.update { it.copy(gone = it.gone + id) }
+        editNotice.value = ShownNotice(trashed.size * 2L, EditNotice.ImagesTrashed(listOf(id), inCollections))
+        trashed.last().third.complete(true)
+    }
+
+    fun undo(id: String, before: String?) {
+        onServer = if (before == null) onServer + id else onServer.flatMap { if (it == before) listOf(id, it) else listOf(it) }
+        changes.update { it.copy(gone = it.gone - id) }
+        editNotice.value = ShownNotice(trashed.size * 2L + 1, EditNotice.ImagesRestored(listOf(id)))
+    }
 
     override val notice = MutableStateFlow<ExportNotice?>(null)
     override fun dismissNotice() = Unit

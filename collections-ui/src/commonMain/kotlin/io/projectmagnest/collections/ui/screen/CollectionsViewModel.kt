@@ -141,7 +141,7 @@ class CollectionsViewModel(
         val entries = paging.items.ifEmpty { state.kept }.filter { (it as? CollectionEntry.Collection)?.id !in changes.gone }
         return when {
             entries.isNotEmpty() -> CollectionsBody.Content(
-                cards = entries.map { it.toCard() },
+                cards = entries.map { it.toCard(changes.gone) },
                 isEmpty = paging.endReached && entries.none { it is CollectionEntry.Collection },
                 paging = paging,
                 isRefreshing = live.isRefreshing,
@@ -154,11 +154,11 @@ class CollectionsViewModel(
         }
     }
 
-    private fun CollectionEntry.toCard() = CollectionCard(
+    private fun CollectionEntry.toCard(gone: Set<String>) = CollectionCard(
         id = (this as? CollectionEntry.Collection)?.id,
         name = (this as? CollectionEntry.Collection)?.name.orEmpty(),
         imageCount = imageCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-        previewUrls = newestImages.map(interactor::previewUrl),
+        previewUrls = (newestImages - gone).map(interactor::previewUrl),
     )
 
     private companion object {

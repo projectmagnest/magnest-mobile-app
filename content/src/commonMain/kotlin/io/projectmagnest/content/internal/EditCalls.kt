@@ -38,6 +38,7 @@ sealed interface EditAnswer<out T> {
 /** The requests that change images, one function each and no decisions: those are made by [DefaultImageEditor]. */
 interface EditCalls {
     suspend fun putTexts(id: String, texts: ImageTexts): EditAnswer<ImageDetails>
+    suspend fun trashImages(ids: List<String>): EditAnswer<Unit>
     suspend fun restoreImages(ids: List<String>): EditAnswer<Unit>
 
     /** `null` when the server cannot be asked. */
@@ -64,10 +65,14 @@ class ApiEditCalls internal constructor(private val api: ApiClient) : EditCalls 
         },
     ) { it.decode<ItemDetail>(api.json).toDomain() }
 
-    override suspend fun restoreImages(ids: List<String>) = edit(
+    override suspend fun trashImages(ids: List<String>) = post("trash", ids)
+
+    override suspend fun restoreImages(ids: List<String>) = post("restore", ids)
+
+    private suspend fun post(what: String, ids: List<String>) = edit(
         request = {
             method = HttpMethod.Post
-            endpoint("api", "v1", "items", "restore")
+            endpoint("api", "v1", "items", what)
             contentType(ContentType.Application.Json)
             setBody(ItemIds(ids))
         },

@@ -35,6 +35,16 @@
     <string name="editing_restore_failed">“%1$s” was not restored.</string>
     <string name="editing_restore_unknown">The connection was lost. The app checks whether “%1$s” was restored as soon as your server answers.</string>
     <string name="editing_restore_gone">“%1$s” is no longer in the trash. It was deleted for good.</string>
+    <string name="editing_image_trashed">Moved to the trash.</string>
+    <plurals name="editing_image_was_in">
+        <item quantity="one">It was in %1$d collection.</item>
+        <item quantity="other">It was in %1$d collections.</item>
+    </plurals>
+    <string name="editing_image_restored">The image is back.</string>
+    <string name="editing_image_trash_failed">The image was not moved to the trash.</string>
+    <string name="editing_image_trash_unknown">The connection was lost. The app checks whether the image was moved to the trash as soon as your server answers.</string>
+    <string name="editing_image_restore_failed">The image was not restored.</string>
+    <string name="editing_image_restore_unknown">The connection was lost. The app checks whether the image was restored as soon as your server answers.</string>
     <string name="editing_not_allowed">Your server does not allow this phone to change this. Disconnect it in Settings and connect it again.</string>
     <string name="editing_signed_out">Sign in to your server again first.</string>
 </resources>

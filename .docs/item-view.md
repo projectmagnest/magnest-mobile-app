@@ -11,7 +11,7 @@ updated with the code.
 | Swiping | Goes through the grid the user came from: the library, a collection or Unsorted. The top bar says where, such as "12 of 48 · Mountains" |
 | A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
-| What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details: title, description, collections, size, format, whether it is the original or compressed, file size, day, source, and whether it is a screenshot |
+| What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details, and so does swiping up on the image: title, description, collections, size, format, whether it is the original or compressed, file size, day, source, and whether it is a screenshot |
 | Its texts can be changed | Title and description are fields in the details. A text is saved when the user goes on to something else, and "Saved" confirms it. Nothing that was typed is lost: closing the details with a text that cannot be saved asks first |
 | It can leave Magnest | "Share" hands the file as it is stored to another app. "Save to phone" puts it into Pictures › Magnest, as it is stored or as JPEG or PNG, named after its title. Neither asks for a permission |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
@@ -74,8 +74,14 @@ updated with the code.
 | 37 | Closing the list with a typed name | A question | `ItemCollectionsTest` |
 | 38 | The connection is lost while a tick is saved | The app says that it does not know yet; the collections are read again when the server answers | `ItemCollectionsTest` |
 | 39 | No connection | "Add" and "×" are grey | `ItemCollectionsTest` |
+| 40 | Swiping up on the image | The details open, also while the bars are hidden. An image that is zoomed in is moved instead. Swiping down does nothing | by hand |
+| 41 | "Move to trash" in the "…" menu | No question. The image stays until the server has confirmed it, then the next one is shown, at the end the one before; after the last one the grid | `ItemTrashTest` |
+| 42 | The message afterwards | "Moved to the trash. It was in 2 collections." with "Undo" for 8 seconds, also on other screens. "Undo" leads back to the image if the item view is still open | `ItemTrashTest`, `DefaultEditActionsTest` |
+| 43 | The answer is lost | The app says so, looks when the server answers, and then offers "Undo" or "Try again". It never moves the image later by itself | `DefaultEditActionsTest`, `DefaultImageEditorTest` |
+| 44 | No connection | "Move to trash" is grey, with a note | `ItemTrashTest` |
+| 45 | What the phone had kept of the image | Previews, file and its place in the kept lists are deleted; after "Undo" they are loaded again | `LibraryKeeperTest`, `DefaultStoredImagesTest`, `DefaultCollectionsInteractorTest` |
 
-Deliberately invisible — do not file as bugs: moving to the trash, compressing, and tags do not exist yet.
+Deliberately invisible — do not file as bugs: compressing, and tags do not exist yet.
 
 ## Part 3 — for developers
 
@@ -92,12 +98,14 @@ Deliberately invisible — do not file as bugs: moving to the trash, compressing
 7. `TextsEditing` holds what was typed, with the text the user started from, in the `SavedStateHandle`. `ImageEditor` (`:content`) reads the image
    right before saving and compares three ways, because the server has no versions; after a lost answer it reads again (PRJ-DATA-05, 06).
 8. `CollectionChoosing` puts the image into collections and takes it out. Only here a change is shown before the server confirmed it.
+9. `EditActions` moves the image to the trash and undoes it. The ViewModel follows its notice: to the next image, or back to the restored one.
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
 | Changing the texts | `ItemTextsTest`, `DefaultImageEditorTest`, `ApiEditCallsTest` |
 | Changing the collections | `ItemCollectionsTest`, `DefaultCollectionEditorTest` |
+| Moving to the trash | `ItemTrashTest`, `DefaultEditActionsTest` |
 | Request and refusals | `ApiImageDetailsTest` |
 | Files kept on the phone | `DefaultStoredImagesTest`, `StoredImageLoaderTest` |
 | Sharing and saving | `DefaultImageExportTest`, `DownloadNameTest` |

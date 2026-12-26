@@ -61,8 +61,16 @@ class CollectionsKeeper internal constructor(
 
     /** An answer for the previous owner may arrive late. */
     private suspend fun follow(owner: SessionOwner): Unit = coroutineScope {
-        launch { news.collect { if (it?.owner == owner) kept.write(owner, it.entries.take(MAX_ENTRIES)) } }
-        changes.state.map { it.gone }.distinctUntilChanged().collect { if (it.isNotEmpty()) kept.remove(owner, it) }
+        launch {
+            news.collect {
+                if (it?.owner ==
+                    owner
+                ) {
+                    kept.write(owner, it.entries.without(changes.state.value.gone).take(MAX_ENTRIES))
+                }
+            }
+        }
+        changes.leaving.collect { kept.remove(owner, it) }
     }
 
     internal fun keep(owner: SessionOwner, entries: List<CollectionEntry>) {
