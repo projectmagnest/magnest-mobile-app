@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import kotlin.test.assertIs
+import io.projectmagnest.content.ScreenshotOf
 import io.projectmagnest.content.StoredFile
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -34,10 +36,27 @@ class ApiImageDetailsTest {
 
     @Test
     fun `an image is read with its neighbours and its place`() = runTest {
-        val expected = ImageDetails(image, StoredFile("jpeg", 9), mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
+        val expected =
+            ImageDetails(image, StoredFile("jpeg", 9), false, null, null, null, mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
 
         assertEquals(ImageDetailsResult.Loaded(expected), answer(200, item(""","previousId":"b","nextId":"d","position":12,"count":48""")))
-        assertEquals(ImageDetailsResult.Loaded(ImageDetails(image, StoredFile("jpeg", 9), mapOf("c" to "Hills"))), answer(200, item("")))
+        assertEquals(
+            ImageDetailsResult.Loaded(ImageDetails(image, StoredFile("jpeg", 9), collections = mapOf("c" to "Hills"))),
+            answer(200, item("")),
+        )
+    }
+
+    /** MOB-LIB-8. */
+    @Test
+    fun `what the image is about`() = runTest {
+        val about = ""","description":"From the hut","sourceUrl":"https://example.org/a","screenshotApp":"Instagram""""
+        val answer = item(about).replace(""""screenshot":false""", """"screenshot":true""").replace(""""original"""", """"compressed"""")
+        val details = assertIs<ImageDetailsResult.Loaded>(answer(200, answer)).details
+
+        assertEquals("From the hut", details.description)
+        assertEquals("https://example.org/a", details.sourceUrl)
+        assertEquals(ScreenshotOf("Instagram"), details.screenshot)
+        assertEquals(true, details.isCompressed)
     }
 
     @Test

@@ -18,5 +18,24 @@
     <string name="item_only_small">Only a small preview is on this phone. The image appears as soon as your server answers.</string>
     <!-- After zooming in, or for a moving image -->
     <string name="item_only_preview">This is only the preview. The full image could not be loaded and appears as soon as your server answers.</string>
+    <!-- The bar below the image; %1$s is a date -->
+    <string name="item_saved">Saved %1$s</string>
+    <string name="item_show_details">Show the details</string>
+    <string name="item_title">Title</string>
+    <string name="item_description">Description</string>
+    <string name="item_collections">Collections</string>
+    <string name="item_size">Size</string>
+    <string name="item_pixels">%1$d × %2$d px</string>
+    <string name="item_format">Format</string>
+    <!-- %1$s is a format, such as WebP -->
+    <string name="item_original">%1$s, original</string>
+    <string name="item_compressed">%1$s, compressed</string>
+    <string name="item_file_size">File size</string>
+    <string name="item_saved_on">Saved</string>
+    <string name="item_source">Source</string>
+    <string name="item_screenshot">Screenshot</string>
+    <!-- %1$s is the name of an app -->
+    <string name="item_screenshot_of">Screenshot from %1$s</string>
+    <string name="item_details_no_connection">No connection to your server. You see what this phone knows about the image.</string>
     <string name="item_retry">Try again</string>
 </resources>

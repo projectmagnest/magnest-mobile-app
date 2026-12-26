@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.apiclient.models.StoredAs
+import io.projectmagnest.content.ScreenshotOf
 import io.projectmagnest.content.StoredFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -77,6 +79,10 @@ internal const val ITEM_NOT_FOUND = "content.item-not-found"
 internal fun ItemDetail.toDomain() = ImageDetails(
     image = image.toDomain(),
     file = StoredFile(image.format.value, propertySize),
+    isCompressed = storage.storedAs == StoredAs.COMPRESSED,
+    description = description?.takeIf { it.isNotBlank() },
+    sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },
+    screenshot = if (screenshot) ScreenshotOf(screenshotApp) else null,
     collections = collections.associate { it.id to it.name },
     previousId = previousId,
     nextId = nextId,

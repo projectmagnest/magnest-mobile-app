@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlin.time.Instant
+import io.projectmagnest.content.ScreenshotOf
 import io.projectmagnest.content.GridPlace
 import kotlinx.coroutines.flow.StateFlow
 
@@ -41,21 +43,51 @@ data class ItemPage(
 )
 
 /**
+ * What an image is about (MOB-LIB-8), as far as it is known: the grid knows less than the server.
+ *
+ * @param collections the names of those it is in; empty for an unsorted one, `null` while that is not known.
+ * @param format its name, such as "WebP".
+ */
+data class ItemAbout(
+    val savedAt: Instant,
+    val width: Int,
+    val height: Int,
+    val title: String? = null,
+    val description: String? = null,
+    val collections: List<String>? = null,
+    val format: String? = null,
+    val isCompressed: Boolean = false,
+    val bytes: Long? = null,
+    val sourceUrl: String? = null,
+    val screenshot: ScreenshotOf? = null,
+)
+
+/** Why the details may be incomplete or old. */
+enum class ItemHint {
+    Loading,
+    NoConnection,
+    NotAllowed,
+}
+
+/**
  * @param pages the images one can swipe to, never empty.
  * @param currentId the page the user is on.
  * @param place "12 of 48", as far as it is known.
+ * @param about the current image; `null` when nothing is known of it, or it is gone.
+ * @param areDetailsOpen the sheet with everything about the image.
  * @param areBarsShown a tap on the image hides them.
  * @param contactTimes changes when the server is reached again: what is missing is worth another try.
- * @param isAllowed `false`: the server refuses this phone, although it is signed in.
  */
 data class ItemUxState(
     val pages: List<ItemPage>,
     val currentId: String,
     val origin: ItemOrigin,
     val place: GridPlace? = null,
+    val about: ItemAbout? = null,
+    val hint: ItemHint? = null,
+    val areDetailsOpen: Boolean = false,
     val areBarsShown: Boolean = true,
     val contactTimes: Int = 0,
-    val isAllowed: Boolean = true,
 ) {
     val currentIndex: Int get() = pages.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
 }
@@ -69,5 +101,7 @@ interface ItemViewModelContract {
 
     /** The user zoomed in further than the preview is sharp. */
     fun onDetailWanted(id: String)
+    fun onDetailsOpened()
+    fun onDetailsClosed()
     fun onRetry()
 }

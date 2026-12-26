@@ -77,6 +77,7 @@ class ItemViewModel(
         val file: ItemFile? = null,
         val attempt: Int = 0,
         val areBarsShown: Boolean = true,
+        val areDetailsOpen: Boolean = false,
     ) : ViewModelState
 
     private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
@@ -97,8 +98,17 @@ class ItemViewModel(
 
     private fun startState(): State {
         val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
-        val opened = grid?.let { interactor.takeOpened(it, id) } ?: return State(listOf(id), id)
-        return State(opened.images.map { it.id }, id, opened.images.associateBy { it.id }, collectionName = opened.name)
+        val areOpen = savedState.get<Boolean>(DETAILS) == true
+        val opened = grid?.let { interactor.takeOpened(it, id) } ?: return State(listOf(id), id, areDetailsOpen = areOpen)
+        return State(
+            opened.images.map {
+                it.id
+            },
+            id,
+            opened.images.associateBy { it.id },
+            collectionName = opened.name,
+            areDetailsOpen = areOpen,
+        )
     }
 
     init {
@@ -191,6 +201,15 @@ class ItemViewModel(
 
     override fun onImageTapped() = mState.upd { copy(areBarsShown = !areBarsShown) }
 
+    override fun onDetailsOpened() = showDetails(true)
+
+    override fun onDetailsClosed() = showDetails(false)
+
+    private fun showDetails(areOpen: Boolean) {
+        savedState[DETAILS] = areOpen
+        mState.upd { copy(areDetailsOpen = areOpen) }
+    }
+
     override fun onRetry() {
         interactor.findServer()
         mState.upd { copy(attempt = attempt + 1) }
@@ -217,7 +236,31 @@ class ItemViewModel(
             place = place(state, ids),
             areBarsShown = state.areBarsShown,
             contactTimes = state.contactTimes + state.attempt,
-            isAllowed = state.failure != ListFailure.NotAllowed,
+            about = if (state.currentId in gone) null else state.about(),
+            hint = when (state.failure) {
+                null -> ItemHint.Loading.takeIf { state.currentId !in state.details }
+                ListFailure.NotAllowed -> ItemHint.NotAllowed
+                else -> ItemHint.NoConnection
+            },
+            areDetailsOpen = state.areDetailsOpen && state.currentId !in gone,
+        )
+    }
+
+    private fun State.about(): ItemAbout? {
+        val image = image(currentId) ?: return null
+        val details = details[currentId]
+        return ItemAbout(
+            savedAt = image.savedAt,
+            width = image.width,
+            height = image.height,
+            title = image.title?.takeIf { it.isNotBlank() },
+            description = details?.description,
+            collections = details?.collections?.values?.toList(),
+            format = details?.file?.format?.let { if (it == "webp") "WebP" else it.uppercase() },
+            isCompressed = details?.isCompressed == true,
+            bytes = details?.file?.size,
+            sourceUrl = details?.sourceUrl,
+            screenshot = details?.screenshot,
         )
     }
 
@@ -244,6 +287,8 @@ class ItemViewModel(
     private companion object {
         /** The image the user is on: Android may close the app. */
         const val CURRENT = "current"
+
+        const val DETAILS = "details"
 
         /** So many images are known in both directions before the user gets there. */
         const val AHEAD = 3

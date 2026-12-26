@@ -11,6 +11,7 @@ updated with the code.
 | Swiping | Goes through the grid the user came from: the library, a collection or Unsorted. The top bar says where, such as "12 of 48 · Mountains" |
 | A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
+| What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details: title, description, collections, size, format, whether it is the original or compressed, file size, day, source, and whether it is a screenshot |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
 | Back leads to the right place | The grid shows the image that was seen last |
 
@@ -43,8 +44,12 @@ updated with the code.
 | 14 | Back while zoomed in | Back to the grid | by hand |
 | 15 | Swiping on from a zoomed image and returning | It is shown whole again | by hand |
 | 16 | "Sign out" | The kept image files are deleted. A session that has ended keeps them | `DefaultStoredImagesTest` |
+| 17 | The details without a connection | A message, and what the phone knows: title, size in pixels and day. The rest appears when the server is back | `ItemViewModelTest` |
+| 18 | Back while the details are open | The details close, the image stays | by hand |
+| 19 | Rotation, or Android closed the app, with open details | They are open again | `ItemViewModelTest` |
+| 20 | The source is not a web address | It is text, not a link | `ItemViewModelTest` |
 
-Deliberately invisible — do not file as bugs: the details, sharing and saving to the phone do not exist yet.
+Deliberately invisible — do not file as bugs: sharing, saving to the phone, changing the details, and tags do not exist yet.
 
 ## Part 3 — for developers
 

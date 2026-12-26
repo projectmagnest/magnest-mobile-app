@@ -1,5 +1,11 @@
 package io.projectmagnest.item.ui.screen
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import io.projectmagnest.itemui.resources.item_only_preview
 import io.projectmagnest.images.ui.FullImageFile
 import androidx.compose.ui.unit.IntSize
@@ -77,9 +83,11 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
             }
         },
         actions = remember(viewModel, onBack) {
-            PageActions(viewModel::onImageTapped, viewModel::onDetailWanted, viewModel::onRetry, onBack)
+            PageActions(viewModel::onImageTapped, viewModel::onDetailWanted, viewModel::onRetry, onBack, viewModel::onDetailsOpened)
         },
     )
+    val about = uiState.about
+    if (uiState.areDetailsOpen && about != null) ItemDetailsSheet(about, uiState.hint, onDismiss = viewModel::onDetailsClosed)
 }
 
 private class PageActions(
@@ -87,6 +95,7 @@ private class PageActions(
     val onDetailWanted: (id: String) -> Unit,
     val onRetry: () -> Unit,
     val onBack: () -> Unit,
+    val onDetails: () -> Unit,
 )
 
 @Composable
@@ -103,6 +112,8 @@ private fun ItemContent(
         // By its key the pager stays on an image when others come before it. Only its own number changes then.
         snapshotFlow { pager.settledPage }.collect { page -> pages.getOrNull(page)?.let { latestOnShown(it.id) } }
     }
+    var barHeight by remember { mutableIntStateOf(0) }
+    val aboveBar = with(LocalDensity.current) { barHeight.toDp() }
     Box(Modifier.fillMaxSize().background(colors.imageBackdrop)) {
         HorizontalPager(
             state = pager,
@@ -111,7 +122,7 @@ private fun ItemContent(
             pageSpacing = MagnestTheme.dimens.spaceRegular,
             modifier = Modifier.fillMaxSize(),
         ) { index ->
-            pages.getOrNull(index)?.let { Page(it, uiState, actions) }
+            pages.getOrNull(index)?.let { Page(it, uiState, actions, aboveBar) }
         }
         AnimatedVisibility(uiState.areBarsShown, enter = fadeIn(), exit = fadeOut()) {
             AppStatusBar(
@@ -119,6 +130,18 @@ private fun ItemContent(
                 backContentDescription = stringResource(Res.string.item_back),
                 isOverImage = true,
             )
+        }
+        val about = uiState.about
+        AnimatedVisibility(
+            uiState.areBarsShown && about != null,
+            Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            if (about != null) {
+                val collection = (uiState.origin as? ItemOrigin.Collection)?.name
+                ItemAboutBar(about, collection, actions.onDetails, Modifier.onSizeChanged { barHeight = it.height })
+            }
         }
     }
 }
@@ -137,7 +160,7 @@ private fun title(uiState: ItemUxState): String {
 }
 
 @Composable
-private fun Page(page: ItemPage, uiState: ItemUxState, actions: PageActions) {
+private fun Page(page: ItemPage, uiState: ItemUxState, actions: PageActions, aboveBar: Dp) {
     if (page.isGone) {
         Message(stringResource(Res.string.item_gone_title), stringResource(Res.string.item_gone_message)) {
             MagnestButton(stringResource(Res.string.item_back), actions.onBack)
@@ -160,17 +183,17 @@ private fun Page(page: ItemPage, uiState: ItemUxState, actions: PageActions) {
     ) { state ->
         when (state) {
             FullImageState.Loading -> MagnestLoader(MagnestTheme.colors.primary, Modifier.align(Alignment.Center))
-            FullImageState.OnlySmall -> if (uiState.areBarsShown) Note(stringResource(Res.string.item_only_small))
+            FullImageState.OnlySmall -> if (uiState.areBarsShown) Note(stringResource(Res.string.item_only_small), aboveBar)
             FullImageState.Failed -> Message(
                 stringResource(Res.string.item_failure_title),
-                stringResource(if (uiState.isAllowed) Res.string.item_failure_message else Res.string.item_not_allowed),
+                stringResource(if (uiState.hint == ItemHint.NotAllowed) Res.string.item_not_allowed else Res.string.item_failure_message),
             ) { MagnestButton(stringResource(Res.string.item_retry), actions.onRetry) }
             FullImageState.Small, FullImageState.Large -> when (file) {
                 ItemFile.Loading -> MagnestLoader(
                     MagnestTheme.colors.primary,
-                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(MagnestTheme.dimens.screenEdge),
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = aboveBar).padding(MagnestTheme.dimens.screenEdge),
                 )
-                ItemFile.Failed -> if (uiState.areBarsShown) Note(stringResource(Res.string.item_only_preview))
+                ItemFile.Failed -> if (uiState.areBarsShown) Note(stringResource(Res.string.item_only_preview), aboveBar)
                 is ItemFile.Ready, null -> Unit
             }
         }
@@ -178,7 +201,7 @@ private fun Page(page: ItemPage, uiState: ItemUxState, actions: PageActions) {
 }
 
 @Composable
-private fun BoxScope.Note(text: String) {
+private fun BoxScope.Note(text: String, aboveBar: Dp) {
     val dimens = MagnestTheme.dimens
     Text(
         text = text,
@@ -187,8 +210,9 @@ private fun BoxScope.Note(text: String) {
         textAlign = TextAlign.Center,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .navigationBarsPadding()
-            .padding(dimens.screenEdge)
+            // The bar is as high as the navigation bar needs, too.
+            .then(if (aboveBar > 0.dp) Modifier.padding(bottom = aboveBar) else Modifier.navigationBarsPadding())
+            .padding(horizontal = dimens.screenEdge, vertical = dimens.spaceSmall)
             .background(MagnestTheme.colors.scrim, RoundedCornerShape(dimens.radiusSmall))
             .padding(horizontal = dimens.spaceMedium, vertical = dimens.spaceSmall),
     )
@@ -221,7 +245,8 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
 
 @Composable
 private fun PreviewOf(page: ItemPage) = MagnestTheme {
-    ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {}, PageActions({}, {}, {}, {}))
+    ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {
+    }, PageActions({}, {}, {}, {}, {}))
 }
 
 @ReferenceDevicePreview

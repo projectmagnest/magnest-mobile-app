@@ -1,5 +1,8 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlin.test.assertNotNull
+import io.projectmagnest.content.StoredFile
+import io.projectmagnest.content.ScreenshotOf
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.content.GridPlace
 import io.projectmagnest.content.ImageGrid
@@ -166,12 +169,12 @@ class ItemViewModelTest {
     fun `a phone without the permission is told so and stays signed in`() = runMainTest {
         interactor.failure = ListFailure.NotAllowed
         val vm = ItemViewModel(state("i1"), interactor)
-        assertFalse(vm.uiState.value.isAllowed)
+        assertEquals(ItemHint.NotAllowed, vm.uiState.value.hint)
 
         interactor.failure = null
         vm.onRetry()
 
-        assertTrue(vm.uiState.value.isAllowed)
+        assertNull(vm.uiState.value.hint)
         assertEquals(1, interactor.searches)
     }
 
@@ -232,5 +235,66 @@ class ItemViewModelTest {
         interactor.contact.value = ServerContact(times = 2)
 
         assertEquals(ItemFile.Ready("/stored/i2", isAnimated = false), vm.file)
+    }
+
+    /** MOB-LIB-8. */
+    @Test
+    fun `the details show what the server knows about the image`() = runMainTest {
+        open(ids(1..5))
+        interactor.change = {
+            it.copy(
+                file = StoredFile("webp", 421_888),
+                isCompressed = true,
+                description = "From the hut",
+                screenshot = ScreenshotOf("Instagram"),
+            )
+        }
+        val vm = ItemViewModel(state("i2"), interactor)
+
+        val about = assertNotNull(vm.uiState.value.about)
+        assertEquals("Title i2", about.title)
+        assertEquals("From the hut", about.description)
+        assertEquals(listOf("Mountains"), about.collections)
+        assertEquals("WebP", about.format)
+        assertEquals(true, about.isCompressed)
+        assertEquals(421_888, about.bytes)
+        assertEquals(ScreenshotOf("Instagram"), about.screenshot)
+        assertNull(vm.uiState.value.hint)
+    }
+
+    @Test
+    fun `without a server the details show what the grid knew and fill up when it is back`() = runMainTest {
+        interactor.failure = ListFailure.Unavailable
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        assertEquals("Title i2", vm.uiState.value.about?.title)
+        assertNull(vm.uiState.value.about?.collections)
+        assertEquals(ItemHint.NoConnection, vm.uiState.value.hint)
+
+        interactor.failure = null
+        interactor.contact.value = ServerContact(times = 2)
+
+        assertEquals(listOf("Mountains"), vm.uiState.value.about?.collections)
+        assertNull(vm.uiState.value.hint)
+    }
+
+    @Test
+    fun `open details survive the end of the process and close with a deleted image`() = runMainTest {
+        open(ids(1..5))
+        val saved = state("i2")
+        ItemViewModel(saved, interactor).onDetailsOpened()
+        val vm = ItemViewModel(saved, interactor)
+        assertEquals(true, vm.uiState.value.areDetailsOpen)
+
+        interactor.gone.value = setOf("i2")
+        assertEquals(false, vm.uiState.value.areDetailsOpen)
+        assertNull(vm.uiState.value.about)
+    }
+
+    @Test
+    fun `only web addresses are links`() {
+        assertEquals(true, isWebAddress("https://example.org/a"))
+        assertEquals(false, isWebAddress("intent://scan"))
+        assertEquals(false, isWebAddress("file:///data"))
     }
 }

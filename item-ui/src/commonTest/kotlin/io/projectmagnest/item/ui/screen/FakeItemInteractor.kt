@@ -51,7 +51,11 @@ internal class FakeItemInteractor : ItemInteractor {
             gone.update { it + imageId }
             return ImageDetailsResult.Failed(ListFailure.Gone)
         }
-        val details = ImageDetails(images[imageId] ?: image(imageId), StoredFile("jpeg", 9), collections = mapOf("c" to "Mountains"))
+        val details = ImageDetails(
+            images[imageId] ?: image(imageId),
+            StoredFile("jpeg", 9),
+            collections = mapOf("c" to "Mountains"),
+        ).let(change)
         if (index < 0 || grid == null) return ImageDetailsResult.Loaded(details)
         return ImageDetailsResult.Loaded(
             details.copy(
@@ -61,6 +65,8 @@ internal class FakeItemInteractor : ItemInteractor {
             ),
         )
     }
+
+    var change: (ImageDetails) -> ImageDetails = { it }
 
     /** Images with something special. */
     var images = emptyMap<String, ServerImage>()
