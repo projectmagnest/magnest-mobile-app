@@ -24,6 +24,11 @@ kotlin {
             // api: feature code that calls AsyncImage directly gets the configured singleton.
             api(libs.coil.compose)
             implementation(libs.coil.network.ktor)
+            implementation(libs.telephoto.zoomable)
+        }
+        androidMain.dependencies {
+            implementation(libs.telephoto.sub.sampling)
+            implementation(libs.coil.gif)
         }
     }
 }

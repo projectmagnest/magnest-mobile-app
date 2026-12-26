@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.StoredFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -71,10 +72,11 @@ internal suspend fun HttpResponse.toDetails(json: Json): ImageDetailsResult? {
     }
 }
 
-private const val ITEM_NOT_FOUND = "content.item-not-found"
+internal const val ITEM_NOT_FOUND = "content.item-not-found"
 
 internal fun ItemDetail.toDomain() = ImageDetails(
     image = image.toDomain(),
+    file = StoredFile(image.format.value, propertySize),
     collections = collections.associate { it.id to it.name },
     previousId = previousId,
     nextId = nextId,

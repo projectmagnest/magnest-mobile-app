@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.files.local.LocalFiles
 import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
@@ -42,3 +43,15 @@ internal fun SessionOwner.signedIn() = AuthState.Authenticated(serverId, userId)
 internal fun SessionOwner.ended() = AuthState.Unauthenticated(serverId, AuthState.Reason.SESSION_REVOKED, userId = userId)
 
 internal fun SessionOwner.signedOut() = AuthState.Unauthenticated(serverId, AuthState.Reason.SIGNED_OUT)
+
+internal class FakeLocalFiles : LocalFiles {
+    val texts = mutableMapOf<Pair<String, String>, String>()
+    override suspend fun read(folder: String, name: String) = texts[folder to name]
+    override suspend fun write(folder: String, name: String, text: String) {
+        texts[folder to name] = text
+    }
+    override suspend fun delete(folder: String, name: String) {
+        texts -= folder to name
+    }
+    override suspend fun names(folder: String) = texts.keys.filter { it.first == folder }.map { it.second }
+}

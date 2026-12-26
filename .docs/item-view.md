@@ -9,6 +9,8 @@ updated with the code.
 |---|---|
 | The whole image | As large as the screen allows, on black, never cropped |
 | Swiping | Goes through the grid the user came from: the library, a collection or Unsorted. The top bar says where, such as "12 of 48 · Mountains" |
+| A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
+| Moving images move | GIF, WebP and other moving images play, only the one on screen |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
 | Back leads to the right place | The grid shows the image that was seen last |
 
@@ -19,6 +21,9 @@ updated with the code.
 | Constant | Value | Where |
 |---|---|---|
 | Images known ahead in both directions | 3 | `ItemViewModel` |
+| Largest zoom | 2 screen pixels per image pixel, at least 3 times what fits the screen | `zoomLimits` |
+| Double tap | 2.5 times, or until the image fills the screen | `zoomLimits` |
+| Image files kept on the phone | 200 MB, the one unused for longest goes first | `DefaultStoredImages` |
 
 | # | Situation | Expected result | Pinned by |
 |---|---|---|---|
@@ -32,17 +37,29 @@ updated with the code.
 | 8 | The server is back | The image appears without a tap | `ItemViewModelTest` |
 | 9 | Rotation, or Android closed the app | The same image; swiping goes on in both directions | `ItemViewModelTest` |
 | 10 | The phone lacks the permission | The message says so; the user stays signed in | `ItemViewModelTest` |
+| 11 | Zooming into a large image | A small loader, then it is sharp. Without zooming, the file is not loaded | `ItemViewModelTest` |
+| 12 | Zooming without a connection | An image that was zoomed before is sharp. Otherwise a note says that this is only the preview, and it gets sharp when the server is back | `ItemViewModelTest`, `DefaultStoredImagesTest` |
+| 13 | A very large or very tall image | It opens, zooms and does not close the app | by hand |
+| 14 | Back while zoomed in | Back to the grid | by hand |
+| 15 | Swiping on from a zoomed image and returning | It is shown whole again | by hand |
+| 16 | "Sign out" | The kept image files are deleted. A session that has ended keeps them | `DefaultStoredImagesTest` |
 
-Deliberately invisible — do not file as bugs: zooming, moving images, the details, sharing and saving to the phone do not exist yet.
+Deliberately invisible — do not file as bugs: the details, sharing and saving to the phone do not exist yet.
 
 ## Part 3 — for developers
 
 1. The grid puts its list into `OpenedGridHolder` and navigates with the image's id. `ItemViewModel` takes the list and never loads it again.
 2. For the image on screen, its neighbours and both ends of the list it asks `ImageDetailsSource`: number, neighbours, whether it still exists.
 3. Every swipe writes the image's id for the grid below (`LastSeenImage`), because the system's back gesture does not ask the screen.
+4. `MagnestFullImage` draws previews and file in the pixels of the image, so the zoom stays when one takes the place of the other. A file is
+   read in the parts one can see; formats the phone cannot read in parts are shown reduced.
+5. `StoredImages` loads `GET /api/v1/items/{id}/file` through a client of its own and keeps it in the no-backup folder of its owner. The size is
+   part of the file's name, because compressing an image on the server replaces the file at the same address.
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
 | Request and refusals | `ApiImageDetailsTest` |
+| Files kept on the phone | `DefaultStoredImagesTest`, `StoredImageLoaderTest` |
+| How far one can zoom | `ZoomLimitsTest` |
 | What the grid hands over | `OpenedGridHolderTest` |

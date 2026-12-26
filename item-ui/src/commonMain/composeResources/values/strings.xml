@@ -16,5 +16,7 @@
     <string name="item_failure_message">It is not on this phone, and your server does not answer. It appears as soon as it does.</string>
     <string name="item_not_allowed">Your server does not allow this phone to see your images. Disconnect it in Settings and connect it again.</string>
     <string name="item_only_small">Only a small preview is on this phone. The image appears as soon as your server answers.</string>
+    <!-- After zooming in, or for a moving image -->
+    <string name="item_only_preview">This is only the preview. The full image could not be loaded and appears as soon as your server answers.</string>
     <string name="item_retry">Try again</string>
 </resources>

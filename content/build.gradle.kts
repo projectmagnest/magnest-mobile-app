@@ -17,6 +17,7 @@ kotlin {
             api(project(":lib-common"))
             api(project(":files"))
             api(libs.kotlinx.serialization.json) // the caller describes what it keeps
+            api(libs.kotlinx.io.core) // where a stored image lies
             implementation(project(":network"))
             implementation(project(":api-client"))
             implementation(project(":server")) // whether the server is reached, and since when

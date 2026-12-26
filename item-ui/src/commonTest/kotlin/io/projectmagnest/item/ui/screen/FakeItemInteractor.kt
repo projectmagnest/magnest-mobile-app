@@ -1,5 +1,8 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlinx.io.files.Path
+import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.StoredFile
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.GridPlace
@@ -48,7 +51,7 @@ internal class FakeItemInteractor : ItemInteractor {
             gone.update { it + imageId }
             return ImageDetailsResult.Failed(ListFailure.Gone)
         }
-        val details = ImageDetails(image(imageId), collections = mapOf("c" to "Mountains"))
+        val details = ImageDetails(images[imageId] ?: image(imageId), StoredFile("jpeg", 9), collections = mapOf("c" to "Mountains"))
         if (index < 0 || grid == null) return ImageDetailsResult.Loaded(details)
         return ImageDetailsResult.Loaded(
             details.copy(
@@ -57,6 +60,17 @@ internal class FakeItemInteractor : ItemInteractor {
                 place = GridPlace(index + 1, onServer.size),
             ),
         )
+    }
+
+    /** Images with something special. */
+    var images = emptyMap<String, ServerImage>()
+    var storedFailure: ListFailure? = null
+    val filesAsked = mutableListOf<Pair<String, StoredFile?>>()
+
+    override suspend fun stored(imageId: String, file: StoredFile?): StoredImageResult {
+        filesAsked += imageId to file
+        val failure = storedFailure ?: ListFailure.Unavailable.takeIf { file == null }
+        return failure?.let { StoredImageResult.Failed(it) } ?: StoredImageResult.Ready(Path("/stored/$imageId"))
     }
 
     override fun smallUrl(imageId: String) = source.value?.let { "${it.address}$imageId/small" }

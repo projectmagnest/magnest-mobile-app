@@ -1,5 +1,7 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.StoredFile
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageGrid
@@ -17,6 +19,9 @@ interface ItemInteractor : ContentSession {
 
     /** The image as it is now, with its neighbours in [grid]. One that is deleted is also reported to every grid. */
     suspend fun details(imageId: String, grid: ImageGrid?): ImageDetailsResult
+
+    /** The file as the server stores it, on the phone. @param file `null` while it is not known: then only one that is already here. */
+    suspend fun stored(imageId: String, file: StoredFile?): StoredImageResult
 
     /** Previews at the server's current address. Not to be stored (IMG-03). */
     fun smallUrl(imageId: String): String?

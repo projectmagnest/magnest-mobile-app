@@ -75,6 +75,8 @@ class KeptContent<T : Any>(
         }
     }
 
-    /** Both ids come from the server, so they are encoded; the comma is not part of an encoded text. */
-    private fun fileName(owner: SessionOwner) = "${UrlEncoder.encode(owner.serverId)},${UrlEncoder.encode(owner.userId)}.json"
+    private fun fileName(owner: SessionOwner) = "${owner.fileKey()}.json"
 }
+
+/** A name for what belongs to this owner. Both ids come from the server, so they are encoded; the comma is not part of an encoded text. */
+internal fun SessionOwner.fileKey() = "${UrlEncoder.encode(serverId)},${UrlEncoder.encode(userId)}"

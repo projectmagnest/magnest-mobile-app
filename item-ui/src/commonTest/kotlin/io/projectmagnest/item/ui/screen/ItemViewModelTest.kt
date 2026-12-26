@@ -40,7 +40,7 @@ class ItemViewModelTest {
         assertEquals(11, vm.uiState.value.currentIndex)
         assertEquals(GridPlace(12, 48), vm.place)
         assertEquals(ItemOrigin.Library, vm.uiState.value.origin)
-        assertEquals(ItemPage("i12", "http://home/i12/small", "http://home/i12/medium", "Title i12"), vm.uiState.value.pages[11])
+        assertEquals(ItemPage("i12", "http://home/i12/small", "http://home/i12/medium", "Title i12", 400, 300), vm.uiState.value.pages[11])
     }
 
     @Test
@@ -185,5 +185,52 @@ class ItemViewModelTest {
 
         vm.onImageTapped()
         assertTrue(vm.uiState.value.areBarsShown)
+    }
+
+    private val ItemViewModel.file get() = uiState.value.pages[uiState.value.currentIndex].file
+
+    @Test
+    fun `the file is loaded only when the user zooms in and only for that image`() = runMainTest {
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        assertNull(vm.file)
+        assertEquals(emptyList(), interactor.filesAsked)
+
+        vm.onDetailWanted("i2")
+        assertEquals(ItemFile.Ready("/stored/i2", isAnimated = false), vm.file)
+        assertEquals(listOf("i2"), vm.uiState.value.pages.filter { it.file != null }.map { it.id })
+
+        vm.onShown("i3")
+        assertNull(vm.file)
+        // The pager may still report the page it is leaving.
+        vm.onDetailWanted("i2")
+        assertNull(vm.file)
+    }
+
+    @Test
+    fun `a moving image loads its file by itself`() = runMainTest {
+        val moving = image("i2").copy(animatedFormat = "GIF")
+        interactor.images = mapOf("i2" to moving)
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i1"), interactor)
+        assertNull(vm.file)
+
+        vm.onShown("i2")
+
+        assertEquals(ItemFile.Ready("/stored/i2", isAnimated = true), vm.file)
+    }
+
+    @Test
+    fun `a file that could not be loaded comes when the server is back`() = runMainTest {
+        interactor.failure = ListFailure.Unavailable
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        vm.onDetailWanted("i2")
+        assertEquals(ItemFile.Failed, vm.file)
+
+        interactor.failure = null
+        interactor.contact.value = ServerContact(times = 2)
+
+        assertEquals(ItemFile.Ready("/stored/i2", isAnimated = false), vm.file)
     }
 }

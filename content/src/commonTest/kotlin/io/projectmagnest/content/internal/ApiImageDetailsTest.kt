@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.StoredFile
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -33,10 +34,10 @@ class ApiImageDetailsTest {
 
     @Test
     fun `an image is read with its neighbours and its place`() = runTest {
-        val expected = ImageDetails(image, mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
+        val expected = ImageDetails(image, StoredFile("jpeg", 9), mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
 
         assertEquals(ImageDetailsResult.Loaded(expected), answer(200, item(""","previousId":"b","nextId":"d","position":12,"count":48""")))
-        assertEquals(ImageDetailsResult.Loaded(ImageDetails(image, mapOf("c" to "Hills"))), answer(200, item("")))
+        assertEquals(ImageDetailsResult.Loaded(ImageDetails(image, StoredFile("jpeg", 9), mapOf("c" to "Hills"))), answer(200, item("")))
     }
 
     @Test

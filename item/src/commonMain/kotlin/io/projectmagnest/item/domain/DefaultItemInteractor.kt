@@ -1,5 +1,10 @@
 package io.projectmagnest.item.domain
 
+import kotlinx.coroutines.flow.first
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.StoredImages
+import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.StoredFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -19,9 +24,10 @@ import kotlinx.coroutines.flow.StateFlow
 class DefaultItemInteractor internal constructor(
     private val images: ImageDetailsSource,
     private val opened: OpenedGridHolder,
+    private val storedImages: StoredImages,
     private val files: FileUrlResolver,
-    goneContent: GoneContent,
-    session: ContentSession,
+    private val goneContent: GoneContent,
+    private val session: ContentSession,
 ) : ItemInteractor, ContentSession by session {
 
     override val gone: StateFlow<Set<String>> = goneContent.ids
@@ -29,6 +35,13 @@ class DefaultItemInteractor internal constructor(
     override fun takeOpened(grid: ImageGrid, imageId: String) = opened.take(grid, imageId)
 
     override suspend fun details(imageId: String, grid: ImageGrid?) = images.details(imageId, grid)
+
+    override suspend fun stored(imageId: String, file: StoredFile?): StoredImageResult {
+        val owner = session.source.first()?.owner ?: return StoredImageResult.Failed(ListFailure.Unavailable)
+        val result = storedImages.get(owner, imageId, file)
+        if (result == StoredImageResult.Failed(ListFailure.Gone)) goneContent.report(imageId)
+        return result
+    }
 
     override fun smallUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
 

@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- images-ui: `MagnestFullImage` zooms, reads large files in parts and plays moving images (MOB-LIB-7)
 - PRJ-UI-05: screens that have the whole window from their first frame; `AppStatusBar(isOverImage)` (MOB-LIB-7)
 - images-ui: `MagnestFullImage`; `MagnestImageGrid` opens images and returns to the one seen last; tokens `imageBackdrop`, `onImageBackdrop` (MOB-LIB-7)
 - uikit: `MagnestEmptyMessage`, icon `Folder`; PRJ-UI-01: Collections is a main part, and the bar stays on `inner` screens (MOB-LIB-1, 5)

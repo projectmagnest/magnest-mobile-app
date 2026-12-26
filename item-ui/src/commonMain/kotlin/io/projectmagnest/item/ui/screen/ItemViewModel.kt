@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.StoredFile
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -58,6 +60,8 @@ class ItemViewModel(
      * @param ids in the order of the grid, the deleted ones included.
      * @param images what the grid knew.
      * @param details what the server said, for the images the user came near.
+     * @param isDetailWanted the user zoomed into the current image.
+     * @param file the current image's own file.
      * @param attempt counts the user's wishes to try again.
      */
     private data class State(
@@ -69,11 +73,15 @@ class ItemViewModel(
         val failure: ListFailure? = null,
         val contactTimes: Int = 0,
         val address: String? = null,
+        val isDetailWanted: Boolean = false,
+        val file: ItemFile? = null,
         val attempt: Int = 0,
         val areBarsShown: Boolean = true,
     ) : ViewModelState
 
     private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
+
+    private data class FileNeed(val id: String, val file: StoredFile?, val isAnimated: Boolean, val contactTimes: Int, val attempt: Int)
 
     private val grid: ImageGrid? = when (savedState.get<String>(ItemRoutes.ARG_IN)) {
         ItemRoutes.IN_LIBRARY -> ImageGrid.Library
@@ -99,13 +107,32 @@ class ItemViewModel(
         viewModelScope.launch {
             mState.map { Need(it.currentId, it.contactTimes, it.attempt) }.distinctUntilChanged().collectLatest { load(it.currentId) }
         }
+        viewModelScope.launch { mState.map { it.fileNeed() }.distinctUntilChanged().collectLatest { if (it != null) loadFile(it) } }
+    }
+
+    private fun State.fileNeed(): FileNeed? {
+        val isAnimated = image(currentId)?.animatedFormat != null
+        if (!isAnimated && !isDetailWanted) return null
+        return FileNeed(currentId, details[currentId]?.file, isAnimated, contactTimes, attempt)
+    }
+
+    private suspend fun loadFile(need: FileNeed) {
+        if (mState.value.file !is ItemFile.Ready) mState.upd { copy(file = ItemFile.Loading) }
+        val file = when (val result = interactor.stored(need.id, need.file)) {
+            is StoredImageResult.Ready -> ItemFile.Ready(result.path.toString(), need.isAnimated)
+            // Without its details the file cannot be asked for: they come, or they fail.
+            is StoredImageResult.Failed -> if (need.file == null && mState.value.failure == null) ItemFile.Loading else ItemFile.Failed
+        }
+        if (file is ItemFile.Ready || mState.value.file !is ItemFile.Ready) mState.upd { copy(file = file) }
     }
 
     /** Always asks again: the image may have been deleted or moved since. */
     private suspend fun load(id: String) {
         val result = interactor.details(id, grid)
         keep(result)
-        mState.upd { copy(failure = (result as? ImageDetailsResult.Failed)?.failure) }
+        val failure = (result as? ImageDetailsResult.Failed)?.failure
+        // Whoever waits for the file waited for these details.
+        mState.upd { copy(failure = failure, file = if (failure != null && file == ItemFile.Loading) ItemFile.Failed else file) }
         if (grid == null || mState.value.failure.let { it != null && it != ListFailure.Gone }) return
         val ids = shownIds()
         val index = ids.indexOf(id)
@@ -155,7 +182,11 @@ class ItemViewModel(
     override fun onShown(id: String) {
         if (id == mState.value.currentId) return
         savedState[CURRENT] = id
-        mState.upd { copy(currentId = id, failure = null) }
+        mState.upd { copy(currentId = id, failure = null, isDetailWanted = false, file = null) }
+    }
+
+    override fun onDetailWanted(id: String) {
+        if (id == mState.value.currentId) mState.upd { copy(isDetailWanted = true) }
     }
 
     override fun onImageTapped() = mState.upd { copy(areBarsShown = !areBarsShown) }
@@ -169,11 +200,15 @@ class ItemViewModel(
         val ids = state.shownIds(gone)
         return ItemUxState(
             pages = ids.map { id ->
+                val image = state.image(id)
                 ItemPage(
                     id = id,
                     smallUrl = interactor.smallUrl(id),
                     mediumUrl = interactor.mediumUrl(id),
-                    title = (state.details[id]?.image ?: state.images[id])?.title,
+                    title = image?.title,
+                    width = image?.width ?: 0,
+                    height = image?.height ?: 0,
+                    file = state.file.takeIf { id == state.currentId },
                     isGone = id in gone,
                 )
             },
@@ -185,6 +220,8 @@ class ItemViewModel(
             isAllowed = state.failure != ListFailure.NotAllowed,
         )
     }
+
+    private fun State.image(id: String): ServerImage? = details[id]?.image ?: images[id]
 
     private fun origin(state: State): ItemOrigin = when (grid) {
         null -> ItemOrigin.Nowhere

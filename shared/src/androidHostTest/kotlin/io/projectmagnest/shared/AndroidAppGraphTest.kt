@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.content.internal.DefaultStoredImages
 import io.projectmagnest.item.ui.screen.ItemViewModel
 import io.projectmagnest.uploadqueue.internal.UploadNotices
 import io.projectmagnest.uploadqueue.internal.UploadEngine
@@ -70,5 +71,10 @@ class AndroidAppGraphTest {
         assertEquals(1, graph.startupTasks.count { it is UploadEngine })
         assertEquals(1, graph.startupTasks.count { it is UploadNotices })
         assertEquals(1, graph.startupTasks.count { it is UploadSettings })
+    }
+
+    @Test
+    fun `the files of another user are deleted without a screen`() {
+        assertEquals(1, graph.startupTasks.count { it is DefaultStoredImages })
     }
 }

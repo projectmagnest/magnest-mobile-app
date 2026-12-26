@@ -1,10 +1,13 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_only_preview
+import io.projectmagnest.images.ui.FullImageFile
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.remember
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -73,19 +76,24 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
                 latestOnSeen(id)
             }
         },
-        onTap = viewModel::onImageTapped,
-        onRetry = viewModel::onRetry,
-        onBack = onBack,
+        actions = remember(viewModel, onBack) {
+            PageActions(viewModel::onImageTapped, viewModel::onDetailWanted, viewModel::onRetry, onBack)
+        },
     )
 }
+
+private class PageActions(
+    val onTap: () -> Unit,
+    val onDetailWanted: (id: String) -> Unit,
+    val onRetry: () -> Unit,
+    val onBack: () -> Unit,
+)
 
 @Composable
 private fun ItemContent(
     uiState: ItemUxState,
     onShown: (id: String) -> Unit,
-    onTap: () -> Unit,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
+    actions: PageActions,
 ) {
     val colors = MagnestTheme.colors
     val pages by rememberUpdatedState(uiState.pages)
@@ -103,11 +111,11 @@ private fun ItemContent(
             pageSpacing = MagnestTheme.dimens.spaceRegular,
             modifier = Modifier.fillMaxSize(),
         ) { index ->
-            pages.getOrNull(index)?.let { Page(it, uiState, onTap, onRetry, onBack) }
+            pages.getOrNull(index)?.let { Page(it, uiState, actions) }
         }
         AnimatedVisibility(uiState.areBarsShown, enter = fadeIn(), exit = fadeOut()) {
             AppStatusBar(
-                config = AppStatusBarConfig(title(uiState), onBack = onBack),
+                config = AppStatusBarConfig(title(uiState), onBack = actions.onBack),
                 backContentDescription = stringResource(Res.string.item_back),
                 isOverImage = true,
             )
@@ -129,42 +137,51 @@ private fun title(uiState: ItemUxState): String {
 }
 
 @Composable
-private fun Page(page: ItemPage, uiState: ItemUxState, onTap: () -> Unit, onRetry: () -> Unit, onBack: () -> Unit) {
+private fun Page(page: ItemPage, uiState: ItemUxState, actions: PageActions) {
     if (page.isGone) {
         Message(stringResource(Res.string.item_gone_title), stringResource(Res.string.item_gone_message)) {
-            MagnestButton(stringResource(Res.string.item_back), onBack)
+            MagnestButton(stringResource(Res.string.item_back), actions.onBack)
         }
         return
     }
+    val file = page.file
     MagnestFullImage(
         smallUrl = page.smallUrl,
         largeUrl = page.mediumUrl,
+        size = if (page.width > 0 && page.height > 0) IntSize(page.width, page.height) else null,
         contentDescription = page.title ?: stringResource(Res.string.item_untitled),
+        onClick = actions.onTap,
+        onClickLabel = stringResource(if (uiState.areBarsShown) Res.string.item_hide_bars else Res.string.item_show_bars),
+        file = remember(file) { (file as? ItemFile.Ready)?.let { FullImageFile(it.path, it.isAnimated) } },
+        isCurrent = page.id == uiState.currentId,
+        onDetailWanted = { actions.onDetailWanted(page.id) },
         retryKey = uiState.contactTimes,
-        modifier = Modifier.fillMaxSize().clickable(
-            interactionSource = null,
-            indication = null,
-            onClickLabel = stringResource(if (uiState.areBarsShown) Res.string.item_hide_bars else Res.string.item_show_bars),
-            onClick = onTap,
-        ),
+        modifier = Modifier.fillMaxSize(),
     ) { state ->
         when (state) {
             FullImageState.Loading -> MagnestLoader(MagnestTheme.colors.primary, Modifier.align(Alignment.Center))
-            FullImageState.OnlySmall -> if (uiState.areBarsShown) OnlySmallNote()
+            FullImageState.OnlySmall -> if (uiState.areBarsShown) Note(stringResource(Res.string.item_only_small))
             FullImageState.Failed -> Message(
                 stringResource(Res.string.item_failure_title),
                 stringResource(if (uiState.isAllowed) Res.string.item_failure_message else Res.string.item_not_allowed),
-            ) { MagnestButton(stringResource(Res.string.item_retry), onRetry) }
-            FullImageState.Small, FullImageState.Large -> Unit
+            ) { MagnestButton(stringResource(Res.string.item_retry), actions.onRetry) }
+            FullImageState.Small, FullImageState.Large -> when (file) {
+                ItemFile.Loading -> MagnestLoader(
+                    MagnestTheme.colors.primary,
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(MagnestTheme.dimens.screenEdge),
+                )
+                ItemFile.Failed -> if (uiState.areBarsShown) Note(stringResource(Res.string.item_only_preview))
+                is ItemFile.Ready, null -> Unit
+            }
         }
     }
 }
 
 @Composable
-private fun BoxScope.OnlySmallNote() {
+private fun BoxScope.Note(text: String) {
     val dimens = MagnestTheme.dimens
     Text(
-        text = stringResource(Res.string.item_only_small),
+        text = text,
         style = MagnestTheme.typography.bodySmall,
         color = MagnestTheme.colors.onImageBackdrop,
         textAlign = TextAlign.Center,
@@ -204,7 +221,7 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
 
 @Composable
 private fun PreviewOf(page: ItemPage) = MagnestTheme {
-    ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {}, {}, {}, {})
+    ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {}, PageActions({}, {}, {}, {}))
 }
 
 @ReferenceDevicePreview
