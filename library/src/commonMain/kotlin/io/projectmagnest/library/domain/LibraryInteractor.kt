@@ -2,7 +2,7 @@ package io.projectmagnest.library.domain
 
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerImage
 import kotlinx.coroutines.flow.Flow
 
@@ -16,7 +16,7 @@ interface LibraryInteractor : ContentSession {
     fun kept(owner: SessionOwner): Flow<List<ServerImage>>
 
     /** Newest first. The first page also renews what is kept on the phone, in the background. */
-    suspend fun loadPage(cursor: String?, size: Int): ImagePageResult
+    suspend fun loadPage(cursor: String?, size: Int): ListPageResult<ServerImage>
 
     /** The small preview of an image at the server's current address. Not to be stored (IMG-03). */
     fun previewUrl(imageId: String): String?

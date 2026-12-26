@@ -1,0 +1,67 @@
+package io.projectmagnest.content.internal
+
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import io.ktor.client.HttpClient
+import io.projectmagnest.apiclient.apis.CollectionsApi
+import io.projectmagnest.apiclient.apis.LibraryApi
+import io.projectmagnest.apiclient.models.Collection
+import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.CollectionLists
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.network.ApiClient
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.Json
+
+/** `GET /api/v1/collections`; for the first page also `/library/counts` and `/library/unsorted/items`. Refusals: see [refusal]. */
+@Inject
+@ContributesBinding(AppScope::class)
+class ApiCollectionLists internal constructor(private val api: ApiClient) : CollectionLists {
+
+    override suspend fun page(cursor: String?, size: Int): ListPageResult<CollectionEntry> =
+        api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
+            collections(server.baseUrl, cursor, size, api.json)
+        }
+}
+
+/** The first page is complete or fails as a whole: a list without Unsorted would look as if it were empty. */
+internal suspend fun HttpClient.collections(baseUrl: String, cursor: String?, size: Int, json: Json): ListPageResult<CollectionEntry> =
+    coroutineScope {
+        val unsorted = if (cursor == null) async { unsorted(baseUrl, json) } else null
+        val answer = CollectionsApi(baseUrl, this@collections).listCollections(limit = size, after = cursor)
+        if (!answer.success) return@coroutineScope answer.refusal(cursor, json).also { unsorted?.cancel() }
+        val page = answer.body()
+        val collections = page.items.map { it.toDomain() }
+        when (val first = unsorted?.await()) {
+            null -> ListPageResult.Loaded(collections, page.nextCursor)
+            is ListPageResult.Loaded -> ListPageResult.Loaded(first.items + collections, page.nextCursor)
+            is ListPageResult.Failed -> first
+            ListPageResult.CursorExpired -> ListPageResult.Failed(ListFailure.Unavailable)
+        }
+    }
+
+private suspend fun HttpClient.unsorted(baseUrl: String, json: Json): ListPageResult<CollectionEntry> = coroutineScope {
+    val api = LibraryApi(baseUrl, this@unsorted)
+    val newest = async { api.listUnsorted(limit = CollectionEntry.PREVIEWS) }
+    val counts = api.countLibrary()
+    val images = newest.await()
+    when {
+        !counts.success -> counts.refusal(null, json)
+        !images.success -> images.refusal(null, json)
+        else -> ListPageResult.Loaded(
+            listOf(CollectionEntry.Unsorted(counts.body().unsorted, images.body().items.map { it.id })),
+            next = null,
+        )
+    }
+}
+
+internal fun Collection.toDomain() = CollectionEntry.Collection(
+    id = id,
+    name = name,
+    description = description?.takeIf { it.isNotBlank() },
+    imageCount = imageCount,
+    newestImages = newestImages.take(CollectionEntry.PREVIEWS).map { it.id },
+)

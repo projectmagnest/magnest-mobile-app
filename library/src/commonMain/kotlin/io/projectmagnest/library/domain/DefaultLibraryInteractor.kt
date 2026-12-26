@@ -8,7 +8,7 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.content.smallPreviewUrl
 import io.projectmagnest.files.FileUrlResolver
@@ -36,9 +36,9 @@ class DefaultLibraryInteractor internal constructor(
 
     override fun kept(owner: SessionOwner): Flow<List<ServerImage>> = keptLibrary.images(owner)
 
-    override suspend fun loadPage(cursor: String?, size: Int): ImagePageResult {
+    override suspend fun loadPage(cursor: String?, size: Int): ListPageResult<ServerImage> {
         val result = lists.page(ImageGrid.Library, cursor, size)
-        if (cursor == null && result is ImagePageResult.Loaded) keeper.renew()
+        if (cursor == null && result is ListPageResult.Loaded) keeper.renew()
         return result
     }
 

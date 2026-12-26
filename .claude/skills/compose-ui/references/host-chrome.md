@@ -82,7 +82,7 @@ double the gap on some devices and vanish on others; a screen that declares noth
 screen's frame.
 <!-- origin: arch-spec UI-27 -->
 
-**PRJ-UI-01** — The main parts of the app (Library, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
+**PRJ-UI-01** — The main parts of the app (Library, Collections, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
 bar on exactly their first screens, and the bar, not the NavHost, keeps clear of the system's bar there. Switching saves and restores each
 part's state, with the library always below, and fades instead of sliding (`AppTransitions.partEnter`). A new part is one more entry; its
 feature does not know about the bar. *Why:* it leads from one feature to another, which only the host may do (MOD-11), and "back" from any

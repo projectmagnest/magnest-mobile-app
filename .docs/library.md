@@ -15,8 +15,8 @@ updated with the code.
 "+" opens the phone's own photo picker. For what the user chose, the same sheet opens as for shared images, see
 [saving images](saving-images.md). The app never asks for access to all photos.
 
-The bar at the bottom has Library and Settings. Each keeps its place while the user is in the other one. "Back" leads from Settings to the
-Library, and from there out of the app.
+The bar at the bottom has Library, [Collections](collections.md) and Settings. Each keeps its place while the user is in another one. "Back"
+leads to the Library, and from there out of the app.
 
 ## Part 2 — for QA
 

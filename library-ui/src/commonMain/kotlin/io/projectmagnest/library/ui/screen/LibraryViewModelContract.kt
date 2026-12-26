@@ -7,8 +7,12 @@ import io.projectmagnest.libcommon.paging.PagingState
 sealed interface LibraryUxState {
     data object Loading : LibraryUxState
 
-    /** Nothing was ever kept on this phone, and the server gives nothing. */
-    data object Failure : LibraryUxState
+    /**
+     * Nothing was ever kept on this phone, and the server gives nothing.
+     *
+     * @param isAllowed `false`: this phone was connected without the permission to look at the library.
+     */
+    data class Failure(val isAllowed: Boolean = true) : LibraryUxState
 
     data class Empty(val isRefreshing: Boolean = false) : LibraryUxState
 

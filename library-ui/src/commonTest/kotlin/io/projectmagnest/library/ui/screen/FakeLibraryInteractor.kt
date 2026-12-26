@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.library.domain.LibraryInteractor
 import io.projectmagnest.auth.SessionOwner
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.ServerContact
 import kotlin.time.Instant
@@ -20,7 +20,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
 
     override val source = MutableStateFlow<ContentSource?>(Alex)
     val keptImages = MutableStateFlow(emptyList<ServerImage>())
-    val loads = mutableListOf<Pair<String?, CompletableDeferred<ImagePageResult>>>()
+    val loads = mutableListOf<Pair<String?, CompletableDeferred<ListPageResult<ServerImage>>>>()
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val openUploads = MutableStateFlow(0)
@@ -39,15 +39,15 @@ internal class FakeLibraryInteractor : LibraryInteractor {
 
     override fun kept(owner: SessionOwner) = keptImages
 
-    override suspend fun loadPage(cursor: String?, size: Int): ImagePageResult {
-        val answer = CompletableDeferred<ImagePageResult>()
+    override suspend fun loadPage(cursor: String?, size: Int): ListPageResult<ServerImage> {
+        val answer = CompletableDeferred<ListPageResult<ServerImage>>()
         loads += cursor to answer
         return answer.await()
     }
 
     override fun previewUrl(imageId: String) = source.value?.let { "${it.address}$imageId" }
 
-    fun answer(result: ImagePageResult) = loads.last().second.complete(result)
+    fun answer(result: ListPageResult<ServerImage>) = loads.last().second.complete(result)
 
-    fun answer(numbers: IntRange, next: String?) = answer(ImagePageResult.Loaded(numbers.map(::image), next))
+    fun answer(numbers: IntRange, next: String?) = answer(ListPageResult.Loaded(numbers.map(::image), next))
 }

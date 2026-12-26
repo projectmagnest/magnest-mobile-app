@@ -6,33 +6,15 @@ import io.projectmagnest.libraryui.resources.library_uploads
 import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -46,16 +28,16 @@ import io.projectmagnest.libraryui.resources.library_failure_message
 import io.projectmagnest.libraryui.resources.library_failure_title
 import io.projectmagnest.libraryui.resources.library_load_more_failed
 import io.projectmagnest.libraryui.resources.library_loading_more
+import io.projectmagnest.libraryui.resources.library_not_allowed
 import io.projectmagnest.libraryui.resources.library_refresh_failed
 import io.projectmagnest.libraryui.resources.library_retry
 import io.projectmagnest.libraryui.resources.library_title
 import io.projectmagnest.libraryui.resources.library_untitled
-import io.projectmagnest.libui.ui.compose.paging.PagingScrollTrigger
-import io.projectmagnest.libui.ui.compose.paging.pagingFooter
 import io.projectmagnest.libui.ui.compose.statusbar.AppStatusBarConfig
 import io.projectmagnest.libui.ui.compose.statusbar.SetAppStatusBar
 import io.projectmagnest.libui.ui.compose.uikit.BlockingAction
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBlockingMessageScreen
+import io.projectmagnest.libui.ui.compose.uikit.MagnestEmptyMessage
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.libui.ui.compose.uikit.MagnestLoader
 import io.projectmagnest.libui.ui.compose.uikit.MagnestPullToRefresh
@@ -118,13 +100,15 @@ private fun LibraryContent(
         LibraryUxState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             MagnestLoader(color = MagnestTheme.colors.primary)
         }
-        LibraryUxState.Failure -> MagnestBlockingMessageScreen(
+        is LibraryUxState.Failure -> MagnestBlockingMessageScreen(
             title = stringResource(Res.string.library_failure_title),
-            message = stringResource(Res.string.library_failure_message),
+            message = stringResource(if (uiState.isAllowed) Res.string.library_failure_message else Res.string.library_not_allowed),
             actions = listOf(BlockingAction(stringResource(Res.string.library_retry), onRetry, icon = MagnestIcons.Refresh)),
             modifier = modifier,
         )
-        is LibraryUxState.Empty -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) { EmptyLibrary() }
+        is LibraryUxState.Empty -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
+            MagnestEmptyMessage(stringResource(Res.string.library_empty_title), stringResource(Res.string.library_empty_message))
+        }
         is LibraryUxState.Content -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
             LibraryGrid(uiState, onRetry, onLastVisibleIndex)
         }
@@ -145,34 +129,6 @@ private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, on
     onRetry = onRetry,
     onLastVisibleIndex = onLastVisibleIndex,
 )
-
-@Composable
-private fun EmptyLibrary() {
-    val dimens = MagnestTheme.dimens
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            // It must scroll, or it could not be pulled down.
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimens.spaceXLarge, vertical = dimens.spaceXXLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall, Alignment.CenterVertically),
-    ) {
-        Text(
-            text = stringResource(Res.string.library_empty_title),
-            style = MagnestTheme.typography.headlineSmall,
-            color = MagnestTheme.colors.onBackground,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = stringResource(Res.string.library_empty_message),
-            style = MagnestTheme.typography.bodyMedium,
-            color = MagnestTheme.colors.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
 
 @Composable
 private fun refreshFailedNotice() = TopSnackbarData(
@@ -197,4 +153,4 @@ private fun LibraryEmptyPreview() = MagnestTheme { LibraryContent(LibraryUxState
 
 @ReferenceDevicePreview
 @Composable
-private fun LibraryFailurePreview() = MagnestTheme { LibraryContent(LibraryUxState.Failure, {}, {}, {}) }
+private fun LibraryFailurePreview() = MagnestTheme { LibraryContent(LibraryUxState.Failure(), {}, {}, {}) }

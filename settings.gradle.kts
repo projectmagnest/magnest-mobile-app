@@ -59,4 +59,7 @@ include(":settings")
 include(":saving-ui-api")
 include(":saving-ui")
 include(":saving")
+include(":collections-ui-api")
+include(":collections-ui")
+include(":collections")
 // </arch-spec:includes>

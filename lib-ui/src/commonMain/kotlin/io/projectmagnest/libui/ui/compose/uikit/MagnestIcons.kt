@@ -106,6 +106,14 @@ object MagnestIcons {
         for (x in listOf(4f, 13f)) for (y in listOf(4f, 13f)) roundedSquare(x, y, size = 7f, r = 1.5f)
     }
 
+    val Folder: ImageVector = strokeIcon("Folder") {
+        moveTo(3f, 6.5f)
+        curveTo(3f, 5.7f, 3.7f, 5f, 4.5f, 5f); lineTo(9f, 5f); lineTo(11f, 7.5f); lineTo(19.5f, 7.5f)
+        curveTo(20.3f, 7.5f, 21f, 8.2f, 21f, 9f); lineTo(21f, 17.5f)
+        curveTo(21f, 18.3f, 20.3f, 19f, 19.5f, 19f); lineTo(4.5f, 19f)
+        curveTo(3.7f, 19f, 3f, 18.3f, 3f, 17.5f); close()
+    }
+
     val Settings: ImageVector = strokeIcon("Settings") {
         circle(12f, 12f, 3f)
         moveTo(12f, 3f); lineTo(12f, 6f)

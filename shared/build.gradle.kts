@@ -39,6 +39,9 @@ kotlin {
             implementation(project(":saving-ui-api"))
             implementation(project(":saving-ui"))
             implementation(project(":saving"))
+            implementation(project(":collections-ui-api")) // a main part of the app
+            implementation(project(":collections-ui")) // registered as a feature
+            implementation(project(":collections")) // contributes to the graph
             // </arch-spec:shared-dependencies>
         }
     }

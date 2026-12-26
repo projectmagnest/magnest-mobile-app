@@ -38,6 +38,9 @@ kotlin {
             implementation(project(":saving-ui-api"))
             implementation(project(":saving-ui"))
             implementation(project(":saving"))
+            implementation(project(":collections-ui-api"))
+            implementation(project(":collections-ui"))
+            implementation(project(":collections"))
             // </arch-spec:shared-dependencies>
         }
     }

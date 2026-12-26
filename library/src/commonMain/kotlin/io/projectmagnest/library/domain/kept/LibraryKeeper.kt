@@ -22,7 +22,7 @@ import io.projectmagnest.libcommon.logging.logTag
 import io.projectmagnest.libcommon.startup.StartupTask
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.auth.SessionOwner
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.library.domain.di.LibraryScope
 import io.projectmagnest.auth.owner
 import io.projectmagnest.content.ImageGrid
@@ -74,11 +74,11 @@ class LibraryKeeper internal constructor(
         val newest = mutableListOf<ServerImage>()
         var cursor: String? = null
         do {
-            val page = lists.page(ImageGrid.Library, cursor, PAGE_SIZE) as? ImagePageResult.Loaded ?: return
-            newest += page.images
+            val page = lists.page(ImageGrid.Library, cursor, PAGE_SIZE) as? ListPageResult.Loaded ?: return
+            newest += page.items
             // The first time, something is better than nothing. Later, a complete older list is better than a short new one.
             if (cursor == null && kept.isEmpty(owner)) kept.write(owner, newest.toList())
-            cursor = page.next?.takeIf { it != cursor && page.images.isNotEmpty() }
+            cursor = page.next?.takeIf { it != cursor && page.items.isNotEmpty() }
         } while (cursor != null && newest.size < MAX_IMAGES)
         val complete = newest.distinctBy { it.id }.take(MAX_IMAGES)
         kept.write(owner, complete)

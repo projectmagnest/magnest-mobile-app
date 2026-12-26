@@ -3,7 +3,8 @@ package io.projectmagnest.library.ui.screen
 import io.projectmagnest.coretesting.runMainTest
 import io.projectmagnest.libcommon.paging.PagingConfig
 import io.projectmagnest.auth.SessionOwner
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ContentSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,7 +47,7 @@ class LibraryViewModelTest {
     @Test
     fun `an empty library says so and can be pulled down`() = runMainTest {
         val vm = vm()
-        interactor.answer(ImagePageResult.Loaded(emptyList(), null))
+        interactor.answer(ListPageResult.Loaded(emptyList(), null))
         assertEquals(LibraryUxState.Empty(), vm.uiState.value)
 
         vm.onRefresh()
@@ -59,8 +60,8 @@ class LibraryViewModelTest {
     @Test
     fun `without anything kept a failure fills the screen and trying again recovers`() = runMainTest {
         val vm = vm()
-        interactor.answer(ImagePageResult.Unavailable)
-        assertEquals(LibraryUxState.Failure, vm.uiState.value)
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
+        assertEquals(LibraryUxState.Failure(), vm.uiState.value)
 
         vm.onRetry()
         assertEquals(LibraryUxState.Loading, vm.uiState.value)
@@ -76,7 +77,7 @@ class LibraryViewModelTest {
         assertEquals((0..4).toList(), vm.shown)
         assertFalse(vm.content.hasRefreshFailed)
 
-        interactor.answer(ImagePageResult.Unavailable)
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
 
         assertEquals((0..4).toList(), vm.shown)
         assertTrue(vm.content.hasRefreshFailed)
@@ -90,11 +91,11 @@ class LibraryViewModelTest {
         val vm = vm()
 
         // Image 0 is new, image 2 was deleted on the server.
-        interactor.answer(ImagePageResult.Loaded(listOf(0, 1, 3, 4).map(::image), next = "c"))
+        interactor.answer(ListPageResult.Loaded(listOf(0, 1, 3, 4).map(::image), next = "c"))
         assertEquals(listOf(0, 1, 3, 4, 5, 6, 7, 8), vm.shown)
 
         vm.onLastVisibleIndex(7)
-        interactor.answer(ImagePageResult.Loaded(listOf(5, 8).map(::image), next = null))
+        interactor.answer(ListPageResult.Loaded(listOf(5, 8).map(::image), next = null))
         assertEquals(listOf("c"), interactor.loads.drop(1).map { it.first })
         assertEquals(listOf(0, 1, 3, 4, 5, 8), vm.shown)
     }
@@ -119,7 +120,7 @@ class LibraryViewModelTest {
         val vm = vm()
         interactor.answer(0..9, next = "c")
         vm.onLastVisibleIndex(9)
-        interactor.answer(ImagePageResult.Unavailable)
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
         assertNotNull(vm.content.paging.appendFailure)
         assertFalse(vm.content.hasRefreshFailed)
 
@@ -134,7 +135,7 @@ class LibraryViewModelTest {
         val vm = vm()
         interactor.answer(0..9, next = "old")
         vm.onLastVisibleIndex(9)
-        interactor.answer(ImagePageResult.CursorExpired)
+        interactor.answer(ListPageResult.CursorExpired)
 
         assertEquals(listOf(null, "old", null), interactor.loads.map { it.first })
         assertEquals((0..9).toList(), vm.shown)
@@ -145,7 +146,7 @@ class LibraryViewModelTest {
         interactor.keptImages.value = listOf(image(0))
         val vm = vm()
 
-        interactor.answer(ImagePageResult.SessionExpired)
+        interactor.answer(ListPageResult.Failed(ListFailure.SessionExpired))
 
         assertFalse(vm.content.hasRefreshFailed)
     }
@@ -171,7 +172,7 @@ class LibraryViewModelTest {
         interactor.keptImages.value = (1..4).map(::image)
         val vm = vm()
         interactor.lose()
-        interactor.answer(ImagePageResult.Unavailable)
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
         assertFalse(vm.content.hasRefreshFailed)
 
         interactor.reach()
@@ -188,8 +189,8 @@ class LibraryViewModelTest {
     fun `without anything kept the screen recovers by itself`() = runMainTest {
         val vm = vm()
         interactor.lose()
-        interactor.answer(ImagePageResult.Unavailable)
-        assertEquals(LibraryUxState.Failure, vm.uiState.value)
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
+        assertEquals(LibraryUxState.Failure(), vm.uiState.value)
 
         interactor.reach()
         interactor.answer(0..0, next = null)
@@ -216,10 +217,18 @@ class LibraryViewModelTest {
     @Test
     fun `asking again also looks for the server`() = runMainTest {
         val vm = vm()
-        interactor.answer(ImagePageResult.Unavailable)
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
         vm.onRetry()
         vm.onRefresh()
 
         assertEquals(2, interactor.searches)
+    }
+
+    @Test
+    fun `a missing permission is explained and is no sign-out`() = runMainTest {
+        val vm = vm()
+        interactor.answer(ListPageResult.Failed(ListFailure.NotAllowed))
+
+        assertEquals(LibraryUxState.Failure(isAllowed = false), vm.uiState.value)
     }
 }

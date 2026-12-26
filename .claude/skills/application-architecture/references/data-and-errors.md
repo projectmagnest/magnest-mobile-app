@@ -227,12 +227,13 @@ request, and a waiting user gets the attempt that can actually succeed.
 <!-- origin: arch-spec DATA-46 -->
 
 **PRJ-DATA-01** — Content of the server that must survive a restart is a JSON text in `LocalFiles` (`:files`): the folder no backup contains,
-written as a whole, one file per owner (server id and user id, both encoded). The feature owns its DTO and a `StartupTask` that deletes every
-other owner's file; `KeptLibrary` and `LibraryKeeper` are the example. An ended session keeps its owner, a sign-out does not. No database
+written as a whole, one file per owner (server id and user id, both encoded). `KeptContent` of `:content` does this; the feature owns its DTO and a
+`StartupTask` that deletes every other owner's file. `KeptLibrary` and `LibraryKeeper` are the example. An ended session keeps its owner, a sign-out does not. No database
 library. *Why:* a few hundred rows that are always read as a whole need no queries, and nobody may see the content of the user before them.
 <!-- origin: project -->
 
 **PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection),
+`CollectionLists`, both with a `ListPageResult`,
 `ContentSession` (whose they are, and when the server is worth asking again) and `LiveList`, the paged list that loads itself again. A
 feature's interactor extends `ContentSession` by delegation and adds what is its own. *Why:* three grids and the item view show the same
 images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.

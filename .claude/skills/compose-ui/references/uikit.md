@@ -25,6 +25,7 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestBottomSheet | modal sheet shown while a state flag is set; the menu of one entry in a list is `AppMenuSheetContent` in it, opened by `MagnestIcons.More` |
 | MagnestDialog | dialog driven by state; actions are kit buttons, with a `MagnestTextField` above them when it asks for one value |
 | MagnestBlockingMessageScreen (+ BlockingAction) | full-screen dead end / permission / failure body with actions |
+| MagnestEmptyMessage | a list without entries: title and one sentence; can be pulled down |
 | MagnestLoader, MagnestLoadingFrame | progress indicator; full-body loading state |
 | MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
 | MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only |

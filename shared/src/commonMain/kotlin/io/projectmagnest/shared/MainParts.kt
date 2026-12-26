@@ -8,18 +8,21 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.library.ui.api.LibraryRoutes
 import io.projectmagnest.libui.ui.compose.uikit.BottomBarItem
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomBar
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.settings.ui.api.SettingsRoutes
 import io.projectmagnest.shared.resources.Res
+import io.projectmagnest.shared.resources.app_part_collections
 import io.projectmagnest.shared.resources.app_part_library
 import io.projectmagnest.shared.resources.app_part_settings
 
 /** The parts of the app that are one tap away (MOB-LIB-1). The first one is where the app opens and where "back" leads. */
 internal enum class MainPart(val route: String, val icon: ImageVector, val label: StringResource) {
     Library(LibraryRoutes.MAIN, MagnestIcons.Grid, Res.string.app_part_library),
+    Collections(CollectionsRoutes.MAIN, MagnestIcons.Folder, Res.string.app_part_collections),
     Settings(SettingsRoutes.MAIN, MagnestIcons.Settings, Res.string.app_part_settings),
 }
 

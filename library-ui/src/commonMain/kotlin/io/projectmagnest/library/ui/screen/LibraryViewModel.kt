@@ -9,13 +9,12 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSource
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.LiveList
 import io.projectmagnest.content.LiveListState
 import io.projectmagnest.content.ServerImage
+import io.projectmagnest.content.toOutcome
 import io.projectmagnest.images.ui.toTile
-import io.projectmagnest.libcommon.paging.Page
-import io.projectmagnest.libcommon.paging.PageLoadOutcome
 import io.projectmagnest.libcommon.paging.PagingConfig
 import io.projectmagnest.libcommon.paging.PagingState
 import io.projectmagnest.library.domain.LibraryInteractor
@@ -53,22 +52,12 @@ class LibraryViewModel(
     /** @param kept `null` until it was read. */
     private data class State(val source: ContentSource? = null, val kept: List<ServerImage>? = null) : ViewModelState
 
-    private enum class Failure { Unavailable, SessionExpired }
-
     private val mState = MutableStateFlow(State())
 
-    private val list = LiveList<SessionOwner, ServerImage, Failure>(
+    private val list = LiveList<SessionOwner, ServerImage, ListFailure>(
         scope = viewModelScope,
         config = pagingConfig,
-        source = { _, cursor, size ->
-            when (val result = interactor.loadPage(cursor, size)) {
-                is ImagePageResult.Loaded -> PageLoadOutcome.Loaded(Page(result.images, result.next))
-                ImagePageResult.CursorExpired -> PageLoadOutcome.PositionRejected(Failure.Unavailable)
-                ImagePageResult.SessionExpired -> PageLoadOutcome.Failed(Failure.SessionExpired)
-                ImagePageResult.GridGone, ImagePageResult.NotAllowed, ImagePageResult.Unavailable ->
-                    PageLoadOutcome.Failed(Failure.Unavailable)
-            }
-        },
+        source = { _, cursor, size -> interactor.loadPage(cursor, size).toOutcome() },
         itemKey = { it.id },
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
@@ -109,7 +98,7 @@ class LibraryViewModel(
 
     override fun onLastVisibleIndex(index: Int) = list.onLastVisibleIndex(index)
 
-    private fun toUxState(state: State, live: LiveListState<ServerImage, Failure>): LibraryUxState {
+    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>): LibraryUxState {
         if (state.source == null || state.kept == null) return LibraryUxState.Loading
         val paging = live.paging
         val images = paging.items + state.kept.notYetIn(paging)
@@ -118,12 +107,13 @@ class LibraryViewModel(
                 tiles = images.map { it.toTile(interactor.previewUrl(it.id)) },
                 paging = paging,
                 isRefreshing = live.isRefreshing,
-                hasRefreshFailed = live.unseenFailure == Failure.Unavailable,
+                hasRefreshFailed = live.unseenFailure == ListFailure.Unavailable,
                 contactTimes = live.contactTimes,
             )
             paging.endReached || live.isRefreshing -> LibraryUxState.Empty(live.isRefreshing)
-            paging.refreshFailure == Failure.Unavailable -> LibraryUxState.Failure
-            else -> LibraryUxState.Loading
+            // The host leads away from an ended session.
+            paging.refreshFailure == ListFailure.SessionExpired || paging.refreshFailure == null -> LibraryUxState.Loading
+            else -> LibraryUxState.Failure(isAllowed = paging.refreshFailure != ListFailure.NotAllowed)
         }
     }
 

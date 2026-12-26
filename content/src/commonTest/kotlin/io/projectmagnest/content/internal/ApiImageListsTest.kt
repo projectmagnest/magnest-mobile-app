@@ -11,7 +11,8 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import io.projectmagnest.content.ImageGrid
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +23,7 @@ class ApiImageListsTest {
     private val json = Json { ignoreUnknownKeys = true }
     private var url = ""
 
-    private suspend fun page(cursor: String?, status: Int, body: String, grid: ImageGrid = ImageGrid.Library): ImagePageResult {
+    private suspend fun page(cursor: String?, status: Int, body: String, grid: ImageGrid = ImageGrid.Library): ListPageResult<ServerImage> {
         val type = if (status < 400) "application/json" else "application/problem+json"
         val engine = MockEngine { request ->
             url = request.url.toString()
@@ -43,7 +44,7 @@ class ApiImageListsTest {
             ServerImage("a", 3, 4, Instant.parse("2026-12-25T10:00:00Z"), "Hills"),
             ServerImage("b", 5, 6, Instant.parse("2026-12-24T10:00:00Z"), animatedFormat = "GIF"),
         )
-        assertEquals(ImagePageResult.Loaded(expected, "n"), page("c", 200, body))
+        assertEquals(ListPageResult.Loaded(expected, "n"), page("c", 200, body))
         assertEquals("http://nas/api/v1/library/items?limit=50&after=c", url)
     }
 
@@ -51,11 +52,11 @@ class ApiImageListsTest {
     fun `refusals are told apart`() = runTest {
         val badCursor = """{"code":"paging.cursor-invalid"}"""
 
-        assertEquals(ImagePageResult.CursorExpired, page("c", 400, badCursor))
-        assertEquals(ImagePageResult.Unavailable, page(null, 400, badCursor))
-        assertEquals(ImagePageResult.SessionExpired, page("c", 401, """{"code":"auth.token-invalid"}"""))
-        assertEquals(ImagePageResult.NotAllowed, page(null, 403, """{"code":"auth.scope-missing"}"""))
-        assertEquals(ImagePageResult.Unavailable, page("c", 503, ""))
+        assertEquals(ListPageResult.CursorExpired, page("c", 400, badCursor))
+        assertEquals(ListPageResult.Failed(ListFailure.Unavailable), page(null, 400, badCursor))
+        assertEquals(ListPageResult.Failed(ListFailure.SessionExpired), page("c", 401, """{"code":"auth.token-invalid"}"""))
+        assertEquals(ListPageResult.Failed(ListFailure.NotAllowed), page(null, 403, """{"code":"auth.scope-missing"}"""))
+        assertEquals(ListPageResult.Failed(ListFailure.Unavailable), page("c", 503, ""))
     }
 
     /** MOB-LIB-5 and 6. */
@@ -63,7 +64,7 @@ class ApiImageListsTest {
     fun `every grid has its own list`() = runTest {
         val empty = """{"items":[]}"""
 
-        assertEquals(ImagePageResult.Loaded(emptyList(), null), page(null, 200, empty, ImageGrid.Unsorted))
+        assertEquals(ListPageResult.Loaded(emptyList(), null), page(null, 200, empty, ImageGrid.Unsorted))
         assertEquals("http://nas/api/v1/library/unsorted/items?limit=50", url)
         page("c", 200, empty, ImageGrid.Collection("a1"))
         assertEquals("http://nas/api/v1/collections/a1/items?limit=50&after=c", url)
@@ -73,7 +74,7 @@ class ApiImageListsTest {
     fun `a collection that does not exist is told apart from an address that does not`() = runTest {
         val collection = ImageGrid.Collection("a1")
 
-        assertEquals(ImagePageResult.GridGone, page(null, 404, """{"code":"content.collection-not-found"}""", collection))
-        assertEquals(ImagePageResult.Unavailable, page(null, 404, "", collection))
+        assertEquals(ListPageResult.Failed(ListFailure.Gone), page(null, 404, """{"code":"content.collection-not-found"}""", collection))
+        assertEquals(ListPageResult.Failed(ListFailure.Unavailable), page(null, 404, "", collection))
     }
 }

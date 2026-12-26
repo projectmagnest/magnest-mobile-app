@@ -6,10 +6,12 @@ import dev.zacsweers.metro.Inject
 import io.ktor.client.HttpClient
 import io.projectmagnest.apiclient.apis.CollectionsApi
 import io.projectmagnest.apiclient.apis.LibraryApi
+import io.projectmagnest.apiclient.infrastructure.HttpResponse
 import io.projectmagnest.apiclient.models.GridImage
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
-import io.projectmagnest.content.ImagePageResult
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.network.ApiClient
@@ -17,35 +19,46 @@ import io.projectmagnest.network.HttpStatus
 import io.projectmagnest.network.apiErrorCode
 import kotlinx.serialization.json.Json
 
-/**
- * `GET /api/v1/library/items`, `/library/unsorted/items` and `/collections/{id}/items`: 2xx → Loaded · 400 `paging.cursor-invalid` →
- * CursorExpired · 401 → SessionExpired · 403 `auth.scope-missing` → NotAllowed · 404 `content.collection-not-found` → GridGone ·
- * everything else → Unavailable.
- */
+/** `GET /api/v1/library/items`, `/library/unsorted/items` and `/collections/{id}/items`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
 class ApiImageLists internal constructor(private val api: ApiClient) : ImageLists {
 
-    override suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ImagePageResult =
-        api.exchange(onFailure = { ImagePageResult.Unavailable }) { server -> page(server.baseUrl, grid, cursor, size, api.json) }
+    override suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> =
+        api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
+            page(server.baseUrl, grid, cursor, size, api.json)
+        }
 }
 
-internal suspend fun HttpClient.page(baseUrl: String, grid: ImageGrid, cursor: String?, size: Int, json: Json): ImagePageResult {
+internal suspend fun HttpClient.page(
+    baseUrl: String,
+    grid: ImageGrid,
+    cursor: String?,
+    size: Int,
+    json: Json,
+): ListPageResult<ServerImage> {
     val answer = when (grid) {
         ImageGrid.Library -> LibraryApi(baseUrl, this).listLibrary(limit = size, after = cursor)
         ImageGrid.Unsorted -> LibraryApi(baseUrl, this).listUnsorted(limit = size, after = cursor)
         is ImageGrid.Collection -> CollectionsApi(baseUrl, this).listCollectionItems(grid.id, limit = size, after = cursor)
     }
-    if (answer.success) return answer.body().let { page -> ImagePageResult.Loaded(page.items.map { it.toDomain() }, page.nextCursor) }
-    if (answer.status == HttpStatus.UNAUTHORIZED) return ImagePageResult.SessionExpired
-    val code = answer.response.apiErrorCode(json)
+    if (!answer.success) return answer.refusal(cursor, json)
+    return answer.body().let { page -> ListPageResult.Loaded(page.items.map { it.toDomain() }, page.nextCursor) }
+}
+
+/**
+ * 400 `paging.cursor-invalid` → CursorExpired · 401 → SessionExpired · 403 `auth.scope-missing` → NotAllowed ·
+ * 404 `content.collection-not-found` → Gone · everything else → Unavailable.
+ */
+internal suspend fun HttpResponse<*>.refusal(cursor: String?, json: Json): ListPageResult<Nothing> {
+    if (status == HttpStatus.UNAUTHORIZED) return ListPageResult.Failed(ListFailure.SessionExpired)
+    val code = response.apiErrorCode(json)
     return when {
-        cursor != null && code == CURSOR_INVALID -> ImagePageResult.CursorExpired
-        code == COLLECTION_NOT_FOUND -> ImagePageResult.GridGone
-        code == SCOPE_MISSING -> ImagePageResult.NotAllowed
-        else ->
-            ImagePageResult.Unavailable
-                .also { Reporter.error("GET a list of images → ${answer.status} $code", where = "ApiImageLists") }
+        cursor != null && code == CURSOR_INVALID -> ListPageResult.CursorExpired
+        code == COLLECTION_NOT_FOUND -> ListPageResult.Failed(ListFailure.Gone)
+        code == SCOPE_MISSING -> ListPageResult.Failed(ListFailure.NotAllowed)
+        else -> ListPageResult.Failed(ListFailure.Unavailable)
+            .also { Reporter.error("GET a list → $status $code", where = "ContentLists") }
     }
 }
 

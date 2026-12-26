@@ -1,0 +1,144 @@
+package io.projectmagnest.collections.domain
+
+import io.projectmagnest.auth.AuthManager
+import io.projectmagnest.auth.AuthState
+import io.projectmagnest.auth.SessionOwner
+import io.projectmagnest.collections.domain.kept.CollectionsKeeper
+import io.projectmagnest.collections.domain.kept.KeptCollections
+import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.CollectionLists
+import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.ServerContact
+import io.projectmagnest.files.FileUrlResolver
+import io.projectmagnest.files.FilesConfig
+import io.projectmagnest.files.local.LocalFiles
+import io.projectmagnest.network.server.Server
+import io.projectmagnest.network.server.ServerProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** MOB-LIB-13: the first 100 collections stay on the phone, and only for their owner. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DefaultCollectionsInteractorTest {
+
+    private val alex = SessionOwner("key/1", "alex")
+    private val bea = SessionOwner("key/1", "bea")
+    private val files = FakeLocalFiles()
+    private val auth = FakeAuth(alex.signedIn())
+    private var answer: ListPageResult<CollectionEntry> = ListPageResult.Loaded(entries(2), null)
+
+    private fun entries(collections: Int): List<CollectionEntry> = listOf(CollectionEntry.Unsorted(3, listOf("u1", "u2"))) +
+        List(collections) { CollectionEntry.Collection("c$it", "Name $it", "Words".takeIf { _ -> it == 0 }, 5L + it, listOf("i$it")) }
+
+    /** Each call is a new start of the app over the same [files]. */
+    private fun TestScope.interactor(): DefaultCollectionsInteractor {
+        val kept = KeptCollections(files, Json)
+        val keeper = CollectionsKeeper(auth, kept, backgroundScope).also { it.start() }
+        val lists = object : CollectionLists {
+            override suspend fun page(cursor: String?, size: Int) = answer
+        }
+        val session = object : ContentSession {
+            override val source = MutableStateFlow<ContentSource?>(null)
+            override val contact = MutableStateFlow(ServerContact())
+            override fun findServer() = Unit
+        }
+        val servers = object : ServerProvider {
+            override val current = MutableStateFlow<Server?>(Server("http://nas/", id = "key/1"))
+        }
+        runCurrent()
+        return DefaultCollectionsInteractor(lists, kept, keeper, FileUrlResolver(FilesConfig("api/v1/items/"), servers), session)
+    }
+
+    @Test
+    fun `the first page is there after a restart with every detail`() = runTest {
+        interactor().loadPage(alex, null, 100)
+        runCurrent()
+
+        assertEquals(entries(2), interactor().kept(alex).first())
+        assertEquals("http://nas/api/v1/items/i1/preview/small", interactor().previewUrl("i1"))
+    }
+
+    @Test
+    fun `later pages and failures leave what is kept`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+
+        answer = ListPageResult.Loaded(entries(1), null)
+        interactor.loadPage(alex, "next", 100)
+        answer = ListPageResult.Failed(ListFailure.Unavailable)
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+
+        assertEquals(entries(2), interactor.kept(alex).first())
+    }
+
+    @Test
+    fun `not more than 100 collections are kept`() = runTest {
+        answer = ListPageResult.Loaded(entries(120), null)
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+
+        assertEquals(entries(100), interactor.kept(alex).first())
+    }
+
+    @Test
+    fun `a session that ended keeps the list and a sign-out deletes it`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+
+        auth.authState.value = AuthState.Unauthenticated(alex.serverId, AuthState.Reason.SESSION_REVOKED, userId = alex.userId)
+        runCurrent()
+        assertEquals(entries(2), interactor.kept(alex).first())
+
+        auth.authState.value = AuthState.Unauthenticated(alex.serverId, AuthState.Reason.SIGNED_OUT)
+        runCurrent()
+        assertEquals(emptyMap(), files.files)
+        assertEquals(emptyList(), interactor.kept(alex).first())
+    }
+
+    @Test
+    fun `an answer for the user before is not kept`() = runTest {
+        val interactor = interactor()
+        auth.authState.value = bea.signedIn()
+        runCurrent()
+
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+
+        assertEquals(emptyMap(), files.files)
+    }
+}
+
+private fun SessionOwner.signedIn() = AuthState.Authenticated(serverId, userId)
+
+private class FakeLocalFiles : LocalFiles {
+    val files = mutableMapOf<String, String>()
+    override suspend fun read(folder: String, name: String) = files["$folder/$name"]
+    override suspend fun write(folder: String, name: String, text: String) {
+        files["$folder/$name"] = text
+    }
+    override suspend fun delete(folder: String, name: String) {
+        files.remove("$folder/$name")
+    }
+    override suspend fun names(folder: String) = files.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") }
+}
+
+private class FakeAuth(state: AuthState) : AuthManager {
+    override val authState = MutableStateFlow(state)
+    override suspend fun signIn(server: Server, token: String, userId: String?, userName: String?) = Unit
+    override suspend fun signOut() = Unit
+    override suspend fun forget(serverId: String) = Unit
+}

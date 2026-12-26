@@ -26,5 +26,6 @@ internal fun registerFeatures() {
         uploadsRoute = SavingRoutes.QUEUE,
     ).addToRegistry()
     io.projectmagnest.saving.ui.SavingFeatureImpl().addToRegistry()
+    io.projectmagnest.collections.ui.CollectionsFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

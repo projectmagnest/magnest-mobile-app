@@ -16,6 +16,7 @@ kotlin {
             api(project(":auth"))
             api(project(":lib-common"))
             api(project(":files"))
+            api(libs.kotlinx.serialization.json) // the caller describes what it keeps
             implementation(project(":network"))
             implementation(project(":api-client"))
             implementation(project(":server")) // whether the server is reached, and since when

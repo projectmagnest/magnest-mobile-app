@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- PRJ-DATA-01: `KeptContent` does the work, the feature owns its DTO; PRJ-DATA-02: `CollectionLists`, `ListPageResult` (MOB-LIB-5, 13)
 - PRJ-DATA-02: the new `:content` module, shared by the library and collections (MOB-LIB-2, 5, 6); KMP-03: `:content` is headless; PRJ-SRV-11 points to it
 - PRJ-SAVE-22: several images: places, marks, what "Done" applies to (MOB-IMG-7)
 - PRJ-SAVE-21: how the frame of a screenshot is found, and when it is not sure (MOB-IMG-5)

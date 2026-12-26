@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="collections_title">Collections</string>
+    <string name="collections_unsorted">Unsorted</string>
+    <plurals name="collections_image_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <string name="collections_empty">You have no collections yet. You can create one when you save an image.</string>
+    <string name="collections_failure_title">Your collections could not be loaded</string>
+    <string name="collections_failure_message">Your server does not answer. Check that it runs and that this phone can reach it.</string>
+    <string name="collections_not_allowed">This phone may not look at your images. Sign out in Settings and sign in again to allow it.</string>
+    <string name="collections_retry">Try again</string>
+    <string name="collections_refresh_failed">Your collections could not be refreshed</string>
+    <string name="collections_loading_more">Loading more…</string>
+    <string name="collections_load_more_failed">More collections could not be loaded.</string>
+</resources>

@@ -10,26 +10,6 @@ sealed interface ImageGrid {
     data class Collection(val id: String) : ImageGrid
 }
 
-sealed interface ImagePageResult {
-    /** @param next where the following page starts; `null` after the last one. */
-    data class Loaded(val images: List<ServerImage>, val next: String?) : ImagePageResult
-
-    /** The server no longer knows the position: load the list from its start. */
-    data object CursorExpired : ImagePageResult
-
-    /** The host reacts to the end of a session, the screen does not (DATA-18). */
-    data object SessionExpired : ImagePageResult
-
-    /** The collection does not exist any more, or never did. */
-    data object GridGone : ImagePageResult
-
-    /** This phone was connected without the permission to look at the library. The session goes on. */
-    data object NotAllowed : ImagePageResult
-
-    /** Nothing is known: no connection, or trouble on the server. Trying again may help. */
-    data object Unavailable : ImagePageResult
-}
-
 interface ImageLists {
-    suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ImagePageResult
+    suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage>
 }

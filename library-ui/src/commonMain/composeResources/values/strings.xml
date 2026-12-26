@@ -7,6 +7,7 @@
     <string name="library_empty_message">Add images with “+”, or from another app’s share menu.</string>
     <string name="library_failure_title">Your library could not be loaded</string>
     <string name="library_failure_message">Your server does not answer. Check that it runs and that this phone can reach it.</string>
+    <string name="library_not_allowed">This phone may not look at your images. Sign out in Settings and sign in again to allow it.</string>
     <string name="library_retry">Try again</string>
     <string name="library_refresh_failed">Your library could not be refreshed</string>
     <string name="library_loading_more">Loading more…</string>
