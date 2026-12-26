@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui
 
+import io.projectmagnest.libui.nav.OnLeaving
 import io.projectmagnest.images.ui.rememberReturn
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
@@ -29,6 +30,7 @@ class LibraryFeatureImpl(
                 onAddImages = rememberAddImages(),
                 onOpenImage = { navController.navigate(imageRoute(it)) { launchSingleTop = true } },
                 gridReturn = entry.rememberReturn(),
+                onLeaving = { navController.OnLeaving(entry, it) },
             )
         }
     }

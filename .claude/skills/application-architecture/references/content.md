@@ -28,6 +28,13 @@ greyed out while `ContentSession.canEdit` is false and are never kept for later.
 user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
 <!-- origin: project -->
 
+**PRJ-DATA-09** — Changes of several images go through `EditActions`, which cuts them into groups of `IMAGES_AT_ONCE` (500, the server's limit), reports
+progress and returns the ids that are done. A failed group ends the work: what is done stays done and can be undone, the others stay selected.
+A ViewModel with a grid has one `ImageSelecting` (`:editing`) and hands its `SelectionContract` to the screen, which shows `selectionStatusBar` and
+`SelectionOverlay`; it ends when the user leaves (`OnLeaving` in the FeatureImpl). *Why:* selecting is the same everywhere (MOB-LIB-4), and an
+entry's lifecycle cannot tell leaving from rotation.
+<!-- origin: project -->
+
 **PRJ-DATA-08** — Whatever keeps content on the phone follows `ContentChanges.leaving` and deletes what is in the trash or gone: lists, previews
 (`KeptImages.remove`) and files (`StoredImages`). Before writing an answer it also leaves out `gone`, because the answer may be older than
 the change. *Why:* trashed content must not stay visible or readable in the phone's copies (MOB-LIB-12).

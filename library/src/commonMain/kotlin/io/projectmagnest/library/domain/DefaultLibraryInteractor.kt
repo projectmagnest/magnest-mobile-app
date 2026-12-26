@@ -1,5 +1,7 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.EditActions
+import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.OpenedGrid
@@ -36,7 +38,9 @@ class DefaultLibraryInteractor internal constructor(
     session: ContentSession,
     uploads: UploadQueue,
     contentChanges: ContentChanges,
-) : LibraryInteractor, ContentSession by session {
+    editor: CollectionEditor,
+    actions: EditActions,
+) : LibraryInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

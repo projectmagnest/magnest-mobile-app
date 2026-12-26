@@ -63,6 +63,9 @@ interface ImageEditor {
     /** Takes images out of the trash, back to where they were. Doing it again does no harm. Returns why it failed, or `null`. */
     suspend fun restore(ids: List<String>): EditFailure?
 
+    /** Of one image: in how many collections it is. Of several: how many of them are in one. `null` when the server cannot be asked. */
+    suspend fun countInCollections(ids: List<String>): Int?
+
     /** After an unknown outcome. `null` when the server cannot be asked. */
     suspend fun isInTrash(id: String): Boolean?
 }

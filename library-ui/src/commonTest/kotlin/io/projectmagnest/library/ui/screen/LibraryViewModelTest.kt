@@ -271,4 +271,21 @@ class LibraryViewModelTest {
 
         assertEquals(listOf(1, 3, 4).map(::image), interactor.opened)
     }
+
+    /** MOB-LIB-4. */
+    @Test
+    fun `a selection survives loading more and ends when its images are in the trash`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..9, next = "c")
+        vm.selection.onToggled("i1")
+        vm.selection.onSelected(setOf("i1", "i2"))
+        vm.onLastVisibleIndex(9)
+        interactor.answer(10..19, next = null)
+        assertEquals(setOf("i1", "i2"), vm.selection.state.value.ids)
+
+        vm.selection.onMoveToTrash()
+        assertEquals(listOf("i1", "i2"), interactor.trashed.single().first)
+        interactor.trashed.single().second.complete(setOf("i1", "i2"))
+        assertFalse(vm.selection.state.value.isActive)
+    }
 }

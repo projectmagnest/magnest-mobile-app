@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import kotlin.test.assertNull
 import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageDetails
@@ -71,12 +72,28 @@ class DefaultImageEditorTest {
         }
 
         override suspend fun isInTrash(id: String) = isTrashed
+
+        val counted = mutableListOf<Int>()
+        override suspend fun countInCollections(ids: List<String>): Int? {
+            counted += ids.size
+            return if (canRead) 1 else null
+        }
     }
 
     private val server = FakeServer()
     private val changes = ContentChanges()
     private val editor = DefaultImageEditor(server, server, changes, CoroutineScope(Dispatchers.Unconfined))
     private val base = ImageTexts("Hut", "Evening")
+
+    /** MOB-LIB-4. */
+    @Test
+    fun `how many images are in collections is asked in groups the server takes`() = runTest {
+        assertEquals(3, editor.countInCollections(List(1200) { "$it" }))
+        assertEquals(listOf(500, 500, 200), server.counted)
+
+        server.canRead = false
+        assertNull(editor.countInCollections(listOf("a", "b")))
+    }
 
     /** MOB-LIB-12, CORE-ITEM-7. */
     @Test

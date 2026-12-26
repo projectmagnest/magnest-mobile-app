@@ -1,5 +1,10 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.images.ui.GridSelection
+import io.projectmagnest.editing.selectionStatusBar
+import io.projectmagnest.editing.selectImagesMenuItem
+import io.projectmagnest.editing.selectImageLabel
+import io.projectmagnest.editing.SelectionOverlay
 import io.projectmagnest.collectionsui.resources.collections_menu_offline
 import io.projectmagnest.collectionsui.resources.collections_menu_trash
 import io.projectmagnest.collectionsui.resources.collections_menu_edit
@@ -67,6 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * MOB-LIB-6: the images of one collection, or Unsorted.
  *
+ * @param onLeaving calls what it is given when the user goes to another screen.
  * @param rememberAddImages "+" with this place chosen, from the collection's id and name; `null` where it does not exist yet.
  */
 @Composable
@@ -75,6 +81,7 @@ fun CollectionScreen(
     rememberAddImages: @Composable (id: String?, name: String?) -> (() -> Unit)?,
     onOpenImage: (id: String) -> Unit,
     gridReturn: GridReturn,
+    onLeaving: @Composable (onLeft: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CollectionViewModel = metroViewModel(),
 ) {
@@ -87,12 +94,14 @@ fun CollectionScreen(
     val more = stringResource(Res.string.collections_menu)
     var isMenuOpen by remember { mutableStateOf(false) }
     val hasMenu = uiState.menu != null
-    SetAppStatusBar(
-        remember(title, more, hasMenu) {
-            val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
-            AppStatusBarConfig(title, onBack = { currentOnBack() }, actions = if (hasMenu) listOf(menu) else emptyList())
-        },
-    )
+    val selection by viewModel.selection.state.collectAsStateWithLifecycle()
+    onLeaving(viewModel.selection::onEnded)
+    SelectionOverlay(selection, viewModel.selection)
+    val ownBar = remember(title, more, hasMenu) {
+        val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
+        AppStatusBarConfig(title, onBack = { currentOnBack() }, actions = if (hasMenu) listOf(menu) else emptyList())
+    }
+    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = uiState.id != null) ?: ownBar)
     LaunchedEffect(uiState.isTrashed) { if (uiState.isTrashed) currentOnBack() }
     SetAppSnackbar(
         data = if ((body as? CollectionBody.Content)?.hasRefreshFailed == true) refreshFailedNotice() else null,
@@ -109,10 +118,26 @@ fun CollectionScreen(
         }
     }
     Box(modifier.fillMaxSize()) {
-        CollectionContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onBack, open, gridReturn)
+        val gridSelection = GridSelection(
+            selection.ids,
+            selection.isActive,
+            selectImageLabel(),
+            viewModel.selection::onToggled,
+            viewModel.selection::onSelected,
+        )
+        CollectionContent(
+            uiState,
+            viewModel::onRefresh,
+            viewModel::onRetry,
+            viewModel::onLastVisibleIndex,
+            onBack,
+            open,
+            gridReturn,
+            gridSelection,
+        )
         val onAddImages = rememberAddImages(uiState.id, header?.name)
         // The sheet needs the name. Also without a connection: the images wait in the upload queue.
-        if (onAddImages != null && body != CollectionBody.Gone && (uiState.id == null || header != null)) {
+        if (onAddImages != null && !selection.isActive && body != CollectionBody.Gone && (uiState.id == null || header != null)) {
             MagnestFloatingButton(
                 icon = MagnestIcons.Plus,
                 contentDescription = stringResource(Res.string.collections_add),
@@ -122,7 +147,7 @@ fun CollectionScreen(
         }
         uiState.menu?.let { menu ->
             Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
-                Menu(menu, isMenuOpen, viewModel::onEdit, viewModel::onMoveToTrash, onDismiss = { isMenuOpen = false })
+                Menu(menu, isMenuOpen, viewModel::onEdit, viewModel.selection::onStarted, viewModel::onMoveToTrash) { isMenuOpen = false }
             }
         }
     }
@@ -130,20 +155,29 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun Menu(menu: CollectionMenu, isOpen: Boolean, onEdit: () -> Unit, onTrash: () -> Unit, onDismiss: () -> Unit) = MagnestMenu(
+private fun Menu(
+    menu: CollectionMenu,
+    isOpen: Boolean,
+    onEdit: () -> Unit,
+    onSelect: () -> Unit,
+    onTrash: () -> Unit,
+    onDismiss: () -> Unit,
+) = MagnestMenu(
     isOpen = isOpen,
-    items = listOf(
-        MagnestMenuItem(stringResource(Res.string.collections_menu_edit), MagnestIcons.Edit, isEnabled = menu.canChange, onClick = onEdit),
+    items = listOfNotNull(
+        MagnestMenuItem(stringResource(Res.string.collections_menu_edit), MagnestIcons.Edit, isEnabled = menu.canChange, onClick = onEdit)
+            .takeIf { menu.isCollection },
+        selectImagesMenuItem(menu.canSelect, onSelect),
         MagnestMenuItem(
             stringResource(Res.string.collections_menu_trash),
             MagnestIcons.Trash,
             isDestructive = true,
             isEnabled = menu.canChange,
             onClick = onTrash,
-        ),
+        ).takeIf { menu.isCollection },
     ),
     onDismiss = onDismiss,
-    note = if (menu.canChange) null else stringResource(Res.string.collections_menu_offline),
+    note = if (menu.canChange || !menu.isCollection) null else stringResource(Res.string.collections_menu_offline),
 )
 
 @Composable
@@ -155,6 +189,7 @@ private fun CollectionContent(
     onBack: () -> Unit,
     onOpen: (id: String) -> Unit,
     gridReturn: GridReturn,
+    selection: GridSelection? = null,
 ) {
     val header = uiState.header
     when (val body = uiState.body) {
@@ -200,6 +235,7 @@ private fun CollectionContent(
                 onOpen = onOpen,
                 gridReturn = gridReturn,
                 header = header?.let { { HeaderText(it) } },
+                selection = selection,
             )
         }
     }

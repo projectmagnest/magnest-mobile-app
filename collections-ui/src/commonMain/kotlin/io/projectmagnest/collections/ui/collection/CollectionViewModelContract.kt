@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.images.ui.ImageTile
 import io.projectmagnest.libcommon.paging.PagingState
 import io.projectmagnest.collections.ui.form.CollectionForm
@@ -38,7 +39,7 @@ sealed interface CollectionBody {
 /**
  * @param id `null` for Unsorted.
  * @param header `null` until something is known, from the phone or the server.
- * @param menu what can be done with the collection; `null` for Unsorted, or while there is nothing to do it with.
+ * @param menu what can be done here; `null` while there is nothing to do it with.
  * @param form for its name and description, while it is open.
  * @param isTrashed this phone just moved it to the trash: the screen closes.
  */
@@ -51,11 +52,18 @@ data class CollectionUxState(
     val isTrashed: Boolean = false,
 )
 
-/** @param canChange `false`: the server is not reached. */
-data class CollectionMenu(val canChange: Boolean)
+/**
+ * @param canChange `false`: the server is not reached.
+ * @param canSelect there are images.
+ * @param isCollection `false` for Unsorted, which can neither be changed nor deleted.
+ */
+data class CollectionMenu(val canChange: Boolean, val canSelect: Boolean = true, val isCollection: Boolean = true)
 
 interface CollectionViewModelContract : CollectionFormIntents {
     val uiState: StateFlow<CollectionUxState>
+
+    /** Selecting several images, and what can be done with them. */
+    val selection: SelectionContract
 
     fun onRefresh()
 

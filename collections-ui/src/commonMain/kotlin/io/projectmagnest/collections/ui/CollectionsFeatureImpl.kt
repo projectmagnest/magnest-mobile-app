@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui
 
+import io.projectmagnest.libui.nav.OnLeaving
 import androidx.savedstate.read
 import io.projectmagnest.images.ui.rememberReturn
 import androidx.compose.runtime.Composable
@@ -40,14 +41,18 @@ class CollectionsFeatureImpl(
             navController.navigate(imageRoute(id, collectionId)) { launchSingleTop = true }
         }
         navGraphBuilder.composable(route = CollectionsRoutes.UNSORTED) { entry ->
-            CollectionScreen(onBack, rememberAddImages, { onOpenImage(it, null) }, entry.rememberReturn())
+            CollectionScreen(onBack, rememberAddImages, {
+                onOpenImage(it, null)
+            }, entry.rememberReturn(), { navController.OnLeaving(entry, it) })
         }
         navGraphBuilder.composable(
             route = CollectionsRoutes.COLLECTION,
             arguments = listOf(navArgument(CollectionsRoutes.ARG_ID) { type = NavType.StringType }),
         ) { entry ->
             val collectionId = entry.arguments?.read { getString(CollectionsRoutes.ARG_ID) }
-            CollectionScreen(onBack, rememberAddImages, { onOpenImage(it, collectionId) }, entry.rememberReturn())
+            CollectionScreen(onBack, rememberAddImages, {
+                onOpenImage(it, collectionId)
+            }, entry.rememberReturn(), { navController.OnLeaving(entry, it) })
         }
     }
 }

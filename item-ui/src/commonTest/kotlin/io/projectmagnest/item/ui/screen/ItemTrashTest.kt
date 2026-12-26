@@ -86,7 +86,7 @@ class ItemTrashTest {
     fun `a refusal leaves everything as it is`() = runMainTest {
         val vm = vm("i2")
         vm.onMoveToTrash()
-        interactor.trashed.single().third.complete(false)
+        interactor.trashed.single().third.complete(emptySet())
 
         assertEquals("i2", vm.ux.currentId)
         assertFalse(vm.ux.isMovingToTrash)

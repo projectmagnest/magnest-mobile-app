@@ -1,5 +1,7 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.EditActions
+import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
@@ -9,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /** The only thing the library ViewModel talks to. */
-interface LibraryInteractor : ContentSession {
+interface LibraryInteractor : ContentSession, CollectionEditor, EditActions {
 
     /** Images of this phone that are not in the library yet, also those that need the user (MOB-IMG-12). */
     val openUploads: Flow<Int>

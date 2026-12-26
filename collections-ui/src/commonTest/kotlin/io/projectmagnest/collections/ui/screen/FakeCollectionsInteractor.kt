@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.collections.domain.CollectionsInteractor
@@ -90,7 +91,16 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) =
         CompletableDeferred<SaveCollectionResult>().also { checks += it }.await()
     override suspend fun restoreCollection(id: String) = restoring
-    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int) = error("not used")
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+
+    /** The images that were taken out, and the collection. They all are at once. */
+    val takenOut = mutableListOf<Pair<List<String>, NamedCollection>>()
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit): Set<String> {
+        takenOut += ids to collection
+        return ids.toSet()
+    }
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean {
         trashed += name
         return trashing.await()

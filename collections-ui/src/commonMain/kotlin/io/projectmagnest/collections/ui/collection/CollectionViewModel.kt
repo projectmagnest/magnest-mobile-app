@@ -1,5 +1,8 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.editing.SelectionContract
+import io.projectmagnest.editing.ImageSelecting
 import io.projectmagnest.content.texts
 import io.projectmagnest.content.CollectionField
 import io.projectmagnest.collections.ui.form.CollectionFormEditing
@@ -105,6 +108,15 @@ class CollectionViewModel(
         onSaved = { mState.upd { copy(entry = it) } },
     )
 
+    private val selecting = ImageSelecting(
+        viewModelScope,
+        savedState,
+        interactor,
+        interactor,
+        openCollection = { (mState.value.entry as? CollectionEntry.Collection)?.let { NamedCollection(it.id, it.name) } },
+    )
+    override val selection: SelectionContract = selecting
+
     override val uiState: StateFlow<CollectionUxState> = combine(mState, list.state, interactor.changes, editing.form, ::toUxState)
         .stateIn(
             viewModelScope,
@@ -120,7 +132,13 @@ class CollectionViewModel(
                 if (!it.isLost) editing.onServerReached()
             }
         }
-        viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
+        viewModelScope.launch {
+            interactor.canEdit.collect {
+                mState.upd { copy(canEdit = it) }
+                selecting.onCanEdit(it)
+            }
+        }
+        viewModelScope.launch { interactor.changes.collect { selecting.onContentChanged(it, grid) } }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
@@ -205,7 +223,11 @@ class CollectionViewModel(
             header = state.entry?.toHeader(),
             // Until the screen has closed: it was not deleted by somebody else.
             body = if (state.isTrashed || (state.isMovingToTrash && body == CollectionBody.Gone)) CollectionBody.Loading else body,
-            menu = if (id == null || id in changes.gone || state.entry == null) null else CollectionMenu(state.canChange),
+            menu = when {
+                id == null -> CollectionMenu(canChange = false, body is CollectionBody.Content, isCollection = false)
+                id in changes.gone || state.entry == null -> null
+                else -> CollectionMenu(state.canChange, body is CollectionBody.Content)
+            },
             form = form,
             isTrashed = state.isTrashed,
         )

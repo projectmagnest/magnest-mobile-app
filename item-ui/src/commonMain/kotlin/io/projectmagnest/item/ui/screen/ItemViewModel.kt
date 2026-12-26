@@ -355,7 +355,7 @@ class ItemViewModel(
         if (!state.canEdit || state.trashing != null || editing.state.value.draft != null) return
         mState.upd { copy(trashing = id) }
         viewModelScope.launch {
-            if (interactor.moveImagesToTrash(listOf(id), state.details[id]?.collections?.size ?: 0)) leave(id)
+            if (interactor.moveImagesToTrash(listOf(id), state.details[id]?.collections?.size ?: 0).isNotEmpty()) leave(id)
             mState.upd { copy(trashing = null) }
         }
     }

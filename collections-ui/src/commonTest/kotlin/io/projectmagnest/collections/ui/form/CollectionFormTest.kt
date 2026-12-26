@@ -178,7 +178,7 @@ class CollectionFormTest {
         interactor.keptEntries.value = listOf(collection(1))
         val vm = page()
 
-        assertEquals(CollectionMenu(canChange = false), vm.uiState.value.menu)
+        assertEquals(CollectionMenu(canChange = false, canSelect = false), vm.uiState.value.menu)
         vm.onEdit()
         assertNull(vm.form)
     }
@@ -230,6 +230,6 @@ class CollectionFormTest {
 
     @Test
     fun `Unsorted can be neither edited nor trashed`() = runMainTest {
-        assertNull(page(SavedStateHandle()).uiState.value.menu)
+        assertEquals(false, page(SavedStateHandle()).uiState.value.menu?.isCollection)
     }
 }

@@ -18,7 +18,7 @@ A tap on an image opens the [item view](item-view.md).
 stays, and a tap on "Collections" leads back to the list.
 
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
-trash; Unsorted has no such menu. A change is shown when the server has confirmed it, and then on every screen.
+trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
 
 The images of a collection need the server. Without it, the name and the number are shown, and the images appear as soon as it answers.
 
@@ -52,7 +52,7 @@ The images of a collection need the server. Without it, the name and the number 
 | 18 | The answer to a change is lost | The app finds out what the server did before it says anything; "create" pressed again does not create a second one | `DefaultCollectionEditorTest`, `DefaultEditActionsTest` |
 | 19 | No connection | "+" and the menu's entries are grey, with a note | `CollectionsViewModelTest`, by hand |
 
-Deliberately invisible — do not file as bugs: selecting several images, and the trash itself, do not exist yet. Images may change
+Deliberately invisible — do not file as bugs: the trash itself does not exist yet. Images may change
 their column after a change, because the grid places them by itself.
 
 ## Part 3 — for developers

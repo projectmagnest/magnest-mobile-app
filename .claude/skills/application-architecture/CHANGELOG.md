@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- PRJ-DATA-09: selecting several images, groups of 500, `ImageSelecting`, `OnLeaving` (MOB-LIB-4)
 - PRJ-DATA-08: `ContentChanges.leaving`, copies of trashed content; PRJ-DATA-07: unknown outcomes are looked up, not repeated (MOB-LIB-12)
 - PRJ-DATA-07: `CollectionEditor`, `EditActions`, changes that outlive their screen; PRJ-MOD-01: the module `:editing` (MOB-LIB-6, 9)
 - hygiene: PRJ-DATA-02 to 05 moved to the new reference `content.md`; PRJ-DATA-06: lost answers and texts changed on both sides (MOB-LIB-9)

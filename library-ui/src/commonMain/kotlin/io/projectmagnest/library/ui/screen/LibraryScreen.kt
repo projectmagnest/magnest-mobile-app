@@ -1,5 +1,14 @@
 package io.projectmagnest.library.ui.screen
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import io.projectmagnest.libraryui.resources.library_menu
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenu
+import io.projectmagnest.images.ui.GridSelection
+import io.projectmagnest.editing.selectionStatusBar
+import io.projectmagnest.editing.selectImagesMenuItem
+import io.projectmagnest.editing.selectImageLabel
+import io.projectmagnest.editing.SelectionOverlay
 import io.projectmagnest.images.ui.GridReturn
 import io.projectmagnest.libraryui.resources.library_add
 import io.projectmagnest.libui.ui.compose.uikit.MagnestFloatingButton
@@ -48,12 +57,14 @@ import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarStyle
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
+/** @param onLeaving calls what it is given when the user goes to another screen. */
 @Composable
 fun LibraryScreen(
     onUploads: () -> Unit,
     onAddImages: (() -> Unit)?,
     onOpenImage: (id: String) -> Unit,
     gridReturn: GridReturn,
+    onLeaving: @Composable (onLeft: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = metroViewModel(),
 ) {
@@ -63,12 +74,17 @@ fun LibraryScreen(
     val openUploads by viewModel.openUploads.collectAsStateWithLifecycle()
     val uploadsText = pluralStringResource(Res.plurals.library_uploads, openUploads, openUploads)
     val currentOnUploads by rememberUpdatedState(onUploads)
-    SetAppStatusBar(
-        remember(title, openUploads, uploadsText) {
-            val mark = StatusBarAction(MagnestIcons.ArrowUp, uploadsText, label = "$openUploads") { currentOnUploads() }
-            AppStatusBarConfig(title, actions = if (openUploads > 0) listOf(mark) else emptyList())
-        },
-    )
+    val selection by viewModel.selection.state.collectAsStateWithLifecycle()
+    onLeaving(viewModel.selection::onEnded)
+    SelectionOverlay(selection, viewModel.selection)
+    val more = stringResource(Res.string.library_menu)
+    var isMenuOpen by remember { mutableStateOf(false) }
+    val ownBar = remember(title, openUploads, uploadsText, more) {
+        val mark = StatusBarAction(MagnestIcons.ArrowUp, uploadsText, label = "$openUploads") { currentOnUploads() }
+        val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
+        AppStatusBarConfig(title, actions = if (openUploads > 0) listOf(mark, menu) else listOf(menu))
+    }
+    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = false) ?: ownBar)
     val hasRefreshFailed = (uiState as? LibraryUxState.Content)?.hasRefreshFailed == true
     SetAppSnackbar(
         data = if (hasRefreshFailed) refreshFailedNotice() else null,
@@ -85,14 +101,28 @@ fun LibraryScreen(
         }
     }
     Box(modifier.fillMaxSize()) {
-        LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, open, gridReturn)
+        val gridSelection = GridSelection(
+            selection.ids,
+            selection.isActive,
+            selectImageLabel(),
+            viewModel.selection::onToggled,
+            viewModel.selection::onSelected,
+        )
+        LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, open, gridReturn, gridSelection)
         // Also without a connection: the images wait in the upload queue.
-        if (onAddImages != null && uiState != LibraryUxState.Loading) {
+        if (onAddImages != null && uiState != LibraryUxState.Loading && !selection.isActive) {
             MagnestFloatingButton(
                 icon = MagnestIcons.Plus,
                 contentDescription = stringResource(Res.string.library_add),
                 onClick = onAddImages,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(MagnestTheme.dimens.screenEdge),
+            )
+        }
+        Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
+            MagnestMenu(
+                isOpen = isMenuOpen,
+                items = listOf(selectImagesMenuItem(isEnabled = uiState is LibraryUxState.Content, viewModel.selection::onStarted)),
+                onDismiss = { isMenuOpen = false },
             )
         }
     }
@@ -106,6 +136,7 @@ private fun LibraryContent(
     onLastVisibleIndex: (Int) -> Unit,
     onOpen: (id: String) -> Unit,
     gridReturn: GridReturn,
+    selection: GridSelection? = null,
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
@@ -122,7 +153,7 @@ private fun LibraryContent(
             MagnestEmptyMessage(stringResource(Res.string.library_empty_title), stringResource(Res.string.library_empty_message))
         }
         is LibraryUxState.Content -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
-            LibraryGrid(uiState, onRetry, onLastVisibleIndex, onOpen, gridReturn)
+            LibraryGrid(uiState, onRetry, onLastVisibleIndex, onOpen, gridReturn, selection)
         }
     }
 }
@@ -134,6 +165,7 @@ private fun LibraryGrid(
     onLastVisibleIndex: (Int) -> Unit,
     onOpen: (id: String) -> Unit,
     gridReturn: GridReturn,
+    selection: GridSelection?,
 ) = MagnestImageGrid(
     tiles = content.tiles,
     paging = content.paging,
@@ -148,6 +180,7 @@ private fun LibraryGrid(
     onLastVisibleIndex = onLastVisibleIndex,
     onOpen = onOpen,
     gridReturn = gridReturn,
+    selection = selection,
 )
 
 @Composable

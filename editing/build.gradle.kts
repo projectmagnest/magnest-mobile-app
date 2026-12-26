@@ -18,5 +18,8 @@ kotlin {
             // api: why a name or a change was refused is part of what this module shows.
             api(project(":content"))
         }
+        commonTest.dependencies {
+            implementation(project(":core-testing"))
+        }
     }
 }

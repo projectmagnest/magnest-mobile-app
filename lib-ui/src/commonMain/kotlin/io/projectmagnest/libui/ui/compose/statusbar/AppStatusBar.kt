@@ -74,7 +74,9 @@ fun AppStatusBar(
             horizontalArrangement = Arrangement.spacedBy(dimens.spaceTiny),
         ) {
             val onBack = config.onBack
-            if (onBack != null) {
+            if (config.close != null) {
+                BarIconButton(config.close.icon, config.close.contentDescription, config.close.onClick)
+            } else if (onBack != null) {
                 BarIconButton(MagnestIcons.ArrowBack, backContentDescription, onClick = onBack)
             } else {
                 Spacer(Modifier.width(dimens.spaceMedium))

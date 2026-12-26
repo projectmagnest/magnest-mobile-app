@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- images-ui: `MagnestImageGrid(selection)`; uikit: `AppStatusBarConfig.close`, `MagnestFloatingButton` keeps clear of messages, icons `Check`, `CheckSquare`, `FolderMinus` (MOB-LIB-4)
 - uikit: `KeepBottomMessagesAbove`; `MagnestFullImage(onSwipedUp)` (MOB-LIB-8, 12)
 - DS-16: project override, `TypedText` keeps up with fast typing (MOB-LIB-6)
 - uikit: `MagnestCheckRow`, `MagnestChip`, `MagnestMenu(note)` and disabled items; icons `Edit`, `Trash` (MOB-LIB-6, 9)

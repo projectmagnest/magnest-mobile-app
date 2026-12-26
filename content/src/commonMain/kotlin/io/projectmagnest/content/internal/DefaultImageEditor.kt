@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.EditFailure
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -62,6 +63,12 @@ class DefaultImageEditor internal constructor(
     override suspend fun trash(ids: List<String>) = twice({ calls.trashImages(ids) }) { changes.onRemoved(ids) }
 
     override suspend fun restore(ids: List<String>) = twice({ calls.restoreImages(ids) }) { changes.onRestored(ids) }
+
+    override suspend fun countInCollections(ids: List<String>): Int? {
+        val only =
+            ids.singleOrNull() ?: return ids.chunked(EditActions.IMAGES_AT_ONCE).sumOf { calls.countInCollections(it) ?: return null }
+        return (images.details(only, grid = null) as? ImageDetailsResult.Loaded)?.details?.collections?.size
+    }
 
     override suspend fun isInTrash(id: String): Boolean? = calls.isInTrash(id)
 

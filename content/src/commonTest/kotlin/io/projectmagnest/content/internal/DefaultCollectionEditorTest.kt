@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import kotlin.test.assertTrue
+import io.projectmagnest.content.AddImagesResult
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionField
@@ -222,5 +224,20 @@ class DefaultCollectionEditorTest {
         server.canRead = false
         assertEquals(SaveCollectionResult.Failed(notDone), editor.saveCollection("m", base, base.copy(name = "Hills")))
         assertEquals(CollectionEntryResult.Failed(ListFailure.Unavailable), server.entry("m"))
+    }
+
+    /** MOB-LIB-4: the server refuses all of them because of one. */
+    @Test
+    fun `images that were deleted meanwhile do not hold up the others`() = runTest {
+        server.put("m", CollectionTexts("Mountains"))
+        server.deletedImages = setOf("i7", "i300")
+        val images = List(500) { "i$it" }
+
+        val result = editor.addImages("m", images.associateWith { null })
+
+        assertEquals(AddImagesResult.Added(setOf("i7", "i300")), result)
+        assertEquals(images.toSet() - setOf("i7", "i300"), server.images.getValue("m").keys)
+        assertTrue(server.adds.size < 40)
+        assertEquals(setOf("i7", "i300"), changes.state.value.gone)
     }
 }

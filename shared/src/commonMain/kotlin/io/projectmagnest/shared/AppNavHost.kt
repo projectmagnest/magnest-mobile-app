@@ -1,5 +1,7 @@
 package io.projectmagnest.shared
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.asPaddingValues
 import io.projectmagnest.item.ui.api.ItemRoutes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -145,7 +147,9 @@ internal fun AppNavHost(
                         .let { if (statusBarController.isFullBleed || isMainPart || fillsWindow) it else it.navigationBarsPadding() }
                         .let { if (isMainPart) it.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else it }
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
-                    editMessages.Host(contentModifier) {
+                    val systemBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val isBehindSystemBar = statusBarController.isFullBleed || fillsWindow
+                    editMessages.Host(contentModifier, bottomPadding = if (isBehindSystemBar) systemBar else 0.dp) {
                         NavHost(
                             navController = navController,
                             startDestination = startRoute,

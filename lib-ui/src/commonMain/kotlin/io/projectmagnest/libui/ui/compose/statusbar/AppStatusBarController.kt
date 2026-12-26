@@ -25,6 +25,8 @@ data class StatusBarAction(
  * What the current screen wants the host's app bar to show. `null` (see [SetAppStatusBar]) hides the bar; a screen that
  * also draws behind the system bars, such as a launch screen, uses [SetFullBleed] instead.
  *
+ * @param close ends what the screen is doing at the moment, such as selecting; it takes the place of the way back.
+ *
  * Build it inside `remember(...)` keyed on its inputs, so the bar is not re-applied on every recomposition.
  */
 @Immutable
@@ -33,6 +35,7 @@ data class AppStatusBarConfig(
     val subtitle: String? = null,
     val onBack: (() -> Unit)? = null,
     val actions: List<StatusBarAction> = emptyList(),
+    val close: StatusBarAction? = null,
 )
 
 /**

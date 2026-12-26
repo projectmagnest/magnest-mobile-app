@@ -135,10 +135,14 @@ internal class FakeItemInteractor : ItemInteractor {
     override suspend fun isInTrash(id: String) = error("not used")
 
     /** Images on their way to the trash with the number of their collections, answered by the test. */
-    val trashed = mutableListOf<Triple<List<String>, Int, CompletableDeferred<Boolean>>>()
+    val trashed = mutableListOf<Triple<List<String>, Int, CompletableDeferred<Set<String>>>>()
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
-    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int) =
-        CompletableDeferred<Boolean>().also { trashed += Triple(ids, inCollections, it) }.await()
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) =
+        CompletableDeferred<Set<String>>().also { trashed += Triple(ids, requireNotNull(inCollections), it) }.await()
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun countInCollections(ids: List<String>) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
@@ -149,7 +153,7 @@ internal class FakeItemInteractor : ItemInteractor {
         onServer = onServer - id
         changes.update { it.copy(gone = it.gone + id) }
         editNotice.value = ShownNotice(trashed.size * 2L, EditNotice.ImagesTrashed(listOf(id), inCollections))
-        trashed.last().third.complete(true)
+        trashed.last().third.complete(setOf(id))
     }
 
     fun undo(id: String, before: String?) {

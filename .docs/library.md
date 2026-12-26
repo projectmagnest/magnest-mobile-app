@@ -47,7 +47,25 @@ leads to the Library, and from there out of the app.
 
 A tap on an image opens the [item view](item-view.md).
 
-Deliberately invisible — do not file as bugs: the "…" menu does not exist yet. An image without a title is
+### Selecting several images
+
+The same in the library, in Unsorted and in a collection.
+
+| # | Situation | Expected result | Pinned by |
+|---|---|---|---|
+| 15 | Long press on an image, or "Select images" in the "…" menu | The bar shows how many are selected; taps add and remove images; "+" is hidden | `ImageSelectingTest`, by hand |
+| 16 | Dragging on after the long press | Everything between is selected; near the upper or lower edge the grid scrolls along | `MagnestImageGridTest`, by hand |
+| 17 | X, back, or another screen | The selection ends. What was already started goes on | `ImageSelectingTest` |
+| 18 | Rotation, more images are loaded, Android closed the app | The selection stays; after Android closed the app at most 500 images of it | `ImageSelectingTest`, `LibraryViewModelTest` |
+| 19 | "Add to collections" | A list to tick and a new collection; saved together with "Add to N collections". Nothing is taken out of other collections | `ImageSelectingTest`, `DefaultEditActionsTest` |
+| 20 | "Remove from this collection", only inside one | At once, with "Undo", which brings them back to their old places | `DefaultEditActionsTest` |
+| 21 | "Move to trash" | At once, with "Undo" and how many of them were in collections | `DefaultEditActionsTest` |
+| 22 | More than 500 images | Groups of 500 with progress. If one fails, what is done stays done, "Undo" is about that part, and the rest stays selected | `DefaultEditActionsTest` |
+| 23 | A selected image was deleted elsewhere | It is no longer selected, or is skipped and counted | `ImageSelectingTest`, `DefaultCollectionEditorTest` |
+| 24 | No connection | Selecting works, the actions are grey: "Changes need your server." | `ImageSelectingTest` |
+| 25 | The answer is lost | The app says so, looks when the server answers, and then says how it went. It never does it later by itself | `DefaultEditActionsTest`, by hand |
+
+Deliberately invisible — do not file as bugs: the trash and compressing a selection do not exist yet. An image without a title is
 read out as "Image without a title".
 
 ## Part 3 — for developers

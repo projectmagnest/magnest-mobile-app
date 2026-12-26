@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.apiclient.models.ItemsInCollections
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -41,6 +42,9 @@ interface EditCalls {
     suspend fun trashImages(ids: List<String>): EditAnswer<Unit>
     suspend fun restoreImages(ids: List<String>): EditAnswer<Unit>
 
+    /** How many of these are in a collection. `null` when the server cannot be asked. */
+    suspend fun countInCollections(ids: List<String>): Int?
+
     /** `null` when the server cannot be asked. */
     suspend fun isInTrash(id: String): Boolean?
 }
@@ -69,14 +73,19 @@ class ApiEditCalls internal constructor(private val api: ApiClient) : EditCalls 
 
     override suspend fun restoreImages(ids: List<String>) = post("restore", ids)
 
-    private suspend fun post(what: String, ids: List<String>) = edit(
-        request = {
-            method = HttpMethod.Post
-            endpoint("api", "v1", "items", what)
-            contentType(ContentType.Application.Json)
-            setBody(ItemIds(ids))
-        },
-    ) { }
+    override suspend fun countInCollections(ids: List<String>): Int? = api.call(
+        request = { postIds("collection-count", ids) },
+        onFailure = { null },
+    ) { if (it.status.isSuccess()) it.decode<ItemsInCollections>(api.json).count else null }
+
+    private suspend fun post(what: String, ids: List<String>) = edit({ postIds(what, ids) }) { }
+
+    private fun HttpRequestBuilder.postIds(what: String, ids: List<String>) {
+        method = HttpMethod.Post
+        endpoint("api", "v1", "items", what)
+        contentType(ContentType.Application.Json)
+        setBody(ItemIds(ids))
+    }
 
     override suspend fun isInTrash(id: String): Boolean? = api.call(
         request = { endpoint("api", "v1", "trash", "items", id) },

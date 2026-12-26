@@ -30,6 +30,14 @@ sealed interface RemoveImagesResult {
     data class Failed(val reason: EditFailure) : RemoveImagesResult
 }
 
+sealed interface AddImagesResult {
+    /** @param missing images that were deleted meanwhile. All others are in the collection. */
+    data class Added(val missing: Set<String>) : AddImagesResult
+
+    /** @param reason `Gone`: the collection was deleted. Some of the images may be in it. */
+    data class Failed(val reason: EditFailure) : AddImagesResult
+}
+
 /**
  * Changes collections and what is in them. Every screen learns of it through [ContentChanges]. What was begun is brought to its end, also
  * when the caller is gone. A `null` where a failure is returned means that it is done.
@@ -52,5 +60,8 @@ interface CollectionEditor {
 
     /** @param images with the time they had been added before, for "Undo"; otherwise `null`. */
     suspend fun addToCollection(id: String, images: Map<String, Instant?>): EditFailure?
+
+    /** Like [addToCollection], for several: one that was deleted meanwhile does not hold up the others. */
+    suspend fun addImages(id: String, images: Map<String, Instant?>): AddImagesResult
     suspend fun removeFromCollection(id: String, images: List<String>): RemoveImagesResult
 }

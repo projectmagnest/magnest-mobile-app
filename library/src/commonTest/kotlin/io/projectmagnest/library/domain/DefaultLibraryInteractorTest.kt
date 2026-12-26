@@ -1,5 +1,10 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.EditActions
+import io.projectmagnest.content.CollectionEditor
+import io.projectmagnest.content.ShownNotice
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
@@ -38,7 +43,18 @@ class DefaultLibraryInteractorTest {
         val lists = FakeImageLists(total = 60)
         val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), ContentChanges(), files, backgroundScope)
         keeper.start()
-        return DefaultLibraryInteractor(lists, kept, keeper, files, OpenedGridHolder(), session, uploads, ContentChanges())
+        return DefaultLibraryInteractor(
+            lists,
+            kept,
+            keeper,
+            files,
+            OpenedGridHolder(),
+            session,
+            uploads,
+            ContentChanges(),
+            NoEdits,
+            NoEdits,
+        )
     }
 
     @Test
@@ -61,4 +77,24 @@ class DefaultLibraryInteractorTest {
 
         assertEquals(2, interactor().openUploads.first())
     }
+}
+
+/** Reading only. */
+private object NoEdits : CollectionEditor, EditActions {
+    override suspend fun collectionNames() = error("not used")
+    override suspend fun createCollection(texts: CollectionTexts) = error("not used")
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
 }

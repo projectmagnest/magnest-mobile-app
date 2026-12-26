@@ -23,7 +23,7 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestChip (+ ChipRemoval) | a short name, with a way to take it away |
 | MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive`; what needs the server is not `isEnabled` without it, and `note` says why |
 | `fileSize(bytes)`, `day(instant)` (`libui.ui.text`) | "412 KB" and "3 December 2026", the same everywhere |
-| MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry |
+| MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry; it moves up by itself while a message is shown at the bottom |
 | MagnestSwitchRow | a setting that is on or off, with a note about what the current value means |
 | MagnestBottomSheet | modal sheet shown while a state flag is set; the menu of one entry in a list is `AppMenuSheetContent` in it, opened by `MagnestIcons.More` |
 | MagnestDialog | dialog driven by state; actions are kit buttons, with a `MagnestTextField` above them when it asks for one value |

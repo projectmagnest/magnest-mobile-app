@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.AddImagesResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -141,6 +142,35 @@ class DefaultCollectionEditor internal constructor(
         when (val answer = calls.add(id, images).takeIf { it != EditAnswer.Lost } ?: calls.add(id, images)) {
             is EditAnswer.Done -> null.also { changes.onAdded(id, images.keys) }
             is EditAnswer.Refused -> EditFailure(answer.failure)
+            EditAnswer.Lost -> EditFailure(ListFailure.Unavailable, isKnown = false)
+        }
+    }
+
+    override suspend fun addImages(id: String, images: Map<String, Instant?>): AddImagesResult = scope.finish {
+        val missing = mutableSetOf<String>()
+        val added = mutableListOf<String>()
+        val reason = addInParts(id, images.toList(), added, missing)
+        if (added.isNotEmpty()) changes.onAdded(id, added)
+        missing.forEach(changes::onGone)
+        if (reason?.failure == ListFailure.Gone) changes.onGone(id)
+        if (reason == null) AddImagesResult.Added(missing) else AddImagesResult.Failed(reason)
+    }
+
+    /** The server refuses all of them because of one that is deleted, and does not say which: halves find it. */
+    private suspend fun addInParts(
+        id: String,
+        images: List<Pair<String, Instant?>>,
+        added: MutableList<String>,
+        missing: MutableSet<String>,
+    ): EditFailure? {
+        val request = images.toMap()
+        return when (val answer = calls.add(id, request).takeIf { it != EditAnswer.Lost } ?: calls.add(id, request)) {
+            is EditAnswer.Done -> null.also { added += request.keys }
+            is EditAnswer.Refused -> when {
+                answer.code != ITEM_NOT_FOUND -> EditFailure(answer.failure)
+                images.size == 1 -> null.also { missing += request.keys }
+                else -> images.chunked((images.size + 1) / 2).firstNotNullOfOrNull { addInParts(id, it, added, missing) }
+            }
             EditAnswer.Lost -> EditFailure(ListFailure.Unavailable, isKnown = false)
         }
     }

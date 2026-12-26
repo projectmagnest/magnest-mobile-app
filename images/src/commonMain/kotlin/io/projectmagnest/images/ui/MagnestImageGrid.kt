@@ -1,5 +1,6 @@
 package io.projectmagnest.images.ui
 
+import androidx.compose.foundation.border
 import io.projectmagnest.libui.nav.NavResultKey
 import io.projectmagnest.libui.nav.ConsumeNavResult
 import androidx.navigation.NavBackStackEntry
@@ -9,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,6 +89,7 @@ data class ImageGridTexts(val untitled: String, val loadingMore: String, val loa
  * @param onOpen a tap on an image.
  * @param gridReturn the user comes back from the item view: the image they saw last is brought into view, loaded first if needed.
  * @param contactTimes changes when the server is reached again: previews that are missing are tried once more.
+ * @param selection `null`: images can only be opened.
  */
 @Composable
 fun MagnestImageGrid(
@@ -103,6 +104,7 @@ fun MagnestImageGrid(
     modifier: Modifier = Modifier,
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     header: (@Composable () -> Unit)? = null,
+    selection: GridSelection? = null,
 ) {
     val dimens = MagnestTheme.dimens
     // The grid holds on to the image it shows first. At the top that would hide what is new above it.
@@ -122,10 +124,10 @@ fun MagnestImageGrid(
         ),
         verticalItemSpacing = dimens.spaceRegular,
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().then(if (selection == null) Modifier else Modifier.selectByDragging(tiles, state, selection)),
     ) {
         if (header != null) item(key = "header", contentType = "header", span = StaggeredGridItemSpan.FullLine) { header() }
-        items(tiles, key = { it.id }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled, onOpen) }
+        items(tiles, key = { it.id }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled, onOpen, selection) }
         pagingFooter(paging, texts.loadingMore, texts.loadMoreFailed, texts.retry, onRetry)
     }
     PagingScrollTrigger(state, onLastVisibleIndex)
@@ -163,10 +165,19 @@ private fun LazyStaggeredGridState.showsWhole(index: Int): Boolean {
 
 /** Its place is known before the preview arrives, so nothing jumps. */
 @Composable
-private fun Tile(tile: ImageTile, contactTimes: Int, untitled: String, onOpen: (id: String) -> Unit) {
+private fun Tile(tile: ImageTile, contactTimes: Int, untitled: String, onOpen: (id: String) -> Unit, selection: GridSelection?) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
-    Box(Modifier.fillMaxWidth().aspectRatio(tile.aspectRatio).clip(RoundedCornerShape(dimens.radiusImage)).clickable { onOpen(tile.id) }) {
+    val shape = RoundedCornerShape(dimens.radiusImage)
+    val isSelected = selection?.isActive == true && tile.id in selection.ids
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(tile.aspectRatio)
+            .clip(shape)
+            .then(Modifier.openOrSelect(tile.id, isSelected, selection, onOpen))
+            .then(if (isSelected) Modifier.border(dimens.borderWidth * 2, colors.primary, shape) else Modifier),
+    ) {
         MagnestRemoteImage(
             url = tile.previewUrl,
             contentDescription = tile.title ?: untitled,
@@ -174,6 +185,7 @@ private fun Tile(tile: ImageTile, contactTimes: Int, untitled: String, onOpen: (
             retryKey = contactTimes,
             placeholder = { Box(Modifier.fillMaxSize().background(colors.surfaceVariant)) },
         )
+        if (selection?.isActive == true) SelectionMark(isSelected, Modifier.align(Alignment.TopStart).padding(dimens.spaceSmall))
         if (tile.animatedFormat != null) {
             Text(
                 text = tile.animatedFormat,
@@ -202,5 +214,7 @@ private fun MagnestImageGridPreview() = MagnestTheme {
     val tiles = listOf(0.8f, 0.6f, 1f, 0.77f, 0.71f, 1.25f, 2f, 0.5f).mapIndexed { index, ratio ->
         ImageTile("$index", previewUrl = null, aspectRatio = ratio, animatedFormat = "GIF".takeIf { index == 2 })
     }
-    MagnestImageGrid(tiles, PagingState<Nothing, Nothing>(), 0, ImageGridTexts("", "", "", ""), {}, {}, {}, GridReturn())
+    val selection = GridSelection(setOf("0", "2"), isActive = true, label = "", onToggle = {}, onSelect = {})
+    MagnestImageGrid(tiles, PagingState<Nothing, Nothing>(), 0, ImageGridTexts("", "", "", ""), {
+    }, {}, {}, GridReturn(), selection = selection)
 }

@@ -1,5 +1,10 @@
 package io.projectmagnest.libui.ui.compose.uikit
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
@@ -12,17 +17,18 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 
 /**
  * The one main action of a screen, above its list. Leave room below the last entry of the list, `dimens.floatingButton` and twice
- * `dimens.screenEdge`, so that the button never covers it for good.
+ * `dimens.screenEdge`, so that the button never covers it for good. It moves up while the host shows a message at the bottom.
  */
 @Composable
 fun MagnestFloatingButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val dimens = MagnestTheme.dimens
+    val covered by animateDpAsState(LocalBottomMessageSpace.current?.covered ?: 0.dp)
     FloatingActionButton(
         onClick = onClick,
         shape = RoundedCornerShape(dimens.radiusLarge),
         containerColor = MagnestTheme.colors.primary,
         contentColor = MagnestTheme.colors.onPrimary,
-        modifier = modifier.size(dimens.floatingButton),
+        modifier = modifier.offset { IntOffset(0, -covered.roundToPx()) }.size(dimens.floatingButton),
     ) {
         Icon(icon, contentDescription, Modifier.size(dimens.iconSize))
     }

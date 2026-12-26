@@ -1,5 +1,12 @@
 package io.projectmagnest.libui.ui.compose.uikit
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -15,7 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -47,10 +53,11 @@ private val Elevation = 6.dp
 @Immutable
 data class BottomMessageData(val id: Long, val text: String, val action: String? = null)
 
-/** How much the screen on top has at its own bottom that a message must not cover. */
+/** @property height what the screen on top has at its own bottom that a message must not cover. @property covered by the message shown now. */
 @Stable
 internal class BottomMessageSpace {
     var height by mutableStateOf(0.dp)
+    var covered by mutableStateOf(0.dp)
 }
 
 internal val LocalBottomMessageSpace = staticCompositionLocalOf<BottomMessageSpace?> { null }
@@ -69,7 +76,8 @@ fun KeepBottomMessagesAbove(height: Dp) {
  * Shows [data] above [content], at the bottom, for [BOTTOM_MESSAGE_MILLIS] or as long as the user's accessibility settings ask for. Placed by
  * the **host**, so it outlives the screen the change was made on. A newer message replaces the old one.
  *
- * @param bottomPadding what lies at the bottom of the screen and must stay reachable, such as the bar with the main parts.
+ * @param bottomPadding what lies at the bottom of the screen and must stay reachable, such as the system's bar when
+ *   [content] is drawn behind it.
  */
 @Composable
 fun MagnestBottomMessageHost(
@@ -99,11 +107,22 @@ fun MagnestBottomMessageHost(
         }
         AnimatedVisibility(
             visible = data != null,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = bottomPadding + space.height),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                .padding(bottom = bottomPadding + space.height),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         ) {
-            last?.let { MagnestBottomMessage(it, onAction) }
+            val density = LocalDensity.current
+            DisposableEffect(Unit) { onDispose { space.covered = 0.dp } }
+            last?.let { message ->
+                MagnestBottomMessage(
+                    message,
+                    onAction,
+                    Modifier.onSizeChanged { space.covered = with(density) { it.height.toDp() } },
+                )
+            }
         }
     }
 }

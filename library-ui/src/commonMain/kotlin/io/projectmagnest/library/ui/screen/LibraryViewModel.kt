@@ -1,5 +1,7 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.editing.SelectionContract
+import io.projectmagnest.editing.ImageSelecting
 import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
@@ -75,6 +77,9 @@ class LibraryViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
+    private val selecting = ImageSelecting(viewModelScope, savedState, interactor, interactor)
+    override val selection: SelectionContract = selecting
+
     override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, interactor.changes, ::toUxState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.changes.value))
 
@@ -83,6 +88,8 @@ class LibraryViewModel(
     init {
         savedState.get<Int>(PLACE)?.let(list::restore)
         viewModelScope.launch { interactor.contact.collect(list::onContact) }
+        viewModelScope.launch { interactor.canEdit.collect(selecting::onCanEdit) }
+        viewModelScope.launch { interactor.changes.collect { selecting.onContentChanged(it, ImageGrid.Library) } }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->

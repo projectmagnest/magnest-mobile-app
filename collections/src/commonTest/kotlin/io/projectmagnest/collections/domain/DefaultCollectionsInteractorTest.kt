@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.NamedCollection
 import kotlin.time.Instant
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.EditActions
@@ -233,7 +234,10 @@ private object NoEdits : CollectionEditor, EditActions {
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
-    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int) = error("not used")
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 }

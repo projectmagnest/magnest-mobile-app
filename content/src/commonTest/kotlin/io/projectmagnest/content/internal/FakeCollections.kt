@@ -18,6 +18,10 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
     val trashed = mutableSetOf<String>()
     val images = mutableMapOf<String, MutableMap<String, Instant?>>()
     val count get() = texts.size
+
+    /** Images that were deleted: the server then refuses all images of a request. */
+    var deletedImages = emptySet<String>()
+    val adds = mutableListOf<Int>()
     var canRead = true
 
     /** Every change is done or not, and its answer never arrives. */
@@ -73,7 +77,13 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
         of(id)
     }
 
-    override suspend fun add(id: String, images: Map<String, Instant?>) = change(isThere(id)) {
+    override suspend fun add(id: String, images: Map<String, Instant?>): EditAnswer<Unit> {
+        adds += images.size
+        if (images.keys.any { it in deletedImages }) return EditAnswer.Refused(ListFailure.Gone, "content.item-not-found")
+        return putInto(id, images)
+    }
+
+    private suspend fun putInto(id: String, images: Map<String, Instant?>) = change(isThere(id)) {
         val known = this.images.getOrPut(id) { mutableMapOf() }
         images.forEach { (image, addedAt) -> if (image !in known) known[image] = addedAt ?: Added }
     }
