@@ -1,5 +1,6 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.item.domain.export.ImageExport
 import kotlinx.coroutines.flow.first
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.StoredImages
@@ -28,7 +29,8 @@ class DefaultItemInteractor internal constructor(
     private val files: FileUrlResolver,
     private val goneContent: GoneContent,
     private val session: ContentSession,
-) : ItemInteractor, ContentSession by session {
+    private val export: ImageExport,
+) : ItemInteractor, ContentSession by session, ImageExport by export {
 
     override val gone: StateFlow<Set<String>> = goneContent.ids
 

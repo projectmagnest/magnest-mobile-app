@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- uikit: icons `Share`, `Download`; `MagnestRadioRow(description)` (MOB-LIB-10)
 - uikit: `fileSize` (moved from saving) and `day` are shared texts (MOB-LIB-8)
 - images-ui: `MagnestFullImage` zooms, reads large files in parts and plays moving images (MOB-LIB-7)
 - PRJ-UI-05: screens that have the whole window from their first frame; `AppStatusBar(isOverImage)` (MOB-LIB-7)

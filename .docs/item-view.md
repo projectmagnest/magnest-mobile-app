@@ -12,6 +12,7 @@ updated with the code.
 | A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
 | What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details: title, description, collections, size, format, whether it is the original or compressed, file size, day, source, and whether it is a screenshot |
+| It can leave Magnest | "Share" hands the file as it is stored to another app. "Save to phone" puts it into Pictures › Magnest, as it is stored or as JPEG or PNG, named after its title. Neither asks for a permission |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
 | Back leads to the right place | The grid shows the image that was seen last |
 
@@ -24,6 +25,8 @@ updated with the code.
 | Images known ahead in both directions | 3 | `ItemViewModel` |
 | Largest zoom | 2 screen pixels per image pixel, at least 3 times what fits the screen | `zoomLimits` |
 | Double tap | 2.5 times, or until the image fills the screen | `zoomLimits` |
+| Copies for other apps | deleted after an hour, at the next share or start | `SharedCopies` |
+| Longest wait for a conversion | 2 minutes | `StoredImageLoader` |
 | Image files kept on the phone | 200 MB, the one unused for longest goes first | `DefaultStoredImages` |
 
 | # | Situation | Expected result | Pinned by |
@@ -48,8 +51,14 @@ updated with the code.
 | 18 | Back while the details are open | The details close, the image stays | by hand |
 | 19 | Rotation, or Android closed the app, with open details | They are open again | `ItemViewModelTest` |
 | 20 | The source is not a web address | It is text, not a link | `ItemViewModelTest` |
+| 21 | "Share" | The phone's share menu with the image. The chosen app can read this file only; Magnest itself is not in the list | by hand |
+| 22 | "Save to phone" | The format the image has is not offered twice; a moving image only as it is stored | `ItemViewModelTest` |
+| 23 | Leaving the image while it is being saved | Saving goes on; a message on any screen says how it went | `DefaultImageExportTest` |
+| 24 | Saving fails, the phone is full, or Android closes the app | No half image in the gallery; leftovers go at the next start | by hand |
+| 25 | Without a connection | An image whose file is on the phone can be shared and saved as it is stored. Otherwise a message says why not | `DefaultImageExportTest` |
+| 26 | The same name again | The phone adds a number | by hand |
 
-Deliberately invisible — do not file as bugs: sharing, saving to the phone, changing the details, and tags do not exist yet.
+Deliberately invisible — do not file as bugs: changing the details, moving to the trash, compressing, and tags do not exist yet.
 
 ## Part 3 — for developers
 
@@ -60,11 +69,15 @@ Deliberately invisible — do not file as bugs: sharing, saving to the phone, ch
    read in the parts one can see; formats the phone cannot read in parts are shown reduced.
 5. `StoredImages` loads `GET /api/v1/items/{id}/file` through a client of its own and keeps it in the no-backup folder of its owner. The size is
    part of the file's name, because compressing an image on the server replaces the file at the same address.
+6. `ImageExport` shares and saves. It is not part of the screen: `ExportNotices` shows the result above every screen. `SharedCopies` keeps the
+   copies for other apps in the cache folder, the only one the `FileProvider` opens. `MediaStoreGallery` writes "pending" entries, which no
+   other app sees before they are complete.
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
 | Request and refusals | `ApiImageDetailsTest` |
 | Files kept on the phone | `DefaultStoredImagesTest`, `StoredImageLoaderTest` |
+| Sharing and saving | `DefaultImageExportTest`, `DownloadNameTest` |
 | How far one can zoom | `ZoomLimitsTest` |
 | What the grid hands over | `OpenedGridHolderTest` |

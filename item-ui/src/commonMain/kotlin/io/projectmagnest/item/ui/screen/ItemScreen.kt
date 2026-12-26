@@ -1,5 +1,15 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_save_to_phone
+import io.projectmagnest.itemui.resources.item_more
+import io.projectmagnest.itemui.resources.item_share
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenu
+import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
+import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
@@ -83,11 +93,42 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
             }
         },
         actions = remember(viewModel, onBack) {
-            PageActions(viewModel::onImageTapped, viewModel::onDetailWanted, viewModel::onRetry, onBack, viewModel::onDetailsOpened)
+            PageActions(
+                viewModel::onImageTapped,
+                viewModel::onDetailWanted,
+                viewModel::onRetry,
+                onBack,
+                viewModel::onDetailsOpened,
+                viewModel::onShare,
+                viewModel::onSaveOpened,
+            )
         },
     )
     val about = uiState.about
-    if (uiState.areDetailsOpen && about != null) ItemDetailsSheet(about, uiState.hint, onDismiss = viewModel::onDetailsClosed)
+    if (uiState.areDetailsOpen && about != null) {
+        ItemDetailsSheet(
+            about = about,
+            hint = uiState.hint,
+            onShare = {
+                viewModel.onDetailsClosed()
+                viewModel.onShare()
+            },
+            onSave = viewModel::onSaveOpened,
+            onDismiss = viewModel::onDetailsClosed,
+        )
+    }
+    uiState.saveChoice?.let {
+        ItemSaveSheet(it, about, viewModel::onSaveFormatChosen, viewModel::onSaveConfirmed, onDismiss = viewModel::onSaveClosed)
+    }
+    val openShareMenu = rememberShareMenu()
+    // Not while another app is in front: the menu waits until the user is back.
+    LifecycleResumeEffect(uiState.toShare) {
+        uiState.toShare?.let {
+            openShareMenu(it)
+            viewModel.onShareOpened()
+        }
+        onPauseOrDispose {}
+    }
 }
 
 private class PageActions(
@@ -96,6 +137,8 @@ private class PageActions(
     val onRetry: () -> Unit,
     val onBack: () -> Unit,
     val onDetails: () -> Unit,
+    val onShare: () -> Unit,
+    val onSave: () -> Unit,
 )
 
 @Composable
@@ -112,6 +155,7 @@ private fun ItemContent(
         // By its key the pager stays on an image when others come before it. Only its own number changes then.
         snapshotFlow { pager.settledPage }.collect { page -> pages.getOrNull(page)?.let { latestOnShown(it.id) } }
     }
+    var isMenuOpen by remember { mutableStateOf(false) }
     var barHeight by remember { mutableIntStateOf(0) }
     val aboveBar = with(LocalDensity.current) { barHeight.toDp() }
     Box(Modifier.fillMaxSize().background(colors.imageBackdrop)) {
@@ -126,9 +170,30 @@ private fun ItemContent(
         }
         AnimatedVisibility(uiState.areBarsShown, enter = fadeIn(), exit = fadeOut()) {
             AppStatusBar(
-                config = AppStatusBarConfig(title(uiState), onBack = actions.onBack),
+                config = AppStatusBarConfig(
+                    title(uiState),
+                    onBack = actions.onBack,
+                    actions = barActions(uiState, actions, onMenu = {
+                        isMenuOpen =
+                            true
+                    }),
+                ),
                 backContentDescription = stringResource(Res.string.item_back),
                 isOverImage = true,
+            )
+        }
+        Box(
+            Modifier.align(
+                Alignment.TopEnd,
+            ).statusBarsPadding().padding(top = MagnestTheme.dimens.appBarHeight, end = MagnestTheme.dimens.spaceSmall),
+        ) {
+            val save = MagnestMenuItem(stringResource(Res.string.item_save_to_phone), MagnestIcons.Download, onClick = actions.onSave)
+            MagnestMenu(isMenuOpen, listOf(save), onDismiss = { isMenuOpen = false })
+        }
+        if (uiState.isPreparingShare) {
+            MagnestLoader(
+                colors.primary,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = aboveBar).padding(MagnestTheme.dimens.screenEdge),
             )
         }
         val about = uiState.about
@@ -144,6 +209,16 @@ private fun ItemContent(
             }
         }
     }
+}
+
+/** Nothing can be done with an image that is gone. */
+@Composable
+private fun barActions(uiState: ItemUxState, actions: PageActions, onMenu: () -> Unit): List<StatusBarAction> {
+    if (uiState.about == null) return emptyList()
+    return listOf(
+        StatusBarAction(MagnestIcons.Share, stringResource(Res.string.item_share), onClick = actions.onShare),
+        StatusBarAction(MagnestIcons.More, stringResource(Res.string.item_more), onClick = onMenu),
+    )
 }
 
 /** "12 of 48 · Mountains", as far as it is known. */
@@ -246,7 +321,7 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
 @Composable
 private fun PreviewOf(page: ItemPage) = MagnestTheme {
     ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {
-    }, PageActions({}, {}, {}, {}, {}))
+    }, PageActions({}, {}, {}, {}, {}, {}, {}))
 }
 
 @ReferenceDevicePreview

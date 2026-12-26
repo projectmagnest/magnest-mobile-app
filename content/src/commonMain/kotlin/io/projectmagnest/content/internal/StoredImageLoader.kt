@@ -1,5 +1,9 @@
 package io.projectmagnest.content.internal
 
+import kotlin.time.Duration.Companion.minutes
+import io.ktor.client.request.parameter
+import io.ktor.client.plugins.timeout
+import io.projectmagnest.content.ImageConversion
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -31,12 +35,12 @@ import kotlinx.serialization.json.Json
 
 /** Loads the stored file of an image. Blocks while it writes. */
 interface StoredImageLoader {
-    /** Returns why it failed, `null` when the whole file is in [target]. */
-    suspend fun load(serverId: String, imageId: String, target: Path): ListFailure?
+    /** Returns why it failed, `null` when the whole file is in [target]. @param to `null` for the file as it is stored. */
+    suspend fun load(serverId: String, imageId: String, target: Path, to: ImageConversion? = null): ListFailure?
 }
 
 /**
- * `GET /api/v1/items/{id}/file`. A client of its own, so that no image is read into memory for the log; like every client of the factory it
+ * `GET /api/v1/items/{id}/file`, or `…/download?format=jpeg` for a converted one. A client of its own, so that no image is read into memory for the log; like every client of the factory it
  * sends the token to the current server only, after that has proved who it is.
  */
 @Inject
@@ -50,16 +54,29 @@ class HttpStoredImageLoader internal constructor(
 
     private val http = clients.create(where = "Http-Files")
 
-    override suspend fun load(serverId: String, imageId: String, target: Path): ListFailure? {
+    override suspend fun load(serverId: String, imageId: String, target: Path, to: ImageConversion?): ListFailure? {
         val server = servers.current.value?.takeIf { it.id == serverId } ?: return ListFailure.Unavailable
-        return http.loadFile(server, imageId, target, json)
+        return http.loadFile(server, imageId, target, json, to)
     }
 }
 
-internal suspend fun HttpClient.loadFile(server: Server, imageId: String, target: Path, json: Json): ListFailure? = try {
+internal suspend fun HttpClient.loadFile(
+    server: Server,
+    imageId: String,
+    target: Path,
+    json: Json,
+    to: ImageConversion? = null,
+): ListFailure? = try {
     prepareGet {
         sendTo(server)
-        endpoint("api", "v1", "items", imageId, "file")
+        if (to == null) {
+            endpoint("api", "v1", "items", imageId, "file")
+        } else {
+            endpoint("api", "v1", "items", imageId, "download")
+            parameter("format", to.format)
+            // The server says nothing until the whole image is converted.
+            timeout { socketTimeoutMillis = CONVERSION.inWholeMilliseconds }
+        }
     }.execute { response ->
         if (response.status.isSuccess()) {
             response.writeTo(target)
@@ -102,3 +119,4 @@ private suspend fun HttpResponse.failure(json: Json): ListFailure {
 }
 
 private const val PIECE_BYTES = 64 * 1024
+private val CONVERSION = 2.minutes

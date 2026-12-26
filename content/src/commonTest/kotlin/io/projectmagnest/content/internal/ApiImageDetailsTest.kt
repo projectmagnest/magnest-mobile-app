@@ -37,7 +37,7 @@ class ApiImageDetailsTest {
     @Test
     fun `an image is read with its neighbours and its place`() = runTest {
         val expected =
-            ImageDetails(image, StoredFile("jpeg", 9), false, null, null, null, mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
+            ImageDetails(image, StoredFile("jpeg", 9), null, false, null, null, null, mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
 
         assertEquals(ImageDetailsResult.Loaded(expected), answer(200, item(""","previousId":"b","nextId":"d","position":12,"count":48""")))
         assertEquals(

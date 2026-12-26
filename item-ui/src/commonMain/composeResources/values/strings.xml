@@ -37,5 +37,26 @@
     <!-- %1$s is the name of an app -->
     <string name="item_screenshot_of">Screenshot from %1$s</string>
     <string name="item_details_no_connection">No connection to your server. You see what this phone knows about the image.</string>
+    <string name="item_share">Share</string>
+    <!-- Read out: the button with three dots -->
+    <string name="item_more">More</string>
+    <string name="item_save_to_phone">Save to phone</string>
+    <!-- %1$s is the name of the file -->
+    <string name="item_save_place">Saved to Pictures › Magnest, as “%1$s”.</string>
+    <string name="item_save_stored">As stored</string>
+    <string name="item_save_jpeg">JPEG</string>
+    <string name="item_save_jpeg_about">Opens everywhere</string>
+    <string name="item_save_png">PNG</string>
+    <string name="item_save_png_about">Larger, without loss</string>
+    <string name="item_save">Save</string>
+    <string name="item_cancel">Cancel</string>
+    <string name="item_saving_to_phone">Saving to your phone…</string>
+    <string name="item_saved_to_phone">Saved to Pictures › Magnest</string>
+    <string name="item_not_saved">The image was not saved</string>
+    <string name="item_not_shared">The image could not be shared</string>
+    <string name="item_export_no_connection">Your server does not answer, or it could not send the image. Try again in a moment.</string>
+    <string name="item_export_signed_out">Sign in to your server again first.</string>
+    <string name="item_export_gone">It is no longer in your library.</string>
+    <string name="item_export_phone">Your phone could not store it. It may be full.</string>
     <string name="item_retry">Try again</string>
 </resources>

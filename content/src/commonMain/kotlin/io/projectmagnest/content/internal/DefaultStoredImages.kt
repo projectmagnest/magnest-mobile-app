@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.libcommon.security.secureRandomBytes
+import io.projectmagnest.content.ImageConversion
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesIntoSet
@@ -63,12 +65,15 @@ class DefaultStoredImages internal constructor(
     private val guard = Mutex()
     private val used = KeptContent("stored-images-used", ListSerializer(String.serializer()), files, json)
     private val folder get() = Path(root.path, "stored-images")
+    private val converted get() = Path(root.path, "converted-images")
 
     /** Settable for tests. */
     internal var maxBytes = MAX_BYTES
 
     override fun start() {
         scope.launch {
+            // Nothing is being converted yet: these are from an app that was closed in the middle.
+            guard.withLock { withContext(dispatchers.io) { deleteConverted() } }
             auth.authState.filter { it != AuthState.Initializing }.map { it.owner }.distinctUntilChanged().collect { owner ->
                 guard.withLock { withContext(dispatchers.io) { deleteAllBut(owner) } }
                 used.deleteAllBut(owner)
@@ -95,6 +100,24 @@ class DefaultStoredImages internal constructor(
                 Reporter.warn("a stored image could not be used", where = logTag, exception = e)
                 StoredImageResult.Failed(ListFailure.Unavailable)
             }
+        }
+    }
+
+    override suspend fun convert(owner: SessionOwner, imageId: String, to: ImageConversion): StoredImageResult = withContext(
+        dispatchers.io,
+    ) {
+        val target = Path(converted, "${secureRandomBytes(NAME_BYTES).toHexString()}.${to.format}")
+        var isReady = false
+        try {
+            disk.createDirectories(converted)
+            val failure = loader.load(owner.serverId, imageId, target, to)
+            isReady = failure == null
+            if (failure == null) StoredImageResult.Ready(target) else StoredImageResult.Failed(failure)
+        } catch (e: IOException) {
+            Reporter.warn("a converted image could not be kept", where = logTag, exception = e)
+            StoredImageResult.Failed(ListFailure.Unavailable)
+        } finally {
+            if (!isReady) disk.delete(target, mustExist = false)
         }
     }
 
@@ -142,10 +165,17 @@ class DefaultStoredImages internal constructor(
         Reporter.warn("stored images could not be deleted", where = logTag, exception = e)
     }
 
+    private fun deleteConverted() = try {
+        names(converted).forEach { disk.delete(Path(converted, it), mustExist = false) }
+    } catch (e: IOException) {
+        Reporter.warn("converted images could not be deleted", where = logTag, exception = e)
+    }
+
     private fun names(path: Path) = if (disk.exists(path)) disk.list(path).map { it.name } else emptyList()
 
     internal companion object {
         const val MAX_BYTES = 200L * 1024 * 1024
         const val UNFINISHED = ".tmp"
+        const val NAME_BYTES = 8
     }
 }

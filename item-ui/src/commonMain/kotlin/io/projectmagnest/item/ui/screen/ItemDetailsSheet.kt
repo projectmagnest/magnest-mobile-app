@@ -1,5 +1,11 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonRow
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
+import io.projectmagnest.itemui.resources.item_save_to_phone
+import io.projectmagnest.itemui.resources.item_share
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -60,11 +66,11 @@ import kotlin.time.Instant
 
 /** Everything about the image (MOB-LIB-8), for reading. What cannot be shown now is said above it. */
 @Composable
-internal fun ItemDetailsSheet(about: ItemAbout, hint: ItemHint?, onDismiss: () -> Unit) =
-    MagnestBottomSheet(onDismissRequest = onDismiss) { Details(about, hint) }
+internal fun ItemDetailsSheet(about: ItemAbout, hint: ItemHint?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) =
+    MagnestBottomSheet(onDismissRequest = onDismiss) { Details(about, hint, onShare, onSave) }
 
 @Composable
-private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?) {
+private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?, onShare: () -> Unit = {}, onSave: () -> Unit = {}) {
     val dimens = MagnestTheme.dimens
     Column(
         modifier = Modifier
@@ -90,6 +96,17 @@ private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?) {
         }
         Facts(about)
         if (hint == ItemHint.Loading) MagnestLoader(MagnestTheme.colors.primary, Modifier.align(Alignment.CenterHorizontally))
+        MagnestButtonRow {
+            val button = Modifier.weight(1f).fillMaxHeight()
+            MagnestButton(stringResource(Res.string.item_share), onShare, button, MagnestButtonVariant.Secondary, icon = MagnestIcons.Share)
+            MagnestButton(
+                stringResource(Res.string.item_save_to_phone),
+                onSave,
+                button,
+                MagnestButtonVariant.Secondary,
+                icon = MagnestIcons.Download,
+            )
+        }
     }
 }
 

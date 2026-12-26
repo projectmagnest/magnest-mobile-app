@@ -79,6 +79,7 @@ internal const val ITEM_NOT_FOUND = "content.item-not-found"
 internal fun ItemDetail.toDomain() = ImageDetails(
     image = image.toDomain(),
     file = StoredFile(image.format.value, propertySize),
+    fileName = fileName,
     isCompressed = storage.storedAs == StoredAs.COMPRESSED,
     description = description?.takeIf { it.isNotBlank() },
     sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },

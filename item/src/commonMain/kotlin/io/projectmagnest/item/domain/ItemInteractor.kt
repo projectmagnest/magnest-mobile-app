@@ -1,5 +1,6 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.item.domain.export.ImageExport
 import io.projectmagnest.content.StoredImageResult
 import io.projectmagnest.content.StoredFile
 import io.projectmagnest.content.ContentSession
@@ -9,7 +10,7 @@ import io.projectmagnest.content.OpenedGrid
 import kotlinx.coroutines.flow.StateFlow
 
 /** The only thing the ViewModel of the item view talks to. */
-interface ItemInteractor : ContentSession {
+interface ItemInteractor : ContentSession, ImageExport {
 
     /** Images that turned out to be deleted on the server, see `GoneContent`. */
     val gone: StateFlow<Set<String>>

@@ -76,6 +76,16 @@ its name. It is loaded when the user needs it, never ahead. *Why:* a file can be
 the file at the same address, so the address alone would show the old one (MOB-LIB-7, 13).
 <!-- origin: project -->
 
+**PRJ-IMG-03** — A file for another app is a copy made by `SharedCopies` (`:item`) in `CacheFolder/shared-images/<when>-<random>/`, handed over with
+the `FileProvider` of `:androidApp` and a read permission. Never a path, a server address or a file of `StoredImages`. Copies go after an hour and
+with a sign-out. *Why:* nobody tells when the other app has finished reading, and the address must say nothing about the server or the user (MOB-LIB-10).
+<!-- origin: project -->
+
+**PRJ-IMG-04** — Pictures go to the gallery through `PhoneGallery` only: a "pending" MediaStore entry, completed at the end, deleted on failure, and
+swept at the next start under the same lock. Android 10 and later versions ask for pending entries differently: try both. *Why:* no permission,
+and no half image, even when the app is closed in the middle (MOB-LIB-10).
+<!-- origin: project -->
+
 Feature code: `AsyncImage(model = url, …)` or the kit composables — never `ImageLoader.Builder`.
 
 ## 5. Toolchain

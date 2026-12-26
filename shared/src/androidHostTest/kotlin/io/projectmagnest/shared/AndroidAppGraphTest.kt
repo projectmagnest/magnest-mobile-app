@@ -1,5 +1,7 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.item.domain.export.MediaStoreGallery
+import io.projectmagnest.item.domain.export.SharedCopies
 import io.projectmagnest.content.internal.DefaultStoredImages
 import io.projectmagnest.item.ui.screen.ItemViewModel
 import io.projectmagnest.uploadqueue.internal.UploadNotices
@@ -76,5 +78,7 @@ class AndroidAppGraphTest {
     @Test
     fun `the files of another user are deleted without a screen`() {
         assertEquals(1, graph.startupTasks.count { it is DefaultStoredImages })
+        assertEquals(1, graph.startupTasks.count { it is SharedCopies })
+        assertEquals(1, graph.startupTasks.count { it is MediaStoreGallery })
     }
 }

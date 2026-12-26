@@ -18,7 +18,7 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestTextField | the one stateless text input |
 | TopSnackBar / TopSnackbarHost / TopSnackbarData / TopSnackbarStyle | the banner, its host (host-chrome reference) and its data |
 | MagnestSegmentedControl | one of two or three short options, all visible |
-| MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()` |
+| MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()`; `description` below its text |
 | MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive` |
 | `fileSize(bytes)`, `day(instant)` (`libui.ui.text`) | "412 KB" and "3 December 2026", the same everywhere |
 | MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry |

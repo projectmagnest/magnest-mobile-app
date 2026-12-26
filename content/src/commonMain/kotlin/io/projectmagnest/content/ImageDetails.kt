@@ -18,6 +18,7 @@ data class ScreenshotOf(val app: String?)
  * One image as the server knows it now.
  *
  * @param file what the server stores of it.
+ * @param fileName the one it was uploaded with.
  * @param isCompressed the server stores a compressed file instead of the original.
  * @param sourceUrl the page it was saved from.
  * @param screenshot `null` for every other image.
@@ -28,6 +29,7 @@ data class ScreenshotOf(val app: String?)
 data class ImageDetails(
     val image: ServerImage,
     val file: StoredFile,
+    val fileName: String? = null,
     val isCompressed: Boolean = false,
     val description: String? = null,
     val sourceUrl: String? = null,

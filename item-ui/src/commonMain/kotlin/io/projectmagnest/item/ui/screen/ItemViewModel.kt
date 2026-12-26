@@ -1,5 +1,11 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import io.projectmagnest.content.downloadName
+import io.projectmagnest.item.domain.export.ExportImage
+import io.projectmagnest.item.domain.export.SharedImage
+import io.projectmagnest.item.domain.export.SaveFormat
 import io.projectmagnest.content.StoredImageResult
 import io.projectmagnest.content.StoredFile
 import androidx.lifecycle.SavedStateHandle
@@ -62,6 +68,7 @@ class ItemViewModel(
      * @param details what the server said, for the images the user came near.
      * @param isDetailWanted the user zoomed into the current image.
      * @param file the current image's own file.
+     * @param saveFormat the choice in the open sheet "Save to phone"; `null` while it is closed.
      * @param attempt counts the user's wishes to try again.
      */
     private data class State(
@@ -78,6 +85,9 @@ class ItemViewModel(
         val attempt: Int = 0,
         val areBarsShown: Boolean = true,
         val areDetailsOpen: Boolean = false,
+        val saveFormat: SaveFormat? = null,
+        val isPreparingShare: Boolean = false,
+        val toShare: SharedImage? = null,
     ) : ViewModelState
 
     private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
@@ -90,6 +100,8 @@ class ItemViewModel(
         ItemRoutes.IN_COLLECTION -> savedState.get<String>(ItemRoutes.ARG_COLLECTION)?.let(ImageGrid::Collection)
         else -> null
     }
+
+    private var sharing: Job? = null
 
     private val mState = MutableStateFlow(startState())
 
@@ -192,7 +204,19 @@ class ItemViewModel(
     override fun onShown(id: String) {
         if (id == mState.value.currentId) return
         savedState[CURRENT] = id
-        mState.upd { copy(currentId = id, failure = null, isDetailWanted = false, file = null) }
+        // What the user asked for was about the other image.
+        sharing?.cancel()
+        mState.upd {
+            copy(
+                currentId = id,
+                failure = null,
+                isDetailWanted = false,
+                file = null,
+                saveFormat = null,
+                isPreparingShare = false,
+                toShare = null,
+            )
+        }
     }
 
     override fun onDetailWanted(id: String) {
@@ -208,6 +232,56 @@ class ItemViewModel(
     private fun showDetails(areOpen: Boolean) {
         savedState[DETAILS] = areOpen
         mState.upd { copy(areDetailsOpen = areOpen) }
+    }
+
+    override fun onShare() {
+        if (mState.value.isPreparingShare) return
+        mState.upd { copy(isPreparingShare = true) }
+        sharing = viewModelScope.launch {
+            // The file is described by the details: they come, or they fail.
+            val state = mState.first { it.currentId in it.details || it.failure != null }
+            val shared = state.toExport()?.let { interactor.share(it) }
+            mState.upd { copy(isPreparingShare = false, toShare = shared) }
+        }
+    }
+
+    override fun onShareOpened() = mState.upd { copy(toShare = null) }
+
+    override fun onSaveOpened() {
+        showDetails(false)
+        mState.upd { copy(saveFormat = SaveFormat.STORED) }
+    }
+
+    override fun onSaveFormatChosen(format: SaveFormat) = mState.upd { copy(saveFormat = format) }
+
+    override fun onSaveClosed() = mState.upd { copy(saveFormat = null) }
+
+    override fun onSaveConfirmed() {
+        val format = mState.value.saveChoice()?.selected ?: return
+        mState.value.toExport()?.let { interactor.save(it, format) }
+        onSaveClosed()
+    }
+
+    private fun State.toExport(): ExportImage? {
+        val image = image(currentId) ?: return null
+        val details = details[currentId]
+        return ExportImage(currentId, downloadName(image.title, details?.fileName, image.savedAt), details?.file)
+    }
+
+    /** Without the details its format is not known, and the server that could convert it does not answer. */
+    private fun State.saveChoice(): ItemSaveChoice? {
+        val selected = saveFormat ?: return null
+        val name = toExport()?.name ?: return null
+        val format = details[currentId]?.file?.format
+        val isStill = image(currentId)?.animatedFormat == null
+        val formats = buildList {
+            add(SaveFormat.STORED)
+            if (isStill && format != null) {
+                if (format != "jpeg") add(SaveFormat.JPEG)
+                if (format != "png") add(SaveFormat.PNG)
+            }
+        }
+        return ItemSaveChoice(name, formats, selected.takeIf { it in formats } ?: SaveFormat.STORED)
     }
 
     override fun onRetry() {
@@ -242,6 +316,9 @@ class ItemViewModel(
                 ListFailure.NotAllowed -> ItemHint.NotAllowed
                 else -> ItemHint.NoConnection
             },
+            saveChoice = if (state.currentId in gone) null else state.saveChoice(),
+            isPreparingShare = state.isPreparingShare,
+            toShare = state.toShare,
             areDetailsOpen = state.areDetailsOpen && state.currentId !in gone,
         )
     }

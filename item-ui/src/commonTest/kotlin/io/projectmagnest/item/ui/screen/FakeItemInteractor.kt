@@ -1,5 +1,10 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlinx.coroutines.CompletableDeferred
+import io.projectmagnest.item.domain.export.SharedImage
+import io.projectmagnest.item.domain.export.SaveFormat
+import io.projectmagnest.item.domain.export.ExportImage
+import io.projectmagnest.item.domain.export.ExportNotice
 import kotlinx.io.files.Path
 import io.projectmagnest.content.StoredImageResult
 import io.projectmagnest.content.StoredFile
@@ -77,6 +82,22 @@ internal class FakeItemInteractor : ItemInteractor {
         filesAsked += imageId to file
         val failure = storedFailure ?: ListFailure.Unavailable.takeIf { file == null }
         return failure?.let { StoredImageResult.Failed(it) } ?: StoredImageResult.Ready(Path("/stored/$imageId"))
+    }
+
+    override val notice = MutableStateFlow<ExportNotice?>(null)
+    override fun dismissNotice() = Unit
+    val exported = mutableListOf<Pair<ExportImage, SaveFormat?>>()
+
+    /** Completed by the test when the file is there. */
+    var sharing = CompletableDeferred<SharedImage?>()
+
+    override suspend fun share(image: ExportImage): SharedImage? {
+        exported += image to null
+        return sharing.await()
+    }
+
+    override fun save(image: ExportImage, format: SaveFormat) {
+        exported += image to format
     }
 
     override fun smallUrl(imageId: String) = source.value?.let { "${it.address}$imageId/small" }

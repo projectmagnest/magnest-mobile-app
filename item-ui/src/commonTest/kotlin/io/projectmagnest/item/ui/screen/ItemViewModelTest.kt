@@ -1,5 +1,9 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlinx.io.files.Path
+import io.projectmagnest.item.domain.export.SharedImage
+import io.projectmagnest.item.domain.export.SaveFormat
+import io.projectmagnest.item.domain.export.ExportImage
 import kotlin.test.assertNotNull
 import io.projectmagnest.content.StoredFile
 import io.projectmagnest.content.ScreenshotOf
@@ -296,5 +300,64 @@ class ItemViewModelTest {
         assertEquals(true, isWebAddress("https://example.org/a"))
         assertEquals(false, isWebAddress("intent://scan"))
         assertEquals(false, isWebAddress("file:///data"))
+    }
+
+    /** MOB-LIB-10. */
+    @Test
+    fun `sharing prepares the file and opens the menu once`() = runMainTest {
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        vm.onShare()
+        vm.onShare()
+        assertEquals(true, vm.uiState.value.isPreparingShare)
+        assertEquals(listOf(ExportImage("i2", "Title i2", StoredFile("jpeg", 9)) to null), interactor.exported.toList())
+
+        val file = SharedImage(Path("/copy/Title i2.jpg"), "image/jpeg")
+        interactor.sharing.complete(file)
+        assertEquals(file, vm.uiState.value.toShare)
+        assertEquals(false, vm.uiState.value.isPreparingShare)
+
+        vm.onShareOpened()
+        assertNull(vm.uiState.value.toShare)
+    }
+
+    @Test
+    fun `swiping on gives up sharing`() = runMainTest {
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        vm.onShare()
+        vm.onShown("i3")
+        interactor.sharing.complete(SharedImage(Path("/copy/a.jpg"), "image/jpeg"))
+
+        assertNull(vm.uiState.value.toShare)
+        assertEquals(false, vm.uiState.value.isPreparingShare)
+    }
+
+    @Test
+    fun `the format an image has is not offered twice and a moving one stays as it is`() = runMainTest {
+        interactor.images = mapOf("i3" to image("i3").copy(animatedFormat = "GIF"))
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        vm.onSaveOpened()
+        assertEquals(ItemSaveChoice("Title i2", listOf(SaveFormat.STORED, SaveFormat.PNG), SaveFormat.STORED), vm.uiState.value.saveChoice)
+
+        vm.onShown("i3")
+        assertNull(vm.uiState.value.saveChoice)
+        vm.onSaveOpened()
+        assertEquals(listOf(SaveFormat.STORED), vm.uiState.value.saveChoice?.formats)
+    }
+
+    @Test
+    fun `saving uses the chosen format and closes the question`() = runMainTest {
+        open(ids(1..5))
+        val vm = ItemViewModel(state("i2"), interactor)
+        vm.onDetailsOpened()
+        vm.onSaveOpened()
+        assertEquals(false, vm.uiState.value.areDetailsOpen)
+        vm.onSaveFormatChosen(SaveFormat.PNG)
+        vm.onSaveConfirmed()
+
+        assertEquals(listOf(SaveFormat.PNG), interactor.exported.map { it.second })
+        assertNull(vm.uiState.value.saveChoice)
     }
 }

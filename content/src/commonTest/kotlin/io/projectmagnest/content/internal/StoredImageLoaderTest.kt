@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.ktor.client.plugins.HttpTimeout
+import io.projectmagnest.content.ImageConversion
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -27,13 +29,14 @@ class StoredImageLoaderTest {
     private val target = Path(SystemTemporaryDirectory, "loader-test-${Random.nextLong()}")
     private var url = ""
 
-    private suspend fun load(status: Int, body: ByteArray, length: Int? = null): ListFailure? {
+    private suspend fun load(status: Int, body: ByteArray, length: Int? = null, to: ImageConversion? = null): ListFailure? {
         val engine = MockEngine { request ->
             url = request.url.toString()
             if (status == 0) throw IOException("lost")
             respond(body, HttpStatusCode.fromValue(status), length?.let { headersOf(HttpHeaders.ContentLength, "$it") } ?: headersOf())
         }
-        return HttpClient(engine).loadFile(Server("http://nas/magnest/", "key"), "a b", target, Json { ignoreUnknownKeys = true })
+        return HttpClient(engine) { install(HttpTimeout) }
+            .loadFile(Server("http://nas/magnest/", "key"), "a b", target, Json { ignoreUnknownKeys = true }, to)
     }
 
     @AfterTest
@@ -46,6 +49,12 @@ class StoredImageLoaderTest {
         assertEquals(null, load(200, bytes, bytes.size))
         assertEquals("http://nas/magnest/api/v1/items/a%20b/file", url)
         assertContentEquals(bytes, SystemFileSystem.source(target).buffered().use { it.readByteArray() })
+    }
+
+    @Test
+    fun `another format is asked for by its name`() = runTest {
+        assertEquals(null, load(200, ByteArray(10), to = ImageConversion.JPEG))
+        assertEquals("http://nas/magnest/api/v1/items/a%20b/download?format=jpeg", url)
     }
 
     @Test

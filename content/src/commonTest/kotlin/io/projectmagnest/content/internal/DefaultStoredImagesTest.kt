@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.ImageConversion
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ListFailure
@@ -38,7 +39,7 @@ class DefaultStoredImagesTest {
         val loads = mutableListOf<String>()
         var failure: ListFailure? = null
         var breaks = false
-        override suspend fun load(serverId: String, imageId: String, target: Path): ListFailure? {
+        override suspend fun load(serverId: String, imageId: String, target: Path, to: ImageConversion?): ListFailure? {
             loads += imageId
             SystemFileSystem.sink(target).buffered().use { it.write(ByteArray(if (breaks) 5 else 10)) }
             if (breaks) throw IOException("the disk is full")
@@ -152,5 +153,23 @@ class DefaultStoredImagesTest {
 
         assertEquals(emptyList(), files())
         assertEquals(failed, stored.get(sam, "a", file = null))
+    }
+
+    @Test
+    fun `a converted file is new every time and nothing of it is kept`() = runTest {
+        val converted = Path(root, "converted-images")
+        val stored = stored()
+        val first = assertIs<StoredImageResult.Ready>(stored.convert(Alex, "a", ImageConversion.PNG))
+        val second = assertIs<StoredImageResult.Ready>(stored.convert(Alex, "a", ImageConversion.PNG))
+        assertEquals(2, setOf(first.path, second.path).size)
+        assertEquals(emptyList(), files())
+
+        loader.breaks = true
+        assertEquals(failed, stored.convert(Alex, "a", ImageConversion.JPEG))
+        assertEquals(2, names(converted).size)
+
+        stored().start()
+        runCurrent()
+        assertEquals(emptyList(), names(converted))
     }
 }

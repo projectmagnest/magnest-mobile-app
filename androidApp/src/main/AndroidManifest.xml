@@ -68,6 +68,17 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- "Share" (MOB-LIB-10): only copies made for another app lie in this folder, and only the app the user chooses may read one. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shared-images"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_images" />
+        </provider>
+
         <!-- The return address of the sign-in, fixed by the server (CORE-AUTH-13). Any app can call it: the answer is checked. -->
         <activity
             android:name=".SignInReturnActivity"

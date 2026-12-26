@@ -1,0 +1,6 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="collections-ui">
+    <output-path>$PROJECT_DIR$/collections-ui/build/libs</output-path>
+    <root id="archive" name="collections-ui.jar" />
+  </artifact>
+</component>

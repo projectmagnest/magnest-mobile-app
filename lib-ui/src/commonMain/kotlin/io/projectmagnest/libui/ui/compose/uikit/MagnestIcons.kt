@@ -83,6 +83,23 @@ object MagnestIcons {
         moveTo(6f, 11f); lineTo(12f, 5f); lineTo(18f, 11f)
     }
 
+    /** To another app. */
+    val Share: ImageVector = strokeIcon("Share") {
+        circle(18f, 5f, 3f)
+        circle(6f, 12f, 3f)
+        circle(18f, 19f, 3f)
+        moveTo(8.6f, 13.5f); lineTo(15.4f, 17.5f)
+        moveTo(15.4f, 6.5f); lineTo(8.6f, 10.5f)
+    }
+
+    /** From the server to the phone. */
+    val Download: ImageVector = strokeIcon("Download") {
+        moveTo(21f, 15f); lineTo(21f, 19f); arcToRelative(2f, 2f, 0f, false, true, -2f, 2f); lineTo(5f, 21f)
+        arcToRelative(2f, 2f, 0f, false, true, -2f, -2f); lineTo(3f, 15f)
+        moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f)
+        moveTo(12f, 15f); lineTo(12f, 3f)
+    }
+
     /** The menu of one entry in a list. */
     val More: ImageVector = strokeIcon("More") {
         circle(5f, 12f, 1f)
