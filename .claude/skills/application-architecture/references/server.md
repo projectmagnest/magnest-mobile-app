@@ -65,7 +65,7 @@ state. While the server is connected, the return to the front only asks it quiet
 <!-- origin: project -->
 
 **PRJ-SRV-11** — A screen that shows content of the server loads it again whenever the server is reached again, the app returns to
-the front, or this phone's own uploads have arrived (`ServerContact.times` in `:library` is the example) and passes that number to `MagnestRemoteImage(retryKey = …)`. It does not report a lost server: the host does. *Why:*
+the front, or this phone's own uploads have arrived (`ServerContact.times` of `:content`; a paged list leaves this to `LiveList`) and passes that number to `MagnestRemoteImage(retryKey = …)`. It does not report a lost server: the host does. *Why:*
 one message for one cause, and no screen that waits for a tap.
 <!-- origin: project -->
 

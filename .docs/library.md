@@ -37,7 +37,7 @@ Library, and from there out of the app.
 | 6 | Pulling down at the top | New images appear at the top | `LibraryViewModelTest` |
 | 7 | More images cannot be loaded | The images stay, with "Try again" below them | `LibraryViewModelTest` |
 | 8 | An image was deleted on the server | It is gone after the next refresh, also from the phone | `LibraryKeeperTest` |
-| 9 | Animated image | A still preview with its format, such as "GIF" | `LibraryServiceTest` |
+| 9 | Animated image | A still preview with its format, such as "GIF" | `ApiImageListsTest` |
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
 | 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
@@ -57,6 +57,7 @@ read out as "Image without a title".
 | Area | Test class |
 |---|---|
 | Screen states | `LibraryViewModelTest` |
-| Columns and cropping | `LibraryGridTest` |
+| Columns and cropping | `MagnestImageGridTest` |
+| When a list is loaded again | `LiveListTest`, `DefaultContentSessionTest` |
 | What stays and what is deleted | `LibraryKeeperTest`, `KeptLibraryTest` |
 | Files outside of backups | `NoBackupFilesTest` |

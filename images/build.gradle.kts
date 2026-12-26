@@ -17,6 +17,8 @@ kotlin {
             implementation(project(":lib-common"))
             // KeptImages, which this module implements, and the folder of the disk cache.
             implementation(project(":files"))
+            // api: the grid shows the images of the lists.
+            api(project(":content"))
             // The client the loader fetches through.
             implementation(project(":network"))
             // api: feature code that calls AsyncImage directly gets the configured singleton.

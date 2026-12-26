@@ -36,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
-import io.projectmagnest.images.ui.MagnestRemoteImage
+import io.projectmagnest.images.ui.ImageGridTexts
+import io.projectmagnest.images.ui.ImageTile
+import io.projectmagnest.images.ui.MagnestImageGrid
 import io.projectmagnest.libraryui.resources.Res
 import io.projectmagnest.libraryui.resources.library_empty_message
 import io.projectmagnest.libraryui.resources.library_empty_title
@@ -62,9 +64,6 @@ import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarData
 import io.projectmagnest.libui.ui.compose.uikit.TopSnackbarStyle
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
-
-/** The narrowest column when there are more than two, from the web app's grid. */
-private val MinColumnWidth = 200.dp
 
 @Composable
 fun LibraryScreen(
@@ -133,64 +132,19 @@ private fun LibraryContent(
 }
 
 @Composable
-private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, onLastVisibleIndex: (Int) -> Unit) {
-    val dimens = MagnestTheme.dimens
-    val gridState = rememberLazyStaggeredGridState()
-    val loadingText = stringResource(Res.string.library_loading_more)
-    val errorText = stringResource(Res.string.library_load_more_failed)
-    val retryText = stringResource(Res.string.library_retry)
-    // The grid holds on to the image it shows first. At the top that would hide what is new above it.
-    Snapshot.withoutReadObservation {
-        if (gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0) gridState.requestScrollToItem(0)
-    }
-    // Each image goes into the column that is shorter so far: that is what this grid does by itself.
-    LazyVerticalStaggeredGrid(
-        columns = LibraryColumns(MinColumnWidth),
-        state = gridState,
-        contentPadding = PaddingValues(
-            start = dimens.spaceRegular,
-            top = dimens.spaceRegular,
-            end = dimens.spaceRegular,
-            // The "+" never covers the last image for good.
-            bottom = dimens.floatingButton + dimens.screenEdge * 2,
-        ),
-        verticalItemSpacing = dimens.spaceRegular,
-        horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(content.tiles, key = { it.id }, contentType = { "image" }) { Tile(it, content.contactTimes) }
-        pagingFooter(content.paging, loadingText, errorText, retryText, onRetry)
-    }
-    PagingScrollTrigger(gridState, onLastVisibleIndex)
-}
-
-/** Its place is known before the preview arrives, so nothing jumps. */
-@Composable
-private fun Tile(tile: LibraryTile, contactTimes: Int) {
-    val dimens = MagnestTheme.dimens
-    val colors = MagnestTheme.colors
-    Box(Modifier.fillMaxWidth().aspectRatio(tile.aspectRatio).clip(RoundedCornerShape(dimens.radiusImage))) {
-        MagnestRemoteImage(
-            url = tile.previewUrl,
-            contentDescription = tile.title ?: stringResource(Res.string.library_untitled),
-            modifier = Modifier.fillMaxSize(),
-            retryKey = contactTimes,
-            placeholder = { Box(Modifier.fillMaxSize().background(colors.surfaceVariant)) },
-        )
-        if (tile.animatedFormat != null) {
-            Text(
-                text = tile.animatedFormat,
-                style = MagnestTheme.typography.labelSmall,
-                color = colors.onSurface,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(dimens.spaceSmall)
-                    .background(colors.scrim, RoundedCornerShape(dimens.radiusSmall))
-                    .padding(horizontal = dimens.spaceSmall, vertical = dimens.spaceTiny),
-            )
-        }
-    }
-}
+private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, onLastVisibleIndex: (Int) -> Unit) = MagnestImageGrid(
+    tiles = content.tiles,
+    paging = content.paging,
+    contactTimes = content.contactTimes,
+    texts = ImageGridTexts(
+        untitled = stringResource(Res.string.library_untitled),
+        loadingMore = stringResource(Res.string.library_loading_more),
+        loadMoreFailed = stringResource(Res.string.library_load_more_failed),
+        retry = stringResource(Res.string.library_retry),
+    ),
+    onRetry = onRetry,
+    onLastVisibleIndex = onLastVisibleIndex,
+)
 
 @Composable
 private fun EmptyLibrary() {
@@ -230,7 +184,7 @@ private fun refreshFailedNotice() = TopSnackbarData(
 )
 
 private val PreviewTiles = listOf(0.8f, 0.6f, 1f, 0.77f, 0.71f, 1.25f, 2f, 0.5f).mapIndexed { index, ratio ->
-    LibraryTile("$index", previewUrl = null, aspectRatio = ratio, animatedFormat = "GIF".takeIf { index == 2 })
+    ImageTile("$index", previewUrl = null, aspectRatio = ratio, animatedFormat = "GIF".takeIf { index == 2 })
 }
 
 @ReferenceDevicePreview

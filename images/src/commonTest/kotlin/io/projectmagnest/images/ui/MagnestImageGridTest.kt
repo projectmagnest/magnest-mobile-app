@@ -1,10 +1,10 @@
-package io.projectmagnest.library.ui.screen
+package io.projectmagnest.images.ui
 
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
-class LibraryGridTest {
+class MagnestImageGridTest {
 
     @Test
     fun `only extremely tall and wide images are cropped`() {

@@ -1,0 +1,133 @@
+package io.projectmagnest.images.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import io.projectmagnest.content.ServerImage
+import io.projectmagnest.libcommon.paging.PagingState
+import io.projectmagnest.libui.ui.compose.paging.PagingScrollTrigger
+import io.projectmagnest.libui.ui.compose.paging.pagingFooter
+import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
+import io.projectmagnest.libui.ui.theme.MagnestTheme
+
+/** The narrowest column when there are more than two, from the web app's grid. */
+private val MinColumnWidth = 200.dp
+
+/** @param aspectRatio width by height, already limited to what the grid shows, see [gridRatio]. */
+data class ImageTile(
+    val id: String,
+    val previewUrl: String?,
+    val aspectRatio: Float,
+    val title: String? = null,
+    val animatedFormat: String? = null,
+)
+
+fun ServerImage.toTile(previewUrl: String?) = ImageTile(id, previewUrl, gridRatio(width, height), title, animatedFormat)
+
+/** The feature's own words. @param untitled is read out for an image without a title. */
+data class ImageGridTexts(val untitled: String, val loadingMore: String, val loadMoreFailed: String, val retry: String)
+
+/**
+ * The one grid for browsing images: in the library, in a collection and in Unsorted (MOB-LIB-2). Columns of equal width, images in their own
+ * proportions, each new one in the column that is shorter so far.
+ *
+ * @param paging for the footer only.
+ * @param contactTimes changes when the server is reached again: previews that are missing are tried once more.
+ */
+@Composable
+fun MagnestImageGrid(
+    tiles: List<ImageTile>,
+    paging: PagingState<*, *>,
+    contactTimes: Int,
+    texts: ImageGridTexts,
+    onRetry: () -> Unit,
+    onLastVisibleIndex: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+) {
+    val dimens = MagnestTheme.dimens
+    // The grid holds on to the image it shows first. At the top that would hide what is new above it.
+    Snapshot.withoutReadObservation {
+        if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+    }
+    // Each image goes into the column that is shorter so far: that is what this grid does by itself.
+    LazyVerticalStaggeredGrid(
+        columns = ImageColumns(MinColumnWidth),
+        state = state,
+        contentPadding = PaddingValues(
+            start = dimens.spaceRegular,
+            top = dimens.spaceRegular,
+            end = dimens.spaceRegular,
+            // The "+" never covers the last image for good.
+            bottom = dimens.floatingButton + dimens.screenEdge * 2,
+        ),
+        verticalItemSpacing = dimens.spaceRegular,
+        horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        items(tiles, key = { it.id }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled) }
+        pagingFooter(paging, texts.loadingMore, texts.loadMoreFailed, texts.retry, onRetry)
+    }
+    PagingScrollTrigger(state, onLastVisibleIndex)
+}
+
+/** Its place is known before the preview arrives, so nothing jumps. */
+@Composable
+private fun Tile(tile: ImageTile, contactTimes: Int, untitled: String) {
+    val dimens = MagnestTheme.dimens
+    val colors = MagnestTheme.colors
+    Box(Modifier.fillMaxWidth().aspectRatio(tile.aspectRatio).clip(RoundedCornerShape(dimens.radiusImage))) {
+        MagnestRemoteImage(
+            url = tile.previewUrl,
+            contentDescription = tile.title ?: untitled,
+            modifier = Modifier.fillMaxSize(),
+            retryKey = contactTimes,
+            placeholder = { Box(Modifier.fillMaxSize().background(colors.surfaceVariant)) },
+        )
+        if (tile.animatedFormat != null) {
+            Text(
+                text = tile.animatedFormat,
+                style = MagnestTheme.typography.labelSmall,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(dimens.spaceSmall)
+                    .background(colors.scrim, RoundedCornerShape(dimens.radiusSmall))
+                    .padding(horizontal = dimens.spaceSmall, vertical = dimens.spaceTiny),
+            )
+        }
+    }
+}
+
+/** The image's own proportions. Only extremely tall or wide ones are cropped, to 1:2 and 2:1 (MOB-LIB-2). */
+fun gridRatio(width: Int, height: Int): Float =
+    if (width <= 0 || height <= 0) 1f else (width.toFloat() / height).coerceIn(TALLEST, WIDEST)
+
+private const val TALLEST = 0.5f
+private const val WIDEST = 2f
+
+@ReferenceDevicePreview
+@Composable
+private fun MagnestImageGridPreview() = MagnestTheme {
+    val tiles = listOf(0.8f, 0.6f, 1f, 0.77f, 0.71f, 1.25f, 2f, 0.5f).mapIndexed { index, ratio ->
+        ImageTile("$index", previewUrl = null, aspectRatio = ratio, animatedFormat = "GIF".takeIf { index == 2 })
+    }
+    MagnestImageGrid(tiles, PagingState<Nothing, Nothing>(), 0, ImageGridTexts("", "", "", ""), {}, {})
+}

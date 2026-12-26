@@ -9,6 +9,7 @@ application-architecture skill's `images.md`. Spec: `.arch-spec/spec/specs/recom
 |---|---|
 | `MagnestRemoteImage(url, contentDescription, modifier, contentScale = Crop, retryKey = null, placeholder = …)` | any server image; `placeholder` shows while loading, on error and for a `null` url; an image that failed is loaded again when `retryKey` changes |
 | `MagnestLocalImage(path, contentDescription, modifier, contentScale = Crop)` | a file on the phone, read no larger than it is shown; a neutral surface when the phone cannot show it |
+| `MagnestImageGrid(tiles, paging, contactTimes, texts, onRetry, onLastVisibleIndex, modifier, state)` | the one grid for browsing images (library, collection, Unsorted); `ServerImage.toTile(previewUrl)` makes a tile, `ImageGridTexts` are the feature's own words |
 | `MagnestAvatar(imageUrl, name, modifier, size = 48.dp)` | round avatar; initials on a `primaryContainer` circle as the placeholder |
 | `Initials.of(name)` | the pure initials rule (first + last word, upper-cased, code-point safe) |
 

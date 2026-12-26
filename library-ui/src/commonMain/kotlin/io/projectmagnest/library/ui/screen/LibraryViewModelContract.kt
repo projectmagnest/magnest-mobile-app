@@ -1,16 +1,8 @@
 package io.projectmagnest.library.ui.screen
 
 import kotlinx.coroutines.flow.StateFlow
+import io.projectmagnest.images.ui.ImageTile
 import io.projectmagnest.libcommon.paging.PagingState
-
-/** @param aspectRatio width by height, already limited to what the grid shows. */
-data class LibraryTile(
-    val id: String,
-    val previewUrl: String?,
-    val aspectRatio: Float,
-    val title: String? = null,
-    val animatedFormat: String? = null,
-)
 
 sealed interface LibraryUxState {
     data object Loading : LibraryUxState
@@ -27,7 +19,7 @@ sealed interface LibraryUxState {
      * @param contactTimes changes when the server is reached again: previews that are missing are worth another try.
      */
     data class Content(
-        val tiles: List<LibraryTile>,
+        val tiles: List<ImageTile>,
         val paging: PagingState<*, *> = PagingState<Nothing, Nothing>(),
         val isRefreshing: Boolean = false,
         val hasRefreshFailed: Boolean = false,

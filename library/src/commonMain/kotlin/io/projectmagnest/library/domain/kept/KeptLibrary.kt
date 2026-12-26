@@ -15,8 +15,8 @@ import io.projectmagnest.files.local.LocalFiles
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
 import io.projectmagnest.libcommon.text.UrlEncoder
-import io.projectmagnest.library.domain.LibraryImage
-import io.projectmagnest.library.domain.LibraryOwner
+import io.projectmagnest.content.ServerImage
+import io.projectmagnest.auth.SessionOwner
 import kotlin.time.Instant
 
 /** The newest images of a library as a file on the phone, one file per owner. The previews are kept by `KeptImages`. */
@@ -24,34 +24,34 @@ import kotlin.time.Instant
 @SingleIn(AppScope::class)
 class KeptLibrary internal constructor(private val files: LocalFiles, private val json: Json) {
 
-    private class Snapshot(val owner: LibraryOwner, val images: List<LibraryImage>)
+    private class Snapshot(val owner: SessionOwner, val images: List<ServerImage>)
 
     private val logTag = logTag()
 
     /** What was written last, so a screen sees it without reading the file again. */
     private val written = MutableStateFlow<Snapshot?>(null)
 
-    internal fun images(owner: LibraryOwner): Flow<List<LibraryImage>> = written
+    internal fun images(owner: SessionOwner): Flow<List<ServerImage>> = written
         .onStart { if (written.value?.owner != owner) load(owner) }
         .map { snapshot -> snapshot?.takeIf { it.owner == owner }?.images.orEmpty() }
         .distinctUntilChanged()
 
-    internal suspend fun write(owner: LibraryOwner, images: List<LibraryImage>) {
+    internal suspend fun write(owner: SessionOwner, images: List<ServerImage>) {
         files.write(FOLDER, fileName(owner), json.encodeToString(images.map { it.toDto() }))
         written.value = Snapshot(owner, images)
     }
 
-    internal suspend fun isEmpty(owner: LibraryOwner): Boolean = fileName(owner) !in files.names(FOLDER)
+    internal suspend fun isEmpty(owner: SessionOwner): Boolean = fileName(owner) !in files.names(FOLDER)
 
     /** Returns whether anything of another owner was there. */
-    internal suspend fun deleteAllBut(owner: LibraryOwner?): Boolean {
+    internal suspend fun deleteAllBut(owner: SessionOwner?): Boolean {
         val others = files.names(FOLDER) - listOfNotNull(owner?.let(::fileName)).toSet()
         others.forEach { files.delete(FOLDER, it) }
         written.update { snapshot -> snapshot?.takeIf { it.owner == owner } }
         return others.isNotEmpty()
     }
 
-    private suspend fun load(owner: LibraryOwner) {
+    private suspend fun load(owner: SessionOwner) {
         val text = files.read(FOLDER, fileName(owner)) ?: return
         val before = written.value
         try {
@@ -64,7 +64,7 @@ class KeptLibrary internal constructor(private val files: LocalFiles, private va
     }
 
     /** Both ids come from the server, so they are encoded; the comma is not part of an encoded text. */
-    private fun fileName(owner: LibraryOwner) = "${UrlEncoder.encode(owner.serverId)},${UrlEncoder.encode(owner.userId)}.json"
+    private fun fileName(owner: SessionOwner) = "${UrlEncoder.encode(owner.serverId)},${UrlEncoder.encode(owner.userId)}.json"
 
     private companion object {
         const val FOLDER = "library"
@@ -81,6 +81,6 @@ internal data class KeptImageDto(
     val animatedFormat: String? = null,
 )
 
-private fun LibraryImage.toDto() = KeptImageDto(id, width, height, savedAt, title, animatedFormat)
+private fun ServerImage.toDto() = KeptImageDto(id, width, height, savedAt, title, animatedFormat)
 
-private fun KeptImageDto.toDomain() = LibraryImage(id, width, height, savedAt, title, animatedFormat)
+private fun KeptImageDto.toDomain() = ServerImage(id, width, height, savedAt, title, animatedFormat)

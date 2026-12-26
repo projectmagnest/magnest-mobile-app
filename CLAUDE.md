@@ -60,6 +60,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
 - `:local-images` `io.projectmagnest.localimages` — images on the phone that are not on the server yet: real format, size, animation, small pictures, cropping, HEIC to JPEG, whether it is a screenshot and of which app; no UI, no Compose
 - `:upload-queue` `io.projectmagnest.uploadqueue` — images that were saved and are not on the server yet: kept, sent in the background; no UI, no Compose
+- `:content` `io.projectmagnest.content` — the user's images as the server lists them (library, Unsorted, collections), whose they are, and lists that load themselves again; no UI, no Compose
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
 - `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network, getting back on Tailscale; no UI, no Compose
 <!-- </arch-spec:modules> -->
