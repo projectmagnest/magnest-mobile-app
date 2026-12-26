@@ -53,8 +53,8 @@ class CollectionsViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    override val uiState: StateFlow<CollectionsUxState> = combine(mState, list.state, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value))
+    override val uiState: StateFlow<CollectionsUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
 
     init {
         viewModelScope.launch { interactor.contact.collect(list::onContact) }
@@ -87,11 +87,11 @@ class CollectionsViewModel(
 
     override fun onLastVisibleIndex(index: Int) = list.onLastVisibleIndex(index)
 
-    private fun toUxState(state: State, live: LiveListState<CollectionEntry, ListFailure>): CollectionsUxState {
+    private fun toUxState(state: State, live: LiveListState<CollectionEntry, ListFailure>, gone: Set<String>): CollectionsUxState {
         if (state.source == null || state.kept == null) return CollectionsUxState.Loading
         val paging = live.paging
         // The server's first page is never empty: it starts with Unsorted.
-        val entries = paging.items.ifEmpty { state.kept }
+        val entries = paging.items.ifEmpty { state.kept }.filter { (it as? CollectionEntry.Collection)?.id !in gone }
         return when {
             entries.isNotEmpty() -> CollectionsUxState.Content(
                 cards = entries.map { it.toCard() },

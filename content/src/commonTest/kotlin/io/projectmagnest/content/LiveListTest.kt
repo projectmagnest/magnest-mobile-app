@@ -19,13 +19,14 @@ class LiveListTest {
     private val loads = mutableListOf<Pair<String?, CompletableDeferred<PageLoadOutcome<String, Int, String>>>>()
     private var besides = 0
 
-    private fun list() = LiveList<String, Int, String>(
+    private fun list(restored: Int? = null) = LiveList<String, Int, String>(
         scope = CoroutineScope(Dispatchers.Main),
         config = PagingConfig(pageSize = 10, prefetchDistance = 2),
         source = { _, position, _ -> CompletableDeferred<PageLoadOutcome<String, Int, String>>().also { loads += position to it }.await() },
         itemKey = { it },
         rowsBesides = { besides },
     ).also {
+        restored?.let(it::restore)
         it.onContact(ServerContact(1))
         it.show("a")
     }
@@ -84,5 +85,30 @@ class LiveListTest {
 
         list.refresh()
         assertTrue(list.state.value.isRefreshing)
+    }
+
+    /** The grid survives that Android closes the app. */
+    @Test
+    fun `the old place is loaded again before the list is shown`() = runMainTest {
+        val list = list(restored = 14)
+        assertTrue(list.state.value.isRestoring)
+        // The server is found only now: that must not lead back to the top.
+        list.onContact(ServerContact(2))
+        answer(0..9, "b")
+        assertTrue(list.state.value.isRestoring)
+
+        answer(10..19, "c")
+
+        assertFalse(list.state.value.isRestoring)
+        assertEquals(20, list.state.value.paging.items.size)
+        assertEquals(listOf(null, "b"), loads.map { it.first }.distinct())
+    }
+
+    @Test
+    fun `a list that became shorter is shown as it is`() = runMainTest {
+        val list = list(restored = 14)
+        answer(0..3, null)
+
+        assertFalse(list.state.value.isRestoring)
     }
 }

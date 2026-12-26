@@ -24,6 +24,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val openUploads = MutableStateFlow(0)
+    override val gone = MutableStateFlow(emptySet<String>())
     var searches = 0
     override fun findServer() {
         searches++

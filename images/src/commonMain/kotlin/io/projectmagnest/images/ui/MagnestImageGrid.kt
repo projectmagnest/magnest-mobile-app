@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +50,7 @@ data class ImageGridTexts(val untitled: String, val loadingMore: String, val loa
  * proportions, each new one in the column that is shorter so far.
  *
  * @param paging for the footer only.
+ * @param header above the images, scrolls with them.
  * @param contactTimes changes when the server is reached again: previews that are missing are tried once more.
  */
 @Composable
@@ -61,6 +63,7 @@ fun MagnestImageGrid(
     onLastVisibleIndex: (Int) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    header: (@Composable () -> Unit)? = null,
 ) {
     val dimens = MagnestTheme.dimens
     // The grid holds on to the image it shows first. At the top that would hide what is new above it.
@@ -82,6 +85,7 @@ fun MagnestImageGrid(
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
         modifier = modifier.fillMaxSize(),
     ) {
+        if (header != null) item(key = "header", contentType = "header", span = StaggeredGridItemSpan.FullLine) { header() }
         items(tiles, key = { it.id }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled) }
         pagingFooter(paging, texts.loadingMore, texts.loadMoreFailed, texts.retry, onRetry)
     }

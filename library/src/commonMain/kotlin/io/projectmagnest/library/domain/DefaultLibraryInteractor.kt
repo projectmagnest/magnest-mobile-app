@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.GoneContent
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListPageResult
@@ -17,6 +18,7 @@ import io.projectmagnest.library.domain.kept.LibraryKeeper
 import io.projectmagnest.uploadqueue.UploadQueue
 import io.projectmagnest.uploadqueue.UploadState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -29,7 +31,10 @@ class DefaultLibraryInteractor internal constructor(
     private val files: FileUrlResolver,
     session: ContentSession,
     uploads: UploadQueue,
+    goneContent: GoneContent,
 ) : LibraryInteractor, ContentSession by session {
+
+    override val gone: StateFlow<Set<String>> = goneContent.ids
 
     override val openUploads: Flow<Int> =
         uploads.uploads.map { queue -> queue.count { it.state !is UploadState.Finished } }.distinctUntilChanged()

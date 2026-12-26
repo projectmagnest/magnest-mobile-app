@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,6 +26,7 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.library.domain.di.LibraryScope
 import io.projectmagnest.auth.owner
+import io.projectmagnest.content.GoneContent
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.smallPreviewUrl
@@ -43,6 +45,7 @@ class LibraryKeeper internal constructor(
     private val lists: ImageLists,
     private val kept: KeptLibrary,
     private val images: KeptImages,
+    private val gone: GoneContent,
     private val files: FileUrlResolver,
     @param:LibraryScope private val scope: CoroutineScope,
 ) : StartupTask {
@@ -62,9 +65,14 @@ class LibraryKeeper internal constructor(
                         Reporter.debug("the kept library of another owner was deleted", where = logTag)
                         images.clear()
                     }
-                    if (owner != null) renewals.collectLatest { if (it > 0) renewFor(owner) }
+                    if (owner != null) follow(owner)
                 }
         }
+    }
+
+    private suspend fun follow(owner: SessionOwner): Unit = coroutineScope {
+        launch { gone.ids.collect { if (it.isNotEmpty()) kept.remove(owner, it) } }
+        renewals.collectLatest { if (it > 0) renewFor(owner) }
     }
 
     /** The server answers: a good moment to bring what is kept up to date. */

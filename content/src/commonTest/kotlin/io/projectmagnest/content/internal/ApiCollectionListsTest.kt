@@ -10,6 +10,7 @@ import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import kotlinx.coroutines.test.runTest
@@ -36,14 +37,16 @@ class ApiCollectionListsTest {
             ),
     )
 
-    private suspend fun page(cursor: String?): ListPageResult<CollectionEntry> {
+    private suspend fun page(cursor: String?) = client().collections("http://nas/", cursor, 100, json)
+
+    private fun client(): HttpClient {
         val engine = MockEngine { request ->
             urls += request.url.toString()
             val (status, body) = answers.getValue(request.url.encodedPath)
             val type = if (status < 400) "application/json" else "application/problem+json"
             respond(body, HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, type))
         }
-        return HttpClient(engine) { install(ContentNegotiation) { json(json) } }.collections("http://nas/", cursor, 100, json)
+        return HttpClient(engine) { install(ContentNegotiation) { json(json) } }
     }
 
     private val hills = CollectionEntry.Collection("c", "Hills", null, 6, listOf("1", "2", "3", "4"))
@@ -72,5 +75,18 @@ class ApiCollectionListsTest {
         answers["/api/v1/collections"] = 400 to """{"code":"paging.cursor-invalid"}"""
 
         assertEquals(ListPageResult.CursorExpired, page("old"))
+    }
+
+    /** MOB-LIB-6. */
+    @Test
+    fun `one collection is read with its description and may be gone`() = runTest {
+        answers["/api/v1/collections/c"] =
+            200 to
+            """{"id":"c","name":"Hills","imageCount":0,"createdAt":"2026-12-25T10:00:00Z","description":"Ridges","newestImages":[]}"""
+        answers["/api/v1/collections/d"] = 404 to """{"code":"content.collection-not-found"}"""
+
+        val hills = CollectionEntry.Collection("c", "Hills", "Ridges", 0, emptyList())
+        assertEquals(CollectionEntryResult.Loaded(hills), client().collection("http://nas/", "c", json))
+        assertEquals(CollectionEntryResult.Failed(ListFailure.Gone), client().collection("http://nas/", "d", json))
     }
 }

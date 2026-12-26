@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.coretesting.runMainTest
 import io.projectmagnest.libcommon.paging.PagingConfig
 import io.projectmagnest.auth.SessionOwner
@@ -18,7 +19,9 @@ class LibraryViewModelTest {
 
     private val interactor = FakeLibraryInteractor()
 
-    private fun vm() = LibraryViewModel(interactor, PagingConfig(pageSize = 10, prefetchDistance = 2))
+    private val savedState = SavedStateHandle()
+
+    private fun vm() = LibraryViewModel(savedState, interactor, PagingConfig(pageSize = 10, prefetchDistance = 2))
 
     private val LibraryViewModel.content get() = assertIs<LibraryUxState.Content>(uiState.value)
     private val LibraryViewModel.shown get() = content.tiles.map { it.id.drop(1).toInt() }
@@ -230,5 +233,28 @@ class LibraryViewModelTest {
         interactor.answer(ListPageResult.Failed(ListFailure.NotAllowed))
 
         assertEquals(LibraryUxState.Failure(isAllowed = false), vm.uiState.value)
+    }
+
+    @Test
+    fun `an image that turned out to be deleted leaves the grid at once`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..2, next = null)
+
+        interactor.gone.value = setOf("i1")
+
+        assertEquals(listOf(0, 2), vm.shown)
+    }
+
+    @Test
+    fun `after Android closed the app the grid waits until the old place is there`() = runMainTest {
+        vm().onLastVisibleIndex(14)
+        interactor.keptImages.value = (0..4).map(::image)
+
+        val vm = vm()
+        interactor.answer(0..9, next = "c")
+        assertEquals(LibraryUxState.Loading, vm.uiState.value)
+        interactor.answer(10..19, next = "d")
+
+        assertEquals((0..19).toList(), vm.shown)
     }
 }

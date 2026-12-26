@@ -25,6 +25,9 @@ class KeptCollections internal constructor(files: LocalFiles, json: Json) {
 
     internal suspend fun write(owner: SessionOwner, entries: List<CollectionEntry>) = content.write(owner, entries.map { it.toDto() })
 
+    internal suspend fun remove(owner: SessionOwner, ids: Set<String>) =
+        content.update(owner) { entries -> entries.filterNot { it.id in ids } }
+
     internal suspend fun deleteAllBut(owner: SessionOwner?): Boolean = content.deleteAllBut(owner)
 }
 

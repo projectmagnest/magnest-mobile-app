@@ -61,7 +61,8 @@ intent, so another app could fill in our own keys.
 After "Save" the sheet is replaced by a message, and the activity shrinks its window to it (`onSaved`).
 
 **PRJ-SAVE-16** — Every way into the app for images ends in this window: "+" (`rememberAddImages` in the host) opens Android's photo picker and
-sends the result to the app's own share entry. The library gets it from the host as a constructor argument. *Why:* one place copies, checks and
+sends the result to an `activity-alias` of the share entry that is **not exported** (see the manifest): only there the intent may name the collection to
+choose (`SaveInto`), because everybody can fill the intent of the exported one. Features get "+" from the host as a constructor argument. *Why:* one place copies, checks and
 saves; the picker needs no permission. Its file names are not the real ones on newer phones (seen on Android 17: `25.png`).
 <!-- origin: project -->
 

@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import io.projectmagnest.content.GoneContent
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
 import io.projectmagnest.library.domain.Alex
@@ -30,6 +31,7 @@ class LibraryKeeperTest {
     private val auth = FakeAuth()
     private val lists = FakeImageLists(total = 1000)
     private val images = FakeKeptImages()
+    private val gone = GoneContent()
     private val kept = KeptLibrary(FakeLocalFiles(), Json)
 
     private fun TestScope.keeper() = LibraryKeeper(
@@ -37,6 +39,7 @@ class LibraryKeeperTest {
         lists,
         kept,
         images,
+        gone,
         FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers()),
         backgroundScope,
     ).also {
@@ -71,6 +74,18 @@ class LibraryKeeperTest {
         runCurrent()
 
         assertEquals(List(2, ::image), keptBy(Alex))
+    }
+
+    @Test
+    fun `an image that a screen found deleted is no longer kept`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        kept.write(Alex, List(3, ::image))
+        keeper()
+
+        gone.report("i1")
+        runCurrent()
+
+        assertEquals(listOf(image(0), image(2)), keptBy(Alex))
     }
 
     @Test

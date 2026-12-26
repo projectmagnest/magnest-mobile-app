@@ -119,4 +119,14 @@ class CollectionsViewModelTest {
 
         assertEquals(CollectionsUxState.Loading, vm.uiState.value)
     }
+
+    @Test
+    fun `a collection that turned out to be deleted leaves the list`() = runMainTest {
+        val vm = vm()
+        interactor.answer(Unsorted, collection(1), collection(2))
+
+        interactor.gone.value = setOf("c1")
+
+        assertEquals(listOf(null, "c2"), vm.ids)
+    }
 }

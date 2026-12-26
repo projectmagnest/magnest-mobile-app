@@ -26,6 +26,9 @@ class KeptLibrary internal constructor(files: LocalFiles, json: Json) {
 
     internal suspend fun write(owner: SessionOwner, images: List<ServerImage>) = content.write(owner, images.map { it.toDto() })
 
+    internal suspend fun remove(owner: SessionOwner, ids: Set<String>) =
+        content.update(owner) { images -> images.filterNot { it.id in ids } }
+
     internal suspend fun isEmpty(owner: SessionOwner): Boolean = content.isEmpty(owner)
 
     /** Returns whether anything of another owner was there. */

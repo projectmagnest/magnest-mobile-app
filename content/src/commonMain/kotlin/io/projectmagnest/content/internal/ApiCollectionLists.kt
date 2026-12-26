@@ -8,7 +8,9 @@ import io.projectmagnest.apiclient.apis.CollectionsApi
 import io.projectmagnest.apiclient.apis.LibraryApi
 import io.projectmagnest.apiclient.models.Collection
 import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
+import io.projectmagnest.content.GoneContent
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.network.ApiClient
@@ -19,12 +21,35 @@ import kotlinx.serialization.json.Json
 /** `GET /api/v1/collections`; for the first page also `/library/counts` and `/library/unsorted/items`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiCollectionLists internal constructor(private val api: ApiClient) : CollectionLists {
+class ApiCollectionLists internal constructor(private val api: ApiClient, private val gone: GoneContent) : CollectionLists {
 
     override suspend fun page(cursor: String?, size: Int): ListPageResult<CollectionEntry> =
         api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
             collections(server.baseUrl, cursor, size, api.json)
+        }.also { result ->
+            if (result is ListPageResult.Loaded) gone.onListed(result.items.mapNotNull { (it as? CollectionEntry.Collection)?.id })
         }
+
+    override suspend fun entry(id: String?): CollectionEntryResult =
+        api.exchange(onFailure = { CollectionEntryResult.Failed(ListFailure.Unavailable) }) { server ->
+            if (id == null) {
+                when (val result = unsorted(server.baseUrl, api.json)) {
+                    is ListPageResult.Loaded -> CollectionEntryResult.Loaded(result.items.single())
+                    is ListPageResult.Failed -> CollectionEntryResult.Failed(result.failure)
+                    ListPageResult.CursorExpired -> CollectionEntryResult.Failed(ListFailure.Unavailable)
+                }
+            } else {
+                collection(server.baseUrl, id, api.json)
+            }
+        }
+}
+
+/** `GET /api/v1/collections/{id}`. */
+internal suspend fun HttpClient.collection(baseUrl: String, id: String, json: Json): CollectionEntryResult {
+    val answer = CollectionsApi(baseUrl, this).getCollection(id)
+    if (answer.success) return CollectionEntryResult.Loaded(answer.body().toDomain())
+    val refusal = answer.refusal(null, json) as? ListPageResult.Failed
+    return CollectionEntryResult.Failed(refusal?.failure ?: ListFailure.Unavailable)
 }
 
 /** The first page is complete or fails as a whole: a list without Unsorted would look as if it were empty. */

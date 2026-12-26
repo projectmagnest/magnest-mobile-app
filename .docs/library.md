@@ -22,8 +22,9 @@ leads to the Library, and from there out of the app.
 
 | Constant | Value | Where |
 |---|---|---|
-| Images loaded at once while scrolling | 50 | `LibraryBindings` |
-| Next images are asked for | 20 before the end | `LibraryBindings` |
+| Images loaded at once while scrolling | 50 | `ContentBindings` |
+| Next images are asked for | 20 before the end | `ContentBindings` |
+| Rows loaded again after Android closed the app | up to 1000 | `LiveList` |
 | Images kept on the phone | 300 | `LibraryKeeper` |
 | Room for previews | 250 MB, the least recently used are removed first | `ImageLoaderBindings` |
 
@@ -41,7 +42,8 @@ leads to the Library, and from there out of the app.
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
 | 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
-| 13 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
+| 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
+| 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
 
 Deliberately invisible — do not file as bugs: opening an image and the "…" menu do not exist yet. An image without a title is
 read out as "Image without a title".

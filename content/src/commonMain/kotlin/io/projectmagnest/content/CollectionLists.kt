@@ -26,4 +26,12 @@ sealed interface CollectionEntry {
 interface CollectionLists {
     /** In the server's order, the collection with the newest addition first. The first page starts with [CollectionEntry.Unsorted]. */
     suspend fun page(cursor: String?, size: Int): ListPageResult<CollectionEntry>
+
+    /** One entry as it is now. @param id `null` for Unsorted. */
+    suspend fun entry(id: String?): CollectionEntryResult
+}
+
+sealed interface CollectionEntryResult {
+    data class Loaded(val entry: CollectionEntry) : CollectionEntryResult
+    data class Failed(val failure: ListFailure) : CollectionEntryResult
 }

@@ -5,12 +5,16 @@ import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerImage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /** The only thing the library ViewModel talks to. */
 interface LibraryInteractor : ContentSession {
 
     /** Images of this phone that are not in the library yet, also those that need the user (MOB-IMG-12). */
     val openUploads: Flow<Int>
+
+    /** Images that turned out to be deleted on the server, see `GoneContent`. */
+    val gone: StateFlow<Set<String>>
 
     /** The newest images as they were kept on the phone, again after every change. Empty when nothing is kept. */
     fun kept(owner: SessionOwner): Flow<List<ServerImage>>

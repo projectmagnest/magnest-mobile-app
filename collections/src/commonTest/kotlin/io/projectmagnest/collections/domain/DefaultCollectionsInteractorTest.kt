@@ -6,12 +6,17 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.collections.domain.kept.CollectionsKeeper
 import io.projectmagnest.collections.domain.kept.KeptCollections
 import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerContact
+import io.projectmagnest.content.ServerImage
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
 import io.projectmagnest.files.local.LocalFiles
@@ -37,15 +42,25 @@ class DefaultCollectionsInteractorTest {
     private val auth = FakeAuth(alex.signedIn())
     private var answer: ListPageResult<CollectionEntry> = ListPageResult.Loaded(entries(2), null)
 
+    private val grids = mutableListOf<ImageGrid>()
+
     private fun entries(collections: Int): List<CollectionEntry> = listOf(CollectionEntry.Unsorted(3, listOf("u1", "u2"))) +
         List(collections) { CollectionEntry.Collection("c$it", "Name $it", "Words".takeIf { _ -> it == 0 }, 5L + it, listOf("i$it")) }
 
     /** Each call is a new start of the app over the same [files]. */
     private fun TestScope.interactor(): DefaultCollectionsInteractor {
         val kept = KeptCollections(files, Json)
-        val keeper = CollectionsKeeper(auth, kept, backgroundScope).also { it.start() }
+        val gone = GoneContent()
+        val keeper = CollectionsKeeper(auth, kept, gone, backgroundScope).also { it.start() }
         val lists = object : CollectionLists {
             override suspend fun page(cursor: String?, size: Int) = answer
+            override suspend fun entry(id: String?) = CollectionEntryResult.Failed(ListFailure.Gone)
+        }
+        val images = object : ImageLists {
+            override suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> {
+                grids += grid
+                return ListPageResult.Failed(ListFailure.Gone)
+            }
         }
         val session = object : ContentSession {
             override val source = MutableStateFlow<ContentSource?>(null)
@@ -56,7 +71,15 @@ class DefaultCollectionsInteractorTest {
             override val current = MutableStateFlow<Server?>(Server("http://nas/", id = "key/1"))
         }
         runCurrent()
-        return DefaultCollectionsInteractor(lists, kept, keeper, FileUrlResolver(FilesConfig("api/v1/items/"), servers), session)
+        return DefaultCollectionsInteractor(
+            lists,
+            images,
+            kept,
+            keeper,
+            FileUrlResolver(FilesConfig("api/v1/items/"), servers),
+            gone,
+            session,
+        )
     }
 
     @Test
@@ -119,6 +142,34 @@ class DefaultCollectionsInteractorTest {
         runCurrent()
 
         assertEquals(emptyMap(), files.files)
+    }
+
+    /** Otherwise it would be back after a start without the server. */
+    @Test
+    fun `a deleted collection is not kept either`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+
+        interactor.entry("c0")
+        runCurrent()
+
+        assertEquals(entries(2).filterNot { (it as? CollectionEntry.Collection)?.id == "c0" }, interactor().kept(alex).first())
+    }
+
+    /** MOB-LIB-6. */
+    @Test
+    fun `a deleted collection is noticed by its images or its entry and Unsorted cannot be deleted`() = runTest {
+        val interactor = interactor()
+        interactor.loadImages(null, null, 50)
+        interactor.entry(null)
+        assertEquals(emptySet(), interactor.gone.value)
+
+        interactor.loadImages("a", null, 50)
+        interactor.entry("b")
+
+        assertEquals(setOf("a", "b"), interactor.gone.value)
+        assertEquals(listOf(ImageGrid.Unsorted, ImageGrid.Collection("a")), grids)
     }
 }
 

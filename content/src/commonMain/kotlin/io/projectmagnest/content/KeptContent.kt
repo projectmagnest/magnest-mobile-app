@@ -8,9 +8,12 @@ import io.projectmagnest.libcommon.text.UrlEncoder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
@@ -27,6 +30,7 @@ class KeptContent<T : Any>(
     private class Snapshot<T>(val owner: SessionOwner, val content: T)
 
     private val logTag = logTag()
+    private val guard = Mutex()
     private val written = MutableStateFlow<Snapshot<T>?>(null)
 
     /** `null` while nothing is kept, or nothing readable; again after every change. */
@@ -35,7 +39,16 @@ class KeptContent<T : Any>(
         .map { snapshot -> snapshot?.takeIf { it.owner == owner }?.content }
         .distinctUntilChanged()
 
-    suspend fun write(owner: SessionOwner, content: T) {
+    suspend fun write(owner: SessionOwner, content: T) = guard.withLock { store(owner, content) }
+
+    /** Changes what is kept, if there is something. */
+    suspend fun update(owner: SessionOwner, change: (T) -> T) = guard.withLock {
+        val before = of(owner).first() ?: return@withLock
+        val after = change(before)
+        if (after != before) store(owner, after)
+    }
+
+    private suspend fun store(owner: SessionOwner, content: T) {
         files.write(folder, fileName(owner), json.encodeToString(serializer, content))
         written.value = Snapshot(owner, content)
     }

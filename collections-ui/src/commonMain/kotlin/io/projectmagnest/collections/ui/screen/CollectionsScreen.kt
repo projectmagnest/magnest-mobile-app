@@ -2,6 +2,7 @@ package io.projectmagnest.collections.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -60,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** MOB-LIB-5: every collection with a few of its images. */
 @Composable
-fun CollectionsScreen(modifier: Modifier = Modifier, viewModel: CollectionsViewModel = metroViewModel()) {
+fun CollectionsScreen(onOpen: (id: String?) -> Unit, modifier: Modifier = Modifier, viewModel: CollectionsViewModel = metroViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val title = stringResource(Res.string.collections_title)
@@ -72,7 +73,7 @@ fun CollectionsScreen(modifier: Modifier = Modifier, viewModel: CollectionsViewM
         onClose = viewModel::onNoticeDismissed,
         onDismiss = viewModel::onNoticeDismissed,
     )
-    CollectionsContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, modifier)
+    CollectionsContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onOpen, modifier)
 }
 
 @Composable
@@ -81,6 +82,7 @@ private fun CollectionsContent(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onLastVisibleIndex: (Int) -> Unit,
+    onOpen: (id: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
@@ -96,13 +98,18 @@ private fun CollectionsContent(
             modifier = modifier,
         )
         is CollectionsUxState.Content -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
-            CollectionList(uiState, onRetry, onLastVisibleIndex)
+            CollectionList(uiState, onRetry, onLastVisibleIndex, onOpen)
         }
     }
 }
 
 @Composable
-private fun CollectionList(content: CollectionsUxState.Content, onRetry: () -> Unit, onLastVisibleIndex: (Int) -> Unit) {
+private fun CollectionList(
+    content: CollectionsUxState.Content,
+    onRetry: () -> Unit,
+    onLastVisibleIndex: (Int) -> Unit,
+    onOpen: (id: String?) -> Unit,
+) {
     val dimens = MagnestTheme.dimens
     val state = rememberLazyListState()
     // The list holds on to the entry it shows first. At the top that would hide what moved above it.
@@ -118,7 +125,7 @@ private fun CollectionList(content: CollectionsUxState.Content, onRetry: () -> U
         verticalArrangement = Arrangement.spacedBy(dimens.screenEdge),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(content.cards, key = { it.id.orEmpty() }, contentType = { "collection" }) { CollectionCard(it, content.contactTimes) }
+        items(content.cards, key = { it.id.orEmpty() }, contentType = { "collection" }) { CollectionCard(it, content.contactTimes, onOpen) }
         if (content.isEmpty) item(key = "empty") { NoCollections() }
         pagingFooter(content.paging, loadingMore, loadMoreFailed, retry, onRetry)
     }
@@ -126,7 +133,7 @@ private fun CollectionList(content: CollectionsUxState.Content, onRetry: () -> U
 }
 
 @Composable
-private fun CollectionCard(card: CollectionCard, contactTimes: Int) {
+private fun CollectionCard(card: CollectionCard, contactTimes: Int, onOpen: (id: String?) -> Unit) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     val shape = RoundedCornerShape(dimens.radiusLarge)
@@ -136,8 +143,8 @@ private fun CollectionCard(card: CollectionCard, contactTimes: Int) {
             .clip(shape)
             .background(colors.background)
             .border(dimens.borderWidth, colors.outline, shape)
-            // Read out as one: the name and the number. The previews say nothing that these do not.
-            .semantics(mergeDescendants = true) {}
+            // Read out as one button: the name and the number. The previews say nothing that these do not.
+            .clickable(role = Role.Button) { onOpen(card.id) }
             .padding(dimens.spaceRegular),
         verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
     ) {
@@ -208,14 +215,14 @@ private val PreviewCards = listOf(
 
 @ReferenceDevicePreview
 @Composable
-private fun CollectionsContentPreview() = MagnestTheme { CollectionsContent(CollectionsUxState.Content(PreviewCards), {}, {}, {}) }
+private fun CollectionsContentPreview() = MagnestTheme { CollectionsContent(CollectionsUxState.Content(PreviewCards), {}, {}, {}, {}) }
 
 @ReferenceDevicePreview
 @Composable
 private fun CollectionsEmptyPreview() = MagnestTheme {
-    CollectionsContent(CollectionsUxState.Content(PreviewCards.take(1), isEmpty = true), {}, {}, {})
+    CollectionsContent(CollectionsUxState.Content(PreviewCards.take(1), isEmpty = true), {}, {}, {}, {})
 }
 
 @ReferenceDevicePreview
 @Composable
-private fun CollectionsFailurePreview() = MagnestTheme { CollectionsContent(CollectionsUxState.Failure(), {}, {}, {}) }
+private fun CollectionsFailurePreview() = MagnestTheme { CollectionsContent(CollectionsUxState.Failure(), {}, {}, {}, {}) }

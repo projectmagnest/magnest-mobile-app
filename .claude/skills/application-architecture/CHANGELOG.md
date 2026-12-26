@@ -8,6 +8,8 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- PRJ-DATA-03: content that is gone, and places that survive the end of the process (MOB-LIB-6)
+- PRJ-SAVE-16: amended, "+" names the collection through an entry that is not exported (MOB-LIB-3)
 - PRJ-DATA-01: `KeptContent` does the work, the feature owns its DTO; PRJ-DATA-02: `CollectionLists`, `ListPageResult` (MOB-LIB-5, 13)
 - PRJ-DATA-02: the new `:content` module, shared by the library and collections (MOB-LIB-2, 5, 6); KMP-03: `:content` is headless; PRJ-SRV-11 points to it
 - PRJ-SAVE-22: several images: places, marks, what "Done" applies to (MOB-IMG-7)

@@ -51,6 +51,7 @@ fun AppStatusBar(
     modifier: Modifier = Modifier,
     onMenuClick: (() -> Unit)? = null,
     menuContentDescription: String? = null,
+    backContentDescription: String? = null,
 ) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
@@ -67,7 +68,7 @@ fun AppStatusBar(
         ) {
             val onBack = config.onBack
             if (onBack != null) {
-                BarIconButton(MagnestIcons.ArrowBack, contentDescription = null, onClick = onBack)
+                BarIconButton(MagnestIcons.ArrowBack, backContentDescription, onClick = onBack)
             } else {
                 Spacer(Modifier.width(dimens.spaceMedium))
             }

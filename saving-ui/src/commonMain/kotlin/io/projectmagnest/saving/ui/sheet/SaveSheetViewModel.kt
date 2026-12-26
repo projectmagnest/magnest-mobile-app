@@ -34,6 +34,7 @@ import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveServer
 import io.projectmagnest.saving.domain.draft.DraftImage
 import io.projectmagnest.saving.domain.draft.DraftResult
+import io.projectmagnest.saving.ui.SaveInto
 import io.projectmagnest.saving.ui.crop.CropEditing
 import io.projectmagnest.saving.ui.crop.CropHandle
 import io.projectmagnest.uploadqueue.SaveQuality
@@ -171,7 +172,7 @@ class SaveSheetViewModel(
 
     // region intents
 
-    override fun onImagesShared(addresses: List<String>) {
+    override fun onImagesShared(addresses: List<String>, into: SaveInto?) {
         if (this.addresses != null) return
         this.addresses = addresses
         mState.upd { copy(images = List(addresses.size) { null }) }
@@ -184,7 +185,7 @@ class SaveSheetViewModel(
             mState.upd { copy(isConnected = isConnected) }
             if (!isConnected) return@launch
             copyJob = viewModelScope.launch { copyAll(addresses) }
-            launch { followChoices() }
+            launch { followChoices(into) }
             followServer()
         }
     }
@@ -343,11 +344,26 @@ class SaveSheetViewModel(
         }
     }
 
-    private suspend fun followChoices() = interactor.choices.collect { known ->
+    private suspend fun followChoices(into: SaveInto?) = interactor.choices.collect { known ->
         mState.upd {
             // The first ones are what the last save left; later ones come from this sheet.
-            if (choices == null) copy(choices = known, lastCollectionId = known.lastCollectionId) else copy(choices = known)
+            when {
+                choices != null -> copy(choices = known)
+                into != null -> copy(
+                    choices = known.knowing(into),
+                    lastCollectionId = into.collectionId,
+                    pick = pick ?: Pick(into.collectionId),
+                )
+                else -> copy(choices = known, lastCollectionId = known.lastCollectionId)
+            }
         }
+    }
+
+    /** A new collection may be missing in what the phone remembers, until the server has answered. */
+    private fun SaveChoices.knowing(into: SaveInto): SaveChoices {
+        val id = into.collectionId ?: return this
+        if (into.name == null || collections.any { it.id == id }) return this
+        return copy(collections = listOf(SaveCollection(id, into.name)) + collections)
     }
 
     private suspend fun followServer() = interactor.server.collectLatest { server ->

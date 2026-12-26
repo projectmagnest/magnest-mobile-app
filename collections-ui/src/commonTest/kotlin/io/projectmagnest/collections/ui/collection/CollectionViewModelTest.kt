@@ -1,0 +1,116 @@
+package io.projectmagnest.collections.ui.collection
+
+import androidx.lifecycle.SavedStateHandle
+import io.projectmagnest.collections.ui.api.CollectionsRoutes
+import io.projectmagnest.collections.ui.screen.FakeCollectionsInteractor
+import io.projectmagnest.collections.ui.screen.Unsorted
+import io.projectmagnest.collections.ui.screen.collection
+import io.projectmagnest.content.CollectionEntryResult
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.ServerContact
+import io.projectmagnest.coretesting.runMainTest
+import io.projectmagnest.libcommon.paging.PagingConfig
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** MOB-LIB-6: inside a collection and in Unsorted. */
+class CollectionViewModelTest {
+
+    private val interactor = FakeCollectionsInteractor()
+    private val mountains = SavedStateHandle(mapOf(CollectionsRoutes.ARG_ID to "c1"))
+
+    private fun vm(savedState: SavedStateHandle = mountains) =
+        CollectionViewModel(savedState, interactor, PagingConfig(pageSize = 10, prefetchDistance = 2))
+
+    private val CollectionViewModel.body get() = uiState.value.body
+    private val CollectionViewModel.shown
+        get() = assertIs<CollectionBody.Content>(body).tiles.map { it.id.drop(1).toInt() }
+
+    @Test
+    fun `name and number are there at once and the server corrects them`() = runMainTest {
+        interactor.keptEntries.value = listOf(Unsorted, collection(1))
+        interactor.entries["c1"] = CollectionEntryResult.Failed(ListFailure.Unavailable)
+        val vm = vm()
+        assertEquals(CollectionHeader("Name 1", 5, null), vm.uiState.value.header)
+        assertEquals(CollectionBody.Loading, vm.body)
+
+        interactor.answerImages(0..2)
+        assertEquals(listOf(0, 1, 2), vm.shown)
+        interactor.entries["c1"] = CollectionEntryResult.Loaded(collection(1).copy(name = "Hills", description = "Ridges", imageCount = 3))
+        vm.onRefresh()
+
+        assertEquals(CollectionHeader("Hills", 3, "Ridges"), vm.uiState.value.header)
+        assertEquals(listOf<String?>("c1", "c1"), interactor.imageLoads.map { it.first })
+    }
+
+    @Test
+    fun `Unsorted is a grid like the others`() = runMainTest {
+        interactor.entries[null] = CollectionEntryResult.Loaded(Unsorted)
+        val vm = vm(SavedStateHandle())
+        interactor.answerImages(0..1)
+
+        assertEquals(CollectionUxState(null, CollectionHeader("", 2, null), vm.body), vm.uiState.value)
+        assertEquals(listOf<String?>(null), interactor.imageLoads.map { it.first })
+    }
+
+    @Test
+    fun `an empty collection says so and can be pulled down`() = runMainTest {
+        val vm = vm()
+        interactor.answerImages(ListPageResult.Loaded(emptyList(), null))
+        assertEquals(CollectionBody.Empty(), vm.body)
+
+        vm.onRefresh()
+        assertEquals(CollectionBody.Empty(isRefreshing = true), vm.body)
+    }
+
+    @Test
+    fun `a collection that is deleted while it is open says so`() = runMainTest {
+        val vm = vm()
+        interactor.answerImages(0..2)
+
+        interactor.gone.value = setOf("c1")
+
+        assertEquals(CollectionBody.Gone, vm.body)
+    }
+
+    @Test
+    fun `without a server it says what is missing and goes on by itself`() = runMainTest {
+        interactor.keptEntries.value = listOf(collection(1))
+        val vm = vm()
+        interactor.contact.value = ServerContact(1, isLost = true)
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+        assertEquals(CollectionBody.Failure(), vm.body)
+        assertEquals("Name 1", vm.uiState.value.header?.name)
+
+        interactor.contact.value = ServerContact(2)
+        interactor.answerImages(0..0)
+
+        assertEquals(listOf(0), vm.shown)
+    }
+
+    @Test
+    fun `a failed reload keeps the images`() = runMainTest {
+        val vm = vm()
+        interactor.answerImages(0..2)
+        vm.onRefresh()
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+
+        assertEquals(listOf(0, 1, 2), vm.shown)
+        assertTrue(assertIs<CollectionBody.Content>(vm.body).hasRefreshFailed)
+    }
+
+    @Test
+    fun `after Android closed the app the grid waits until the old place is there`() = runMainTest {
+        vm().onLastVisibleIndex(12)
+
+        val vm = vm()
+        interactor.answerImages(0..9, next = "n")
+        assertEquals(CollectionBody.Loading, vm.body)
+        interactor.answerImages(10..14)
+
+        assertEquals((0..14).toList(), vm.shown)
+    }
+}

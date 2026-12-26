@@ -2,9 +2,12 @@ package io.projectmagnest.collections.domain
 
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.ServerImage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /** The only thing the ViewModels of the collections talk to. */
 interface CollectionsInteractor : ContentSession {
@@ -14,6 +17,15 @@ interface CollectionsInteractor : ContentSession {
 
     /** Unsorted first, then the collection with the newest addition. The first page is also kept on the phone for [owner]. */
     suspend fun loadPage(owner: SessionOwner, cursor: String?, size: Int): ListPageResult<CollectionEntry>
+
+    /** One entry as it is now. @param id `null` for Unsorted. */
+    suspend fun entry(id: String?): CollectionEntryResult
+
+    /** The images of a collection, the newest addition first. @param id `null` for Unsorted. */
+    suspend fun loadImages(id: String?, cursor: String?, size: Int): ListPageResult<ServerImage>
+
+    /** Collections and images that turned out to be deleted on the server, see `GoneContent`. */
+    val gone: StateFlow<Set<String>>
 
     /** The small preview of an image at the server's current address. Not to be stored (IMG-03). */
     fun previewUrl(imageId: String): String?

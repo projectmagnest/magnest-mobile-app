@@ -52,6 +52,22 @@
             </intent-filter>
         </activity>
 
+        <!--
+          "+" in the app opens the same window. Not exported: only here the intent may name the collection the images go to (MOB-LIB-3).
+        -->
+        <activity-alias
+            android:name=".AddImagesActivity"
+            android:exported="false"
+            android:targetActivity=".ShareActivity">
+            <intent-filter>
+                <action android:name="io.projectmagnest.action.ADD_IMAGES" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- The return address of the sign-in, fixed by the server (CORE-AUTH-13). Any app can call it: the answer is checked. -->
         <activity
             android:name=".SignInReturnActivity"

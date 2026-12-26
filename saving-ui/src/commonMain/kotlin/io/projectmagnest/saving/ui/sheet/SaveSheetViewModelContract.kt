@@ -1,6 +1,7 @@
 package io.projectmagnest.saving.ui.sheet
 
 import kotlinx.coroutines.flow.StateFlow
+import io.projectmagnest.saving.ui.SaveInto
 import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.Screenshot
 import io.projectmagnest.saving.domain.choices.CollectionName
@@ -145,7 +146,7 @@ interface SaveSheetViewModelContract : CropIntents {
     var uiCallbacks: UiCallbacks?
 
     /** The images the window was opened with. Called again after a rotation, which changes nothing. */
-    fun onImagesShared(addresses: List<String>)
+    fun onImagesShared(addresses: List<String>, into: SaveInto? = null)
 
     fun onSearchChange(text: String)
 

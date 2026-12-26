@@ -1,6 +1,7 @@
 package io.projectmagnest.shared
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import dev.zacsweers.metro.createGraphFactory
@@ -49,16 +50,18 @@ public class SharedApp(context: Context, isDebug: Boolean, uploadNotifications: 
      * The sheet for images another app shares, in a window that lies over that app.
      *
      * @param images their addresses. They come from outside and are checked before anything is read.
+     * @param ownIntent the intent the window was opened with, if it came from this app itself: it names the collection the user adds to.
      * @param onSaved the sheet is gone and a short message is left at the bottom.
      */
     @Composable
     public fun ShareContent(
         images: List<String>,
+        ownIntent: Intent?,
         onSaved: () -> Unit,
         onClose: () -> Unit,
         onConnect: () -> Unit,
         onSeeUploads: () -> Unit,
     ) {
-        ShareRoot(graph, images, onSaved, onClose, onConnect, onSeeUploads)
+        ShareRoot(graph, images, ownIntent?.saveInto(), onSaved, onClose, onConnect, onSeeUploads)
     }
 }

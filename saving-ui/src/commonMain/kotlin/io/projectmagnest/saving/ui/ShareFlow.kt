@@ -16,6 +16,7 @@ import io.projectmagnest.saving.ui.sheet.SaveSheet
  * what the other app sent.
  *
  * @param images addresses of the shared images, as the other app sent them.
+ * @param into the place the images were added from; `null`: the one of the last save is chosen.
  * @param onSaved only the short message at the bottom is left: the window may become as small as that.
  * @param onClose the window has nothing left to do.
  * @param onConnect to the app, to connect to a server.
@@ -24,6 +25,7 @@ import io.projectmagnest.saving.ui.sheet.SaveSheet
 @Composable
 fun ShareFlow(
     images: List<String>,
+    into: SaveInto?,
     onSaved: () -> Unit,
     onClose: () -> Unit,
     onConnect: () -> Unit,
@@ -37,6 +39,6 @@ fun ShareFlow(
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
-        composable(SavingRoutes.SHEET) { SaveSheet(images, onSaved, onClose, onConnect, onSeeUploads) }
+        composable(SavingRoutes.SHEET) { SaveSheet(images, into, onSaved, onClose, onConnect, onSeeUploads) }
     }
 }

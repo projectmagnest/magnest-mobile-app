@@ -11,17 +11,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * @param isPulled the last load was asked for by pulling the list down.
  * @param isNoticeSeen the user closed the message about the last failed reload.
  * @param contact `null` until it is known.
+ * @param isRestoring the rows up to the user's old place are not all here yet, see [LiveList.restore].
  */
 data class LiveListState<out T, out F>(
     val paging: PagingState<T, F> = PagingState(),
     val isPulled: Boolean = false,
     val isNoticeSeen: Boolean = false,
     val contact: ServerContact? = null,
+    val isRestoring: Boolean = false,
 ) {
     /** Only what the user asked for shows an indicator. */
     val isRefreshing: Boolean get() = isPulled && paging.isRefreshing
@@ -56,18 +59,56 @@ class LiveList<K : Any, T : Any, F : Any>(
     private var lastVisibleIndex = 0
     private var isReloadWaiting = false
 
+    /** The place that is being restored, until it is there. */
+    private var wanted: Int? = null
+    private var isShown = false
+
     val state: StateFlow<LiveListState<T, F>> = combine(flags, pager.state, ::toState)
         .stateIn(scope, SharingStarted.Eagerly, toState(flags.value, pager.state.value))
 
     private fun toState(flags: Flags, paging: PagingState<T, F>) =
-        LiveListState(paging, flags.isPulled, flags.isNoticeSeen, flags.contact)
+        LiveListState(
+            paging,
+            flags.isPulled,
+            flags.isNoticeSeen,
+            flags.contact,
+            isRestoring = wanted.let {
+                it != null && !has(it, paging)
+            },
+        )
+
+    private fun has(index: Int, paging: PagingState<T, F>) =
+        maxOf(paging.items.size, rowsBesides()) > index || paging.endReached || paging.appendFailure != null
+
+    init {
+        scope.launch {
+            pager.state.collect { paging ->
+                val index = wanted ?: return@collect
+                if (has(index, paging)) wanted = null else pager.onLastVisibleIndex(index)
+            }
+        }
+    }
+
+    /**
+     * Android closed the app while the user was at [index]: loads until that row is there. Call it before the first [show]. The screen
+     * waits while [LiveListState.isRestoring]; a shorter list would forget the place.
+     */
+    fun restore(index: Int) {
+        wanted = index.coerceAtMost(MAX_RESTORED)
+        lastVisibleIndex = index
+    }
 
     /** Loads the list of [key]. An equal key does nothing. */
-    fun show(key: K) = pager.submitKey(key)
+    fun show(key: K) {
+        isShown = true
+        pager.submitKey(key)
+    }
 
     /** Another list follows, or none: what the user did to this one no longer counts. */
     fun leave() {
         flags.update { Flags(contact = it.contact) }
+        if (!isShown) return
+        wanted = null
         lastVisibleIndex = 0
         isReloadWaiting = false
     }
@@ -108,5 +149,10 @@ class LiveList<K : Any, T : Any, F : Any>(
         lastVisibleIndex = index
         if (isReloadWaiting && staysInPlace(index)) reload()
         pager.onLastVisibleIndex(index)
+    }
+
+    private companion object {
+        /** Further down, the grid starts at the last row that was loaded again: that many requests would take too long. */
+        const val MAX_RESTORED = 1000
     }
 }

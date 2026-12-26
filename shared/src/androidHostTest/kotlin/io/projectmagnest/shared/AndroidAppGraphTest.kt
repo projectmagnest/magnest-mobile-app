@@ -6,6 +6,7 @@ import io.projectmagnest.uploadqueue.UploadSettings
 import android.content.ContextWrapper
 import android.content.Intent
 import dev.zacsweers.metro.createGraphFactory
+import io.projectmagnest.collections.domain.kept.CollectionsKeeper
 import io.projectmagnest.libcommon.build.AppBuild
 import io.projectmagnest.libcommon.lifecycle.AndroidAppForegroundWatch
 import io.projectmagnest.library.domain.kept.LibraryKeeper
@@ -30,7 +31,7 @@ class AndroidAppGraphTest {
 
     @Test
     fun `the start destination's ViewModel comes from the graph`() {
-        assertContains(graph.viewModelProviders.keys, LibraryViewModel::class)
+        assertContains(graph.assistedFactoryProviders.keys, LibraryViewModel::class)
     }
 
     @Test
@@ -46,6 +47,11 @@ class AndroidAppGraphTest {
     @Test
     fun `what is kept of another user's library is deleted without a screen`() {
         assertEquals(1, graph.startupTasks.count { it is LibraryKeeper })
+    }
+
+    @Test
+    fun `what is kept of another user's collections is deleted without a screen`() {
+        assertEquals(1, graph.startupTasks.count { it is CollectionsKeeper })
     }
 
     @Test

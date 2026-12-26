@@ -15,4 +15,17 @@
     <string name="collections_refresh_failed">Your collections could not be refreshed</string>
     <string name="collections_loading_more">Loading more…</string>
     <string name="collections_load_more_failed">More collections could not be loaded.</string>
+    <string name="collections_add">Add images from this phone</string>
+    <string name="collections_untitled">Image without a title</string>
+    <string name="collections_images_failure_title">The images could not be loaded</string>
+    <string name="collections_images_failure_message">The images of a collection need your server, and it does not answer. They appear as soon as it does.</string>
+    <string name="collections_images_refresh_failed">The images could not be refreshed</string>
+    <string name="collections_images_load_more_failed">More images could not be loaded.</string>
+    <string name="collections_collection_empty_title">No images yet</string>
+    <string name="collections_collection_empty_message">Add images with “+”, or choose this collection when you share them from another app.</string>
+    <string name="collections_unsorted_empty_title">Nothing unsorted</string>
+    <string name="collections_unsorted_empty_message">Images that are in no collection appear here.</string>
+    <string name="collections_gone_title">This collection no longer exists</string>
+    <string name="collections_gone_message">It was deleted, for example in the web app. Its images may still be in your library.</string>
+    <string name="collections_gone_action">Back to collections</string>
 </resources>

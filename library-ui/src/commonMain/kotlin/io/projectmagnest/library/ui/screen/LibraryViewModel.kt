@@ -1,12 +1,16 @@
 package io.projectmagnest.library.ui.screen
 
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.ListFailure
@@ -18,7 +22,7 @@ import io.projectmagnest.images.ui.toTile
 import io.projectmagnest.libcommon.paging.PagingConfig
 import io.projectmagnest.libcommon.paging.PagingState
 import io.projectmagnest.library.domain.LibraryInteractor
-import io.projectmagnest.library.domain.di.LibraryPaging
+import io.projectmagnest.content.di.ImagePaging
 import io.projectmagnest.libui.base.BaseViewModel
 import io.projectmagnest.libui.base.state.ViewModelState
 import io.projectmagnest.libui.base.state.upd
@@ -40,14 +44,21 @@ import kotlinx.coroutines.launch
  *
  * When the list is loaded again, [LiveList] decides.
  */
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+@AssistedInject
 class LibraryViewModel(
+    @Assisted private val savedState: SavedStateHandle,
     private val interactor: LibraryInteractor,
-    @LibraryPaging pagingConfig: PagingConfig,
+    @ImagePaging pagingConfig: PagingConfig,
 ) : BaseViewModel(),
     LibraryViewModelContract {
+
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(LibraryViewModel::class)
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): LibraryViewModel = create(extras.createSavedStateHandle())
+        fun create(savedState: SavedStateHandle): LibraryViewModel
+    }
 
     /** @param kept `null` until it was read. */
     private data class State(val source: ContentSource? = null, val kept: List<ServerImage>? = null) : ViewModelState
@@ -62,12 +73,13 @@ class LibraryViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value))
+    override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
 
     override val openUploads: StateFlow<Int> = interactor.openUploads.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     init {
+        savedState.get<Int>(PLACE)?.let(list::restore)
         viewModelScope.launch { interactor.contact.collect(list::onContact) }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
@@ -96,13 +108,17 @@ class LibraryViewModel(
 
     override fun onNoticeDismissed() = list.dismissNotice()
 
-    override fun onLastVisibleIndex(index: Int) = list.onLastVisibleIndex(index)
+    override fun onLastVisibleIndex(index: Int) {
+        savedState[PLACE] = index
+        list.onLastVisibleIndex(index)
+    }
 
-    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>): LibraryUxState {
+    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, gone: Set<String>): LibraryUxState {
         if (state.source == null || state.kept == null) return LibraryUxState.Loading
         val paging = live.paging
-        val images = paging.items + state.kept.notYetIn(paging)
+        val images = (paging.items + state.kept.notYetIn(paging)).filter { it.id !in gone }
         return when {
+            images.isNotEmpty() && live.isRestoring -> LibraryUxState.Loading
             images.isNotEmpty() -> LibraryUxState.Content(
                 tiles = images.map { it.toTile(interactor.previewUrl(it.id)) },
                 paging = paging,
@@ -123,5 +139,10 @@ class LibraryViewModel(
         val last = paging.items.lastOrNull() ?: return this
         val loaded = paging.items.mapTo(HashSet()) { it.id }
         return filter { it.savedAt <= last.savedAt && it.id !in loaded }
+    }
+
+    private companion object {
+        /** The last row the user saw: Android may close the app. */
+        const val PLACE = "place"
     }
 }

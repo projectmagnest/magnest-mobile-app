@@ -41,6 +41,7 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.shared.message.HostBanner
 import io.projectmagnest.shared.resources.Res
+import io.projectmagnest.shared.resources.app_back
 import io.projectmagnest.shared.resources.app_menu
 
 /** Where the app opens: the launch screen, which waits for `StartupReadiness` and then leads on as the new root. */
@@ -114,13 +115,14 @@ internal fun AppNavHost(
                 val barConfig = statusBarController.config
                 val entry by navController.currentBackStackEntryAsState()
                 // The launch screen fills the window until the next screen has taken over: bars that came earlier would squeeze it.
-                val isMainPart = entry?.destination?.isMainPart() == true && !statusBarController.isFullBleed
+                val isMainPart = entry?.destination?.mainPart != null && !statusBarController.isFullBleed
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (barConfig != null) {
                         AppStatusBar(
                             config = barConfig,
                             onMenuClick = if (menuController.hasItems) menuController::open else null,
                             menuContentDescription = stringResource(Res.string.app_menu),
+                            backContentDescription = stringResource(Res.string.app_back),
                         )
                     }
                     if (isMainPart) banner.Show(navController)
@@ -170,7 +172,7 @@ internal fun AppNavHost(
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBetweenParts(): Boolean =
-    initialState.destination.isMainPart() && targetState.destination.isMainPart()
+    initialState.destination.mainPart.let { from -> from != null && targetState.destination.mainPart.let { it != null && it != from } }
 
 /** Without a transition: during one, the next screen would be there without its app bar, and then jump. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isLaunch(): Boolean = initialState.destination.route == START_ROUTE

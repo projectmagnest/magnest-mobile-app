@@ -239,6 +239,12 @@ feature's interactor extends `ContentSession` by delegation and adds what is its
 images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.
 <!-- origin: project -->
 
+**PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `GoneContent` (`:content`); every list leaves these ids
+out until the server lists them again, and the keepers take them out of what is on the phone. A paged screen stores its last visible row in the `SavedStateHandle` and calls `LiveList.restore` with
+it: the screen waits until that row is loaded again. *Why:* what is gone must not stay in another grid until its next reload; a grid that is
+drawn while it is still too short forgets its place.
+<!-- origin: project -->
+
 **DATA-47** — A mutation's response is written back into the relevant snapshot store so the previous screen
 repaints on return; that screen's own re-read follows and stays authoritative. *Why:* instant feedback without
 trusting the copy.

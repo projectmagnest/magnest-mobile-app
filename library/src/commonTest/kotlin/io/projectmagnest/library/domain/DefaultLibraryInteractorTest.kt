@@ -2,6 +2,7 @@ package io.projectmagnest.library.domain
 
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.GoneContent
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
@@ -33,9 +34,9 @@ class DefaultLibraryInteractorTest {
         val files = FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers())
         val kept = KeptLibrary(FakeLocalFiles(), Json)
         val lists = FakeImageLists(total = 60)
-        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), files, backgroundScope)
+        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), GoneContent(), files, backgroundScope)
         keeper.start()
-        return DefaultLibraryInteractor(lists, kept, keeper, files, session, uploads)
+        return DefaultLibraryInteractor(lists, kept, keeper, files, session, uploads, GoneContent())
     }
 
     @Test
