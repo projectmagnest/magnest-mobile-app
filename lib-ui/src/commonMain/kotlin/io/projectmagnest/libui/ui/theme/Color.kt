@@ -23,6 +23,7 @@ private object Palette {
     val Warning = hexColor("#F5B544") // warning
 
     val White = Color(0xFFFFFFFF)
+    val Black = Color(0xFF000000)
     val Ink = Color(0xFF1C1C1E)
     val InkSecondary = Color(0xFF3C3C43)
     val Grey = Color(0xFF8E8E93)
@@ -112,6 +113,9 @@ data class MagnestColors(
     val infoContainer: Color,
     val onInfoContainer: Color,
     val scrim: Color,
+    /** Behind an image that fills the screen, and the bars over it. The same in both colour sets: nothing competes with the image. */
+    val imageBackdrop: Color,
+    val onImageBackdrop: Color,
     val isLight: Boolean,
 )
 
@@ -197,6 +201,8 @@ private fun statusColors(dark: Boolean): MagnestColors {
         infoContainer = containerOf(Palette.Brand, dark),
         onInfoContainer = onContainerOf(Palette.Brand, dark),
         scrim = placeholder,
+        imageBackdrop = Palette.Black,
+        onImageBackdrop = Palette.NightInk,
         isLight = !dark,
     )
 }

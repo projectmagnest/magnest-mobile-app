@@ -134,7 +134,8 @@ when an endpoint without a body is called by a client that takes only JSON.
 **PRJ-NET-01** — Endpoints of the Magnest server are called through the classes generated in `:api-client`, created inside
 `api.exchange(onFailure) { server -> LibraryApi(server.baseUrl, this)… }`. The description in `api-client/openapi/` is a copy and is
 never edited; its README says where it comes from. A new tag is added to `apis` in `api-client/build.gradle.kts`. The tag "Items" does
-not compile with this generator (a query parameter named `in`) and needs a template fix first. Generated models with a token in them are
+not compile with this generator (a query parameter named `in`): its requests are written with `api.call` and use the generated models,
+as in `ApiImageDetails`. Generated models with a token in them are
 mapped at once: their `toString()` holds it. *Why:* one contract with the server, and every rule of the shared client still applies.
 <!-- origin: project -->
 

@@ -42,5 +42,8 @@ interface LibraryViewModelContract {
     /** From the full failure, the footer and the message about a failed refresh. */
     fun onRetry()
     fun onNoticeDismissed()
+
+    /** The user opens one of the images: called before the navigation. */
+    fun onOpen()
     fun onLastVisibleIndex(index: Int)
 }

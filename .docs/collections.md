@@ -13,6 +13,7 @@ updated with the code.
 | The list is there without a server | The first 100 collections stay on the phone, as they were the last time the server answered. Signing out, or another user, removes them |
 
 A tap opens a collection: its name, the number of images, the description, and the same grid as in the library, the newest addition first.
+A tap on an image opens the [item view](item-view.md).
 "+" adds images from the phone, and the sheet opens with this collection chosen; in Unsorted, with Unsorted chosen. The bar at the bottom
 stays, and a tap on "Collections" leads back to the list.
 
@@ -38,7 +39,7 @@ The images of a collection need the server. Without it, the name and the number 
 | 9 | "+" in a collection the phone does not know yet | It is chosen in the sheet nevertheless | `SaveSheetViewModelTest` |
 | 10 | Android closed the app far down in a collection | The grid is loaded up to that place, then shown there | `CollectionViewModelTest` |
 
-Deliberately invisible — do not file as bugs: creating, renaming and deleting collections, and opening an image, do not exist yet.
+Deliberately invisible — do not file as bugs: creating, renaming and deleting collections do not exist yet.
 
 ## Part 3 — for developers
 

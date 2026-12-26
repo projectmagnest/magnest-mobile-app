@@ -61,6 +61,11 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
 
     override fun previewUrl(imageId: String) = source.value?.let { "${it.address}$imageId" }
 
+    var opened: Triple<String?, String?, List<ServerImage>>? = null
+    override fun onOpen(id: String?, name: String?, images: List<ServerImage>) {
+        opened = Triple(id, name, images)
+    }
+
     fun answer(result: ListPageResult<CollectionEntry>) = loads.last().second.complete(result)
 
     fun answer(vararg entries: CollectionEntry, next: String? = null) = answer(ListPageResult.Loaded(entries.toList(), next))

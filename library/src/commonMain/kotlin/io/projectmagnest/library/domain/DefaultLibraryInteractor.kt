@@ -1,5 +1,7 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.OpenedGridHolder
+import io.projectmagnest.content.OpenedGrid
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -29,6 +31,7 @@ class DefaultLibraryInteractor internal constructor(
     private val keptLibrary: KeptLibrary,
     private val keeper: LibraryKeeper,
     private val files: FileUrlResolver,
+    private val opened: OpenedGridHolder,
     session: ContentSession,
     uploads: UploadQueue,
     goneContent: GoneContent,
@@ -48,4 +51,6 @@ class DefaultLibraryInteractor internal constructor(
     }
 
     override fun previewUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
+
+    override fun onOpen(images: List<ServerImage>) = opened.open(OpenedGrid(ImageGrid.Library, images))
 }

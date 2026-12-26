@@ -64,8 +64,8 @@ internal suspend fun HttpResponse<*>.refusal(cursor: String?, json: Json): ListP
 }
 
 private const val CURSOR_INVALID = "paging.cursor-invalid"
-private const val COLLECTION_NOT_FOUND = "content.collection-not-found"
-private const val SCOPE_MISSING = "auth.scope-missing"
+internal const val COLLECTION_NOT_FOUND = "content.collection-not-found"
+internal const val SCOPE_MISSING = "auth.scope-missing"
 
 internal fun GridImage.toDomain() = ServerImage(
     id = id,

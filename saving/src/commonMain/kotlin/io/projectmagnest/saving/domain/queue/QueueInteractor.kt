@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.owner
-import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.saving.domain.choices.RememberedChoices
 import io.projectmagnest.saving.domain.choices.SaveRules
 import io.projectmagnest.uploadqueue.QueuedUpload
@@ -31,16 +30,12 @@ interface QueueInteractor {
     suspend fun retry(id: String)
     suspend fun saveAnyway(id: String)
     suspend fun delete(id: String)
-
-    /** The large preview at the server's current address. Not to be stored (IMG-03). */
-    fun previewUrl(itemId: String): String?
 }
 
 @Inject
 @ContributesBinding(AppScope::class)
 class DefaultQueueInteractor internal constructor(
     private val queue: UploadQueue,
-    private val files: FileUrlResolver,
     auth: AuthManager,
     remembered: RememberedChoices,
 ) : QueueInteractor {
@@ -55,5 +50,4 @@ class DefaultQueueInteractor internal constructor(
     override suspend fun retry(id: String) = queue.retry(id)
     override suspend fun saveAnyway(id: String) = queue.saveAnyway(id)
     override suspend fun delete(id: String) = queue.delete(id)
-    override fun previewUrl(itemId: String): String? = files.fileUrl("$itemId/preview/medium")
 }

@@ -1,0 +1,24 @@
+package io.projectmagnest.item.domain
+
+import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.ImageDetailsResult
+import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.OpenedGrid
+import kotlinx.coroutines.flow.StateFlow
+
+/** The only thing the ViewModel of the item view talks to. */
+interface ItemInteractor : ContentSession {
+
+    /** Images that turned out to be deleted on the server, see `GoneContent`. */
+    val gone: StateFlow<Set<String>>
+
+    /** What the grid showed when the user opened [imageId]. `null` after Android closed the app. */
+    fun takeOpened(grid: ImageGrid, imageId: String): OpenedGrid?
+
+    /** The image as it is now, with its neighbours in [grid]. One that is deleted is also reported to every grid. */
+    suspend fun details(imageId: String, grid: ImageGrid?): ImageDetailsResult
+
+    /** Previews at the server's current address. Not to be stored (IMG-03). */
+    fun smallUrl(imageId: String): String?
+    fun mediumUrl(imageId: String): String?
+}

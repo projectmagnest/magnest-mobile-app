@@ -60,4 +60,7 @@ include(":saving")
 include(":collections-ui-api")
 include(":collections-ui")
 include(":collections")
+include(":item-ui-api")
+include(":item-ui")
+include(":item")
 // </arch-spec:includes>

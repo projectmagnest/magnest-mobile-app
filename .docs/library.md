@@ -45,7 +45,9 @@ leads to the Library, and from there out of the app.
 | 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
 | 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
 
-Deliberately invisible — do not file as bugs: opening an image and the "…" menu do not exist yet. An image without a title is
+A tap on an image opens the [item view](item-view.md).
+
+Deliberately invisible — do not file as bugs: the "…" menu does not exist yet. An image without a title is
 read out as "Image without a title".
 
 ## Part 3 — for developers

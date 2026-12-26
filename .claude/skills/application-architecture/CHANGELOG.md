@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- PRJ-DATA-04: what a grid hands to the item view (MOB-LIB-7); PRJ-NET-01: requests of the tag "Items" are written by hand
 - PRJ-DATA-03: content that is gone, and places that survive the end of the process (MOB-LIB-6)
 - PRJ-SAVE-16: amended, "+" names the collection through an entry that is not exported (MOB-LIB-3)
 - PRJ-DATA-01: `KeptContent` does the work, the feature owns its DTO; PRJ-DATA-02: `CollectionLists`, `ListPageResult` (MOB-LIB-5, 13)

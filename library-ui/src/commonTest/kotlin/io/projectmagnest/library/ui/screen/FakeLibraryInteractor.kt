@@ -48,6 +48,11 @@ internal class FakeLibraryInteractor : LibraryInteractor {
 
     override fun previewUrl(imageId: String) = source.value?.let { "${it.address}$imageId" }
 
+    var opened = emptyList<ServerImage>()
+    override fun onOpen(images: List<ServerImage>) {
+        opened = images
+    }
+
     fun answer(result: ListPageResult<ServerImage>) = loads.last().second.complete(result)
 
     fun answer(numbers: IntRange, next: String?) = answer(ListPageResult.Loaded(numbers.map(::image), next))

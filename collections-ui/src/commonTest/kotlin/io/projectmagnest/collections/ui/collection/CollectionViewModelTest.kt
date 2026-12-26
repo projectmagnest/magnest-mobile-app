@@ -5,6 +5,7 @@ import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.collections.ui.screen.FakeCollectionsInteractor
 import io.projectmagnest.collections.ui.screen.Unsorted
 import io.projectmagnest.collections.ui.screen.collection
+import io.projectmagnest.collections.ui.screen.image
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
@@ -112,5 +113,18 @@ class CollectionViewModelTest {
         interactor.answerImages(10..14)
 
         assertEquals((0..14).toList(), vm.shown)
+    }
+
+    /** MOB-LIB-7. */
+    @Test
+    fun `opening an image hands over what the grid shows`() = runMainTest {
+        interactor.keptEntries.value = listOf(collection(1))
+        val vm = vm()
+        interactor.answerImages(0..3)
+        interactor.gone.value = setOf("i2")
+
+        vm.onOpen()
+
+        assertEquals(Triple("c1", "Name 1", listOf(0, 1, 3).map(::image)), interactor.opened)
     }
 }

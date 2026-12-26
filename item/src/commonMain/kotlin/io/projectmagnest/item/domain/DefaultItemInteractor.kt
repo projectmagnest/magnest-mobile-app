@@ -1,0 +1,36 @@
+package io.projectmagnest.item.domain
+
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ImageDetailsSource
+import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.OpenedGridHolder
+import io.projectmagnest.content.mediumPreviewUrl
+import io.projectmagnest.content.smallPreviewUrl
+import io.projectmagnest.files.FileUrlResolver
+import kotlinx.coroutines.flow.StateFlow
+
+@Inject
+@ContributesBinding(AppScope::class, binding = binding<ItemInteractor>())
+class DefaultItemInteractor internal constructor(
+    private val images: ImageDetailsSource,
+    private val opened: OpenedGridHolder,
+    private val files: FileUrlResolver,
+    goneContent: GoneContent,
+    session: ContentSession,
+) : ItemInteractor, ContentSession by session {
+
+    override val gone: StateFlow<Set<String>> = goneContent.ids
+
+    override fun takeOpened(grid: ImageGrid, imageId: String) = opened.take(grid, imageId)
+
+    override suspend fun details(imageId: String, grid: ImageGrid?) = images.details(imageId, grid)
+
+    override fun smallUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
+
+    override fun mediumUrl(imageId: String): String? = files.mediumPreviewUrl(imageId)
+}

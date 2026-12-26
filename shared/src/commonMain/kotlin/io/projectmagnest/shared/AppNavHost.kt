@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.item.ui.api.ItemRoutes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -50,6 +51,9 @@ internal const val START_ROUTE = ConnectRoutes.LAUNCH
 /** The first screen of the app itself, for a user who is connected. */
 internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
 
+/** Screens that have the whole window from their first frame and draw their own bars (PRJ-UI-05). */
+private val FullWindowRoutes = setOf(ItemRoutes.VIEW)
+
 /**
  * The app's single `NavHost` and the host chrome around it.
  *
@@ -69,7 +73,8 @@ internal const val CONTENT_ROUTE = LibraryRoutes.MAIN
  *   back swipe follows the finger everywhere.
  * - **Insets are handled once, here**: both apps draw edge-to-edge; the `NavHost` is padded from the
  *   navigation bar (the home indicator on iOS) and consumes the status-bar inset while the app bar (which pads
- *   itself) is shown. A destination that called `SetFullBleed` gets the whole window.
+ *   itself) is shown. A destination that called `SetFullBleed` gets the whole window,
+ *   and so does one of [FullWindowRoutes].
  *
  * @param startRoute read once, when the host enters the composition; a registered route **without** arguments.
  */
@@ -112,8 +117,10 @@ internal fun AppNavHost(
                 onDismiss = snackbarRequest?.onDismiss ?: {},
                 modifier = modifier.background(MagnestTheme.colors.surface),
             ) {
-                val barConfig = statusBarController.config
                 val entry by navController.currentBackStackEntryAsState()
+                val fillsWindow = entry?.destination?.route in FullWindowRoutes
+                // The bar of the screen below is only hidden: it is there again at once when the user comes back.
+                val barConfig = statusBarController.config.takeUnless { fillsWindow }
                 // The launch screen fills the window until the next screen has taken over: bars that came earlier would squeeze it.
                 val isMainPart = entry?.destination?.mainPart != null && !statusBarController.isFullBleed
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -129,7 +136,7 @@ internal fun AppNavHost(
                     val contentModifier = Modifier
                         .weight(1f)
                         // Above the bar with the main parts nothing is left to pad: the bar keeps clear of the system's.
-                        .let { if (statusBarController.isFullBleed || isMainPart) it else it.navigationBarsPadding() }
+                        .let { if (statusBarController.isFullBleed || isMainPart || fillsWindow) it else it.navigationBarsPadding() }
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
                     NavHost(
                         navController = navController,

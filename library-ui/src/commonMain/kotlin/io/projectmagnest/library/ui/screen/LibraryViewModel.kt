@@ -108,6 +108,8 @@ class LibraryViewModel(
 
     override fun onNoticeDismissed() = list.dismissNotice()
 
+    override fun onOpen() = interactor.onOpen(shownImages(mState.value, list.state.value.paging, interactor.gone.value))
+
     override fun onLastVisibleIndex(index: Int) {
         savedState[PLACE] = index
         list.onLastVisibleIndex(index)
@@ -116,7 +118,7 @@ class LibraryViewModel(
     private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, gone: Set<String>): LibraryUxState {
         if (state.source == null || state.kept == null) return LibraryUxState.Loading
         val paging = live.paging
-        val images = (paging.items + state.kept.notYetIn(paging)).filter { it.id !in gone }
+        val images = shownImages(state, paging, gone)
         return when {
             images.isNotEmpty() && live.isRestoring -> LibraryUxState.Loading
             images.isNotEmpty() -> LibraryUxState.Content(
@@ -132,6 +134,9 @@ class LibraryViewModel(
             else -> LibraryUxState.Failure(isAllowed = paging.refreshFailure != ListFailure.NotAllowed)
         }
     }
+
+    private fun shownImages(state: State, paging: PagingState<ServerImage, *>, gone: Set<String>) =
+        (paging.items + state.kept.orEmpty().notYetIn(paging)).filter { it.id !in gone }
 
     /** The kept images that follow the last loaded one; all of them while nothing is loaded. */
     private fun List<ServerImage>.notYetIn(paging: PagingState<ServerImage, *>): List<ServerImage> {

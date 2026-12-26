@@ -94,6 +94,12 @@ at a time, and `HostBanner` draws it on the main parts only. A new message is a 
 a screen. *Why:* several causes hold at the same time, and only one place can put them in order.
 <!-- origin: project -->
 
+**PRJ-UI-05** — A screen over another one that needs the whole window from its first frame, such as the item view, is a route in
+`FullWindowRoutes` (`AppNavHost`) and declares neither `SetAppStatusBar` nor `SetFullBleed`. It draws its own `AppStatusBar(isOverImage = true)`.
+*Why:* `SetFullBleed` only counts once the transition is over, so the image would jump; and the bar of the screen below stays declared, so it
+is there at once on the way back.
+<!-- origin: project -->
+
 ## 5. Adding a host-level control
 
 1. A controller class (`@Stable`, state with private setters) and a `staticCompositionLocalOf` that throws when

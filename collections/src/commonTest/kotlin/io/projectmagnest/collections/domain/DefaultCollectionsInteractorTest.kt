@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
@@ -78,6 +79,7 @@ class DefaultCollectionsInteractorTest {
             keeper,
             FileUrlResolver(FilesConfig("api/v1/items/"), servers),
             gone,
+            OpenedGridHolder(),
             session,
         )
     }

@@ -1,5 +1,15 @@
 package io.projectmagnest.images.ui
 
+import io.projectmagnest.libui.nav.NavResultKey
+import io.projectmagnest.libui.nav.ConsumeNavResult
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +52,31 @@ data class ImageTile(
 
 fun ServerImage.toTile(previewUrl: String?) = ImageTile(id, previewUrl, gridRatio(width, height), title, animatedFormat)
 
+/**
+ * The image the user saw last in the item view. The item view writes it for the screen below, which reads it with
+ * [rememberReturn]. The key lies here because the grid is what reads it, on every screen that has one.
+ */
+val LastSeenImage = NavResultKey<String>("last-seen-image")
+
+/** Where to return to in a grid. @param imageId `null` once the grid is there. */
+@Stable
+class GridReturn internal constructor(private val wanted: MutableState<String?>) {
+    /** Nowhere: for previews. */
+    constructor() : this(mutableStateOf(null))
+
+    val imageId: String? get() = wanted.value
+    fun onDone() {
+        wanted.value = null
+    }
+}
+
+@Composable
+fun NavBackStackEntry.rememberReturn(): GridReturn {
+    val wanted = rememberSaveable { mutableStateOf<String?>(null) }
+    ConsumeNavResult(LastSeenImage) { wanted.value = it }
+    return remember { GridReturn(wanted) }
+}
+
 /** The feature's own words. @param untitled is read out for an image without a title. */
 data class ImageGridTexts(val untitled: String, val loadingMore: String, val loadMoreFailed: String, val retry: String)
 
@@ -51,6 +86,8 @@ data class ImageGridTexts(val untitled: String, val loadingMore: String, val loa
  *
  * @param paging for the footer only.
  * @param header above the images, scrolls with them.
+ * @param onOpen a tap on an image.
+ * @param gridReturn the user comes back from the item view: the image they saw last is brought into view, loaded first if needed.
  * @param contactTimes changes when the server is reached again: previews that are missing are tried once more.
  */
 @Composable
@@ -61,6 +98,8 @@ fun MagnestImageGrid(
     texts: ImageGridTexts,
     onRetry: () -> Unit,
     onLastVisibleIndex: (Int) -> Unit,
+    onOpen: (id: String) -> Unit,
+    gridReturn: GridReturn,
     modifier: Modifier = Modifier,
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     header: (@Composable () -> Unit)? = null,
@@ -86,18 +125,48 @@ fun MagnestImageGrid(
         modifier = modifier.fillMaxSize(),
     ) {
         if (header != null) item(key = "header", contentType = "header", span = StaggeredGridItemSpan.FullLine) { header() }
-        items(tiles, key = { it.id }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled) }
+        items(tiles, key = { it.id }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled, onOpen) }
         pagingFooter(paging, texts.loadingMore, texts.loadMoreFailed, texts.retry, onRetry)
     }
     PagingScrollTrigger(state, onLastVisibleIndex)
+    ReturnTo(gridReturn, tiles, paging, state, rowsAbove = if (header == null) 0 else 1, onLastVisibleIndex)
+}
+
+@Composable
+private fun ReturnTo(
+    gridReturn: GridReturn,
+    tiles: List<ImageTile>,
+    paging: PagingState<*, *>,
+    state: LazyStaggeredGridState,
+    rowsAbove: Int,
+    onLastVisibleIndex: (Int) -> Unit,
+) {
+    val wanted = gridReturn.imageId ?: return
+    LaunchedEffect(wanted, tiles.size, paging) {
+        val index = tiles.indexOfFirst { it.id == wanted }
+        when {
+            index >= 0 -> {
+                if (!state.showsWhole(index + rowsAbove)) state.scrollToItem(index + rowsAbove)
+                gridReturn.onDone()
+            }
+            // The user swiped further than the grid was loaded.
+            !paging.endReached && paging.appendFailure == null && paging.refreshFailure == null -> onLastVisibleIndex(tiles.lastIndex)
+            else -> gridReturn.onDone()
+        }
+    }
+}
+
+private fun LazyStaggeredGridState.showsWhole(index: Int): Boolean {
+    val item = layoutInfo.visibleItemsInfo.find { it.index == index } ?: return false
+    return item.offset.y >= layoutInfo.viewportStartOffset && item.offset.y + item.size.height <= layoutInfo.viewportEndOffset
 }
 
 /** Its place is known before the preview arrives, so nothing jumps. */
 @Composable
-private fun Tile(tile: ImageTile, contactTimes: Int, untitled: String) {
+private fun Tile(tile: ImageTile, contactTimes: Int, untitled: String, onOpen: (id: String) -> Unit) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
-    Box(Modifier.fillMaxWidth().aspectRatio(tile.aspectRatio).clip(RoundedCornerShape(dimens.radiusImage))) {
+    Box(Modifier.fillMaxWidth().aspectRatio(tile.aspectRatio).clip(RoundedCornerShape(dimens.radiusImage)).clickable { onOpen(tile.id) }) {
         MagnestRemoteImage(
             url = tile.previewUrl,
             contentDescription = tile.title ?: untitled,
@@ -133,5 +202,5 @@ private fun MagnestImageGridPreview() = MagnestTheme {
     val tiles = listOf(0.8f, 0.6f, 1f, 0.77f, 0.71f, 1.25f, 2f, 0.5f).mapIndexed { index, ratio ->
         ImageTile("$index", previewUrl = null, aspectRatio = ratio, animatedFormat = "GIF".takeIf { index == 2 })
     }
-    MagnestImageGrid(tiles, PagingState<Nothing, Nothing>(), 0, ImageGridTexts("", "", "", ""), {}, {})
+    MagnestImageGrid(tiles, PagingState<Nothing, Nothing>(), 0, ImageGridTexts("", "", "", ""), {}, {}, {}, GridReturn())
 }

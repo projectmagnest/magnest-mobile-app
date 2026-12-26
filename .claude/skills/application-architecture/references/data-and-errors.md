@@ -245,6 +245,11 @@ it: the screen waits until that row is loaded again. *Why:* what is gone must no
 drawn while it is still too short forgets its place.
 <!-- origin: project -->
 
+**PRJ-DATA-04** — A grid that opens an image puts what it shows into `OpenedGridHolder` (`:content`) and then navigates with the id; the item
+view takes it once and keeps that order. Beyond it, and after the end of the process, `ImageDetailsSource` names the neighbours. The lists
+are never loaded again under a swipe. *Why:* a route carries ids only, and a reload would make a swipe jump, repeat or skip (MOB-LIB-7).
+<!-- origin: project -->
+
 **DATA-47** — A mutation's response is written back into the relevant snapshot store so the previous screen
 repaints on return; that screen's own re-read follows and stays authoritative. *Why:* instant feedback without
 trusting the copy.

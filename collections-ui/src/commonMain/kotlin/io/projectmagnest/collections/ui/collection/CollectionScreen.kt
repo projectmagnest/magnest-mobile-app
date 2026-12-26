@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.images.ui.GridReturn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +62,8 @@ import org.jetbrains.compose.resources.stringResource
 fun CollectionScreen(
     onBack: () -> Unit,
     rememberAddImages: @Composable (id: String?, name: String?) -> (() -> Unit)?,
+    onOpenImage: (id: String) -> Unit,
+    gridReturn: GridReturn,
     modifier: Modifier = Modifier,
     viewModel: CollectionViewModel = metroViewModel(),
 ) {
@@ -78,8 +81,15 @@ fun CollectionScreen(
         onDismiss = viewModel::onNoticeDismissed,
     )
 
+    val currentOnOpenImage by rememberUpdatedState(onOpenImage)
+    val open: (String) -> Unit = remember(viewModel) {
+        {
+            viewModel.onOpen()
+            currentOnOpenImage(it)
+        }
+    }
     Box(modifier.fillMaxSize()) {
-        CollectionContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onBack)
+        CollectionContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onBack, open, gridReturn)
         val onAddImages = rememberAddImages(uiState.id, header?.name)
         // The sheet needs the name. Also without a connection: the images wait in the upload queue.
         if (onAddImages != null && body != CollectionBody.Gone && (uiState.id == null || header != null)) {
@@ -100,6 +110,8 @@ private fun CollectionContent(
     onRetry: () -> Unit,
     onLastVisibleIndex: (Int) -> Unit,
     onBack: () -> Unit,
+    onOpen: (id: String) -> Unit,
+    gridReturn: GridReturn,
 ) {
     val header = uiState.header
     when (val body = uiState.body) {
@@ -142,6 +154,8 @@ private fun CollectionContent(
                 ),
                 onRetry = onRetry,
                 onLastVisibleIndex = onLastVisibleIndex,
+                onOpen = onOpen,
+                gridReturn = gridReturn,
                 header = header?.let { { HeaderText(it) } },
             )
         }
@@ -185,7 +199,7 @@ private fun refreshFailedNotice() = TopSnackbarData(
 @Composable
 private fun PreviewOf(body: CollectionBody) = MagnestTheme {
     val header = CollectionHeader("Mountains", 48, "Peaks, ridges and the light on them.")
-    CollectionContent(CollectionUxState("a", header, body), {}, {}, {}, {})
+    CollectionContent(CollectionUxState("a", header, body), {}, {}, {}, {}, {}, GridReturn())
 }
 
 @ReferenceDevicePreview

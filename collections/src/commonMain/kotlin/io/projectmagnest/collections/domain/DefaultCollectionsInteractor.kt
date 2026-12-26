@@ -1,5 +1,7 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.OpenedGridHolder
+import io.projectmagnest.content.OpenedGrid
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -31,6 +33,7 @@ class DefaultCollectionsInteractor internal constructor(
     private val keeper: CollectionsKeeper,
     private val files: FileUrlResolver,
     private val goneContent: GoneContent,
+    private val opened: OpenedGridHolder,
     session: ContentSession,
 ) : CollectionsInteractor, ContentSession by session {
 
@@ -49,10 +52,14 @@ class DefaultCollectionsInteractor internal constructor(
     }
 
     override suspend fun loadImages(id: String?, cursor: String?, size: Int): ListPageResult<ServerImage> {
-        val result = images.page(if (id == null) ImageGrid.Unsorted else ImageGrid.Collection(id), cursor, size)
+        val result = images.page(gridOf(id), cursor, size)
         if (id != null && result == ListPageResult.Failed(ListFailure.Gone)) goneContent.report(id)
         return result
     }
 
     override fun previewUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
+
+    override fun onOpen(id: String?, name: String?, images: List<ServerImage>) = opened.open(OpenedGrid(gridOf(id), images, name))
+
+    private fun gridOf(id: String?) = if (id == null) ImageGrid.Unsorted else ImageGrid.Collection(id)
 }

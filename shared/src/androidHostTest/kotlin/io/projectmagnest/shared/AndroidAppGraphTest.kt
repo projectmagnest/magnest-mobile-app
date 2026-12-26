@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.item.ui.screen.ItemViewModel
 import io.projectmagnest.uploadqueue.internal.UploadNotices
 import io.projectmagnest.uploadqueue.internal.UploadEngine
 import io.projectmagnest.uploadqueue.UploadSettings
@@ -32,6 +33,11 @@ class AndroidAppGraphTest {
     @Test
     fun `the start destination's ViewModel comes from the graph`() {
         assertContains(graph.assistedFactoryProviders.keys, LibraryViewModel::class)
+    }
+
+    @Test
+    fun `the item view's ViewModel comes from the graph`() {
+        assertContains(graph.assistedFactoryProviders.keys, ItemViewModel::class)
     }
 
     @Test

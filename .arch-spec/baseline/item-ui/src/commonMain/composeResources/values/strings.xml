@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="item_title">Item</string>
+    <string name="item_empty_title">Nothing here yet</string>
+    <string name="item_empty_message">Items will appear here.</string>
+    <string name="item_items_count">Items: %1$d</string>
+    <string name="item_failure_title">Something went wrong</string>
+    <string name="item_failure_message">Check your connection and try again.</string>
+    <string name="item_retry">Try again</string>
+    <string name="item_refresh">Refresh</string>
+    <string name="item_refresh_failed">Could not refresh</string>
+</resources>

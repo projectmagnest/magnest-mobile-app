@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.images.ui.GridReturn
 import io.projectmagnest.libraryui.resources.library_add
 import io.projectmagnest.libui.ui.compose.uikit.MagnestFloatingButton
 import io.projectmagnest.libraryui.resources.library_uploads
@@ -51,6 +52,8 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 fun LibraryScreen(
     onUploads: () -> Unit,
     onAddImages: (() -> Unit)?,
+    onOpenImage: (id: String) -> Unit,
+    gridReturn: GridReturn,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = metroViewModel(),
 ) {
@@ -74,8 +77,15 @@ fun LibraryScreen(
         onDismiss = viewModel::onNoticeDismissed,
     )
 
+    val currentOnOpenImage by rememberUpdatedState(onOpenImage)
+    val open: (String) -> Unit = remember(viewModel) {
+        {
+            viewModel.onOpen()
+            currentOnOpenImage(it)
+        }
+    }
     Box(modifier.fillMaxSize()) {
-        LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex)
+        LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, open, gridReturn)
         // Also without a connection: the images wait in the upload queue.
         if (onAddImages != null && uiState != LibraryUxState.Loading) {
             MagnestFloatingButton(
@@ -94,6 +104,8 @@ private fun LibraryContent(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onLastVisibleIndex: (Int) -> Unit,
+    onOpen: (id: String) -> Unit,
+    gridReturn: GridReturn,
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
@@ -110,13 +122,19 @@ private fun LibraryContent(
             MagnestEmptyMessage(stringResource(Res.string.library_empty_title), stringResource(Res.string.library_empty_message))
         }
         is LibraryUxState.Content -> MagnestPullToRefresh(uiState.isRefreshing, onRefresh, modifier.fillMaxSize()) {
-            LibraryGrid(uiState, onRetry, onLastVisibleIndex)
+            LibraryGrid(uiState, onRetry, onLastVisibleIndex, onOpen, gridReturn)
         }
     }
 }
 
 @Composable
-private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, onLastVisibleIndex: (Int) -> Unit) = MagnestImageGrid(
+private fun LibraryGrid(
+    content: LibraryUxState.Content,
+    onRetry: () -> Unit,
+    onLastVisibleIndex: (Int) -> Unit,
+    onOpen: (id: String) -> Unit,
+    gridReturn: GridReturn,
+) = MagnestImageGrid(
     tiles = content.tiles,
     paging = content.paging,
     contactTimes = content.contactTimes,
@@ -128,6 +146,8 @@ private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, on
     ),
     onRetry = onRetry,
     onLastVisibleIndex = onLastVisibleIndex,
+    onOpen = onOpen,
+    gridReturn = gridReturn,
 )
 
 @Composable
@@ -145,12 +165,12 @@ private val PreviewTiles = listOf(0.8f, 0.6f, 1f, 0.77f, 0.71f, 1.25f, 2f, 0.5f)
 
 @ReferenceDevicePreview
 @Composable
-private fun LibraryContentPreview() = MagnestTheme { LibraryContent(LibraryUxState.Content(PreviewTiles), {}, {}, {}) }
+private fun LibraryContentPreview() = MagnestTheme { LibraryContent(LibraryUxState.Content(PreviewTiles), {}, {}, {}, {}, GridReturn()) }
 
 @ReferenceDevicePreview
 @Composable
-private fun LibraryEmptyPreview() = MagnestTheme { LibraryContent(LibraryUxState.Empty(), {}, {}, {}) }
+private fun LibraryEmptyPreview() = MagnestTheme { LibraryContent(LibraryUxState.Empty(), {}, {}, {}, {}, GridReturn()) }
 
 @ReferenceDevicePreview
 @Composable
-private fun LibraryFailurePreview() = MagnestTheme { LibraryContent(LibraryUxState.Failure(), {}, {}, {}) }
+private fun LibraryFailurePreview() = MagnestTheme { LibraryContent(LibraryUxState.Failure(), {}, {}, {}, {}, GridReturn()) }

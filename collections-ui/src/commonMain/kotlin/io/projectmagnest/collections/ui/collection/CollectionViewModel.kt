@@ -121,6 +121,12 @@ class CollectionViewModel(
 
     override fun onNoticeDismissed() = list.dismissNotice()
 
+    override fun onOpen() = interactor.onOpen(
+        id,
+        (mState.value.entry as? CollectionEntry.Collection)?.name,
+        list.state.value.paging.items.filter { it.id !in interactor.gone.value },
+    )
+
     override fun onLastVisibleIndex(index: Int) {
         savedState[PLACE] = index
         list.onLastVisibleIndex(index)

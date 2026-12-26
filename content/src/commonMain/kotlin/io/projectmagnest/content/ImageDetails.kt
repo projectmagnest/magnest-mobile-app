@@ -1,0 +1,31 @@
+package io.projectmagnest.content
+
+/** Where an image is in a grid. @param number counted from 1. */
+data class GridPlace(val number: Int, val count: Int)
+
+/**
+ * One image as the server knows it now.
+ *
+ * @param collections the user's collections it is in, their names by their ids.
+ * @param previousId the image before it in the grid that was asked about, and [nextId] the one after it. `null` at the ends of the grid.
+ * @param place `null` when the image is not (or no longer) in that grid, or no grid was asked about.
+ */
+data class ImageDetails(
+    val image: ServerImage,
+    val collections: Map<String, String> = emptyMap(),
+    val previousId: String? = null,
+    val nextId: String? = null,
+    val place: GridPlace? = null,
+)
+
+sealed interface ImageDetailsResult {
+    data class Loaded(val details: ImageDetails) : ImageDetailsResult
+
+    /** [ListFailure.Gone]: deleted, or in the trash. */
+    data class Failed(val failure: ListFailure) : ImageDetailsResult
+}
+
+interface ImageDetailsSource {
+    /** @param grid where the user came from; `null` when that does not matter. A collection that was deleted meanwhile counts as `null`. */
+    suspend fun details(id: String, grid: ImageGrid?): ImageDetailsResult
+}

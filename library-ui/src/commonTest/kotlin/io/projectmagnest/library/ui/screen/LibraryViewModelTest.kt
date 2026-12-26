@@ -257,4 +257,16 @@ class LibraryViewModelTest {
 
         assertEquals((0..19).toList(), vm.shown)
     }
+
+    /** MOB-LIB-7: also those that only the phone knows, so the item view swipes through what the user sees. */
+    @Test
+    fun `opening an image hands over what the grid shows`() = runMainTest {
+        interactor.keptImages.value = (1..4).map(::image)
+        interactor.gone.value = setOf("i2")
+        val vm = vm()
+
+        vm.onOpen()
+
+        assertEquals(listOf(1, 3, 4).map(::image), interactor.opened)
+    }
 }

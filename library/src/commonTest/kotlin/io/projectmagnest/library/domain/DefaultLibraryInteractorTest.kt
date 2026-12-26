@@ -1,5 +1,6 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.GoneContent
@@ -36,7 +37,7 @@ class DefaultLibraryInteractorTest {
         val lists = FakeImageLists(total = 60)
         val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), GoneContent(), files, backgroundScope)
         keeper.start()
-        return DefaultLibraryInteractor(lists, kept, keeper, files, session, uploads, GoneContent())
+        return DefaultLibraryInteractor(lists, kept, keeper, files, OpenedGridHolder(), session, uploads, GoneContent())
     }
 
     @Test

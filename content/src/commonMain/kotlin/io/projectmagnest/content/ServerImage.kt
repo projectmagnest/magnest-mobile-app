@@ -21,3 +21,6 @@ data class ServerImage(
 
 /** 400 pixels wide, a still image also for a moving one. Not to be stored (IMG-03). */
 fun FileUrlResolver.smallPreviewUrl(imageId: String): String? = fileUrl("$imageId/preview/small")
+
+/** 1200 pixels wide, or the image's own width if that is less; still like the small one. Not to be stored (IMG-03). */
+fun FileUrlResolver.mediumPreviewUrl(imageId: String): String? = fileUrl("$imageId/preview/medium")

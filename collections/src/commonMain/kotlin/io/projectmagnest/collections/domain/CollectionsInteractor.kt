@@ -29,4 +29,7 @@ interface CollectionsInteractor : ContentSession {
 
     /** The small preview of an image at the server's current address. Not to be stored (IMG-03). */
     fun previewUrl(imageId: String): String?
+
+    /** The user opens one of these images: the item view goes through them in this order. */
+    fun onOpen(id: String?, name: String?, images: List<ServerImage>)
 }
