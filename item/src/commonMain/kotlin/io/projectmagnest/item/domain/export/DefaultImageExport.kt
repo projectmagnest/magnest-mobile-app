@@ -6,7 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import io.projectmagnest.content.ContentSession
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageConversion
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.StoredImageResult
@@ -35,7 +35,7 @@ class DefaultImageExport internal constructor(
     private val copies: SharedCopies,
     private val gallery: PhoneGallery,
     private val session: ContentSession,
-    private val gone: GoneContent,
+    private val changes: ContentChanges,
     private val dispatchers: DispatcherProvider,
     @param:ContentScope private val scope: CoroutineScope,
 ) : ImageExport {
@@ -87,7 +87,7 @@ class DefaultImageExport internal constructor(
             SaveFormat.JPEG -> stored.convert(owner, image.id, ImageConversion.JPEG)
             SaveFormat.PNG -> stored.convert(owner, image.id, ImageConversion.PNG)
         }
-        if (result == StoredImageResult.Failed(ListFailure.Gone)) gone.report(image.id)
+        if (result == StoredImageResult.Failed(ListFailure.Gone)) changes.onGone(image.id)
         return result
     }
 

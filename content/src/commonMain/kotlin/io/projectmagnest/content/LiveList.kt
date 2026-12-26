@@ -37,8 +37,9 @@ data class LiveListState<out T, out F>(
 }
 
 /**
- * A paged list of the server that is loaded again every time the server is reached again (MOB-CONN-8). A user who is further down than the
- * list would reach afterwards keeps their place: the reload waits until they come back up.
+ * A paged list of the server that is loaded again every time the server is reached again (MOB-CONN-8), and after a change ([reload]). A
+ * user who is further down keeps their place: the list is loaded again as far as they are and replaced in one go. Only beyond
+ * [MAX_RELOADED] rows the reload waits until they come back up.
  *
  * Call everything from [scope]'s dispatcher, like [Pager].
  *
@@ -94,7 +95,7 @@ class LiveList<K : Any, T : Any, F : Any>(
      * waits while [LiveListState.isRestoring]; a shorter list would forget the place.
      */
     fun restore(index: Int) {
-        wanted = index.coerceAtMost(MAX_RESTORED)
+        wanted = index.coerceAtMost(MAX_RELOADED - 1)
         lastVisibleIndex = index
     }
 
@@ -119,17 +120,17 @@ class LiveList<K : Any, T : Any, F : Any>(
         if (before != null && contact.times > before.times) reload()
     }
 
-    private fun reload() {
-        isReloadWaiting = !staysInPlace(lastVisibleIndex)
+    /** Something in the list changed on the server. Does nothing before the first [show]. */
+    fun reload() {
+        val rows = lastVisibleIndex.coerceAtMost(pager.state.value.items.lastIndex) + 1
+        isReloadWaiting = rows > MAX_RELOADED
         if (isReloadWaiting) {
             pager.retry()
         } else {
             flags.update { it.copy(isPulled = false, isNoticeSeen = false) }
-            pager.refresh()
+            pager.reloadInPlace(maxOf(rows, wanted?.plus(1) ?: 0))
         }
     }
-
-    private fun staysInPlace(index: Int) = index < maxOf(config.pageSize, rowsBesides())
 
     /** The user pulled the list down. */
     fun refresh() {
@@ -147,12 +148,12 @@ class LiveList<K : Any, T : Any, F : Any>(
 
     fun onLastVisibleIndex(index: Int) {
         lastVisibleIndex = index
-        if (isReloadWaiting && staysInPlace(index)) reload()
+        if (isReloadWaiting && index < MAX_RELOADED) reload()
         pager.onLastVisibleIndex(index)
     }
 
     private companion object {
-        /** Further down, the grid starts at the last row that was loaded again: that many requests would take too long. */
-        const val MAX_RESTORED = 1000
+        /** Further down, more requests would take too long. A restored grid then starts at the last row that was loaded again. */
+        const val MAX_RELOADED = 1000
     }
 }

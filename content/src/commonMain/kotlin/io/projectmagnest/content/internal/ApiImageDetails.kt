@@ -9,7 +9,7 @@ import dev.zacsweers.metro.Inject
 import io.ktor.client.statement.HttpResponse
 import io.projectmagnest.apiclient.models.GridContext
 import io.projectmagnest.apiclient.models.ItemDetail
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.GridPlace
 import io.projectmagnest.content.ImageDetails
 import io.projectmagnest.content.ImageDetailsResult
@@ -34,13 +34,14 @@ import kotlinx.serialization.json.Json
  */
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiImageDetails internal constructor(private val api: ApiClient, private val gone: GoneContent) : ImageDetailsSource {
+class ApiImageDetails internal constructor(private val api: ApiClient, private val changes: ContentChanges) : ImageDetailsSource {
 
     override suspend fun details(id: String, grid: ImageGrid?): ImageDetailsResult {
+        val mark = changes.mark()
         val result = request(id, grid) ?: request(id, null) ?: ImageDetailsResult.Failed(ListFailure.Unavailable)
         when (result) {
-            is ImageDetailsResult.Loaded -> gone.onListed(listOf(id))
-            is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) gone.report(id)
+            is ImageDetailsResult.Loaded -> changes.onListed(listOf(result.details.image), result.details.place?.let { grid }, mark)
+            is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) changes.onGone(id)
         }
         return result
     }

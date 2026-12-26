@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
@@ -24,8 +25,8 @@ interface CollectionsInteractor : ContentSession {
     /** The images of a collection, the newest addition first. @param id `null` for Unsorted. */
     suspend fun loadImages(id: String?, cursor: String?, size: Int): ListPageResult<ServerImage>
 
-    /** Collections and images that turned out to be deleted on the server, see `GoneContent`. */
-    val gone: StateFlow<Set<String>>
+    /** Collections and images that turned out to be deleted on the server, see `ContentChanges`. */
+    val changes: StateFlow<ChangedContent>
 
     /** The small preview of an image at the server's current address. Not to be stored (IMG-03). */
     fun previewUrl(imageId: String): String?

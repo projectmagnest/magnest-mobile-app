@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
 import io.projectmagnest.content.downloadName
@@ -105,8 +106,8 @@ class ItemViewModel(
 
     private val mState = MutableStateFlow(startState())
 
-    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.gone, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.gone.value))
+    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.changes, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.changes.value))
 
     private fun startState(): State {
         val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
@@ -174,7 +175,7 @@ class ItemViewModel(
             val index = ids.indexOf(mState.value.currentId)
             if ((if (isForward) ids.lastIndex - index else index) >= AHEAD) return
             val fromEnd = if (isForward) ids.asReversed() else ids
-            val edge = fromEnd.firstOrNull { it !in passed && it !in interactor.gone.value } ?: return
+            val edge = fromEnd.firstOrNull { it !in passed && it !in interactor.changes.value.gone } ?: return
             val details = when (val result = interactor.details(edge, grid).also(::keep)) {
                 is ImageDetailsResult.Loaded -> result.details
                 is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) continue else return
@@ -197,7 +198,7 @@ class ItemViewModel(
         mState.upd { copy(details = this.details + (details.image.id to details)) }
     }
 
-    private fun shownIds() = mState.value.shownIds(interactor.gone.value)
+    private fun shownIds() = mState.value.shownIds(interactor.changes.value.gone)
 
     private fun State.shownIds(gone: Set<String>) = ids.filter { it == currentId || it !in gone }
 
@@ -289,7 +290,8 @@ class ItemViewModel(
         mState.upd { copy(attempt = attempt + 1) }
     }
 
-    private fun toUxState(state: State, gone: Set<String>): ItemUxState {
+    private fun toUxState(state: State, changes: ChangedContent): ItemUxState {
+        val gone = changes.gone
         val ids = state.shownIds(gone)
         return ItemUxState(
             pages = ids.map { id ->

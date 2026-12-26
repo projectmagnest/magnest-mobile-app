@@ -8,6 +8,8 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- PRJ-DATA-05: how changes reach every screen, `ContentChanges`; PRJ-DATA-03: it replaces `GoneContent` (MOB-LIB-9, 12)
+- PRJ-PAGE-01: reloading in place; NET-10: titles, descriptions and names are masked
 - PRJ-IMG-03, 04: files for other apps and for the gallery; `CacheFolder` in `:files` (MOB-LIB-10)
 - PRJ-IMG-02: files of the server on the phone, `StoredImages`; images toolchain: Telephoto, coil-gif (MOB-LIB-7, 13)
 - PRJ-DATA-04: what a grid hands to the item view (MOB-LIB-7); PRJ-NET-01: requests of the tag "Items" are written by hand

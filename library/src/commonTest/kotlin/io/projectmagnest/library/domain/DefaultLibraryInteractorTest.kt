@@ -3,7 +3,7 @@ package io.projectmagnest.library.domain
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
@@ -28,6 +28,7 @@ class DefaultLibraryInteractorTest {
     private val session = object : ContentSession {
         override val source = MutableStateFlow<ContentSource?>(null)
         override val contact = MutableStateFlow(ServerContact())
+        override val canEdit = MutableStateFlow(true)
         override fun findServer() = Unit
     }
 
@@ -35,9 +36,9 @@ class DefaultLibraryInteractorTest {
         val files = FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers())
         val kept = KeptLibrary(FakeLocalFiles(), Json)
         val lists = FakeImageLists(total = 60)
-        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), GoneContent(), files, backgroundScope)
+        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), ContentChanges(), files, backgroundScope)
         keeper.start()
-        return DefaultLibraryInteractor(lists, kept, keeper, files, OpenedGridHolder(), session, uploads, GoneContent())
+        return DefaultLibraryInteractor(lists, kept, keeper, files, OpenedGridHolder(), session, uploads, ContentChanges())
     }
 
     @Test

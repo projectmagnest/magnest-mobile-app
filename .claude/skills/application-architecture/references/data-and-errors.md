@@ -239,10 +239,17 @@ feature's interactor extends `ContentSession` by delegation and adds what is its
 images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.
 <!-- origin: project -->
 
-**PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `GoneContent` (`:content`); every list leaves these ids
+**PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids
 out until the server lists them again, and the keepers take them out of what is on the phone. A paged screen stores its last visible row in the `SavedStateHandle` and calls `LiveList.restore` with
 it: the screen waits until that row is loaded again. *Why:* what is gone must not stay in another grid until its next reload; a grid that is
 drawn while it is still too short forgets its place.
+<!-- origin: project -->
+
+**PRJ-DATA-05** — A change of the user's content goes to the server first and is published in `ContentChanges` once the server confirmed it. Screens lay
+its `ChangedContent` over their lists (`applyTo`), and every `LiveList` loads itself again through `ContentSession.contact`: as far as the user has
+scrolled, at most 1000 rows, replaced in one go. Whoever loads takes a `mark()` before the request and hands it to `onListed`. Actions are
+greyed out while `ContentSession.canEdit` is false and are never kept for later. *Why:* all screens show the same state without a restart, the
+user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
 <!-- origin: project -->
 
 **PRJ-DATA-04** — A grid that opens an image puts what it shows into `OpenedGridHolder` (`:content`) and then navigates with the id; the item

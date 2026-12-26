@@ -10,7 +10,7 @@ import io.projectmagnest.apiclient.models.Collection
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.network.ApiClient
@@ -21,14 +21,16 @@ import kotlinx.serialization.json.Json
 /** `GET /api/v1/collections`; for the first page also `/library/counts` and `/library/unsorted/items`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiCollectionLists internal constructor(private val api: ApiClient, private val gone: GoneContent) : CollectionLists {
+class ApiCollectionLists internal constructor(private val api: ApiClient, private val changes: ContentChanges) : CollectionLists {
 
-    override suspend fun page(cursor: String?, size: Int): ListPageResult<CollectionEntry> =
-        api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
+    override suspend fun page(cursor: String?, size: Int): ListPageResult<CollectionEntry> {
+        val mark = changes.mark()
+        return api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
             collections(server.baseUrl, cursor, size, api.json)
         }.also { result ->
-            if (result is ListPageResult.Loaded) gone.onListed(result.items.mapNotNull { (it as? CollectionEntry.Collection)?.id })
+            if (result is ListPageResult.Loaded) changes.onListed(result.items.mapNotNull { (it as? CollectionEntry.Collection)?.id }, mark)
         }
+    }
 
     override suspend fun entry(id: String?): CollectionEntryResult =
         api.exchange(onFailure = { CollectionEntryResult.Failed(ListFailure.Unavailable) }) { server ->

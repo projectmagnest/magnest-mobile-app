@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.collections.ui.screen.FakeCollectionsInteractor
@@ -72,7 +73,7 @@ class CollectionViewModelTest {
         val vm = vm()
         interactor.answerImages(0..2)
 
-        interactor.gone.value = setOf("c1")
+        interactor.changes.value = ChangedContent(gone = setOf("c1"))
 
         assertEquals(CollectionBody.Gone, vm.body)
     }
@@ -121,7 +122,7 @@ class CollectionViewModelTest {
         interactor.keptEntries.value = listOf(collection(1))
         val vm = vm()
         interactor.answerImages(0..3)
-        interactor.gone.value = setOf("i2")
+        interactor.changes.value = ChangedContent(gone = setOf("i2"))
 
         vm.onOpen()
 

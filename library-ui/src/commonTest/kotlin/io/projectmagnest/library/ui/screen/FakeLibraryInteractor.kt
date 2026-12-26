@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.projectmagnest.content.ServerImage
@@ -23,8 +24,9 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     val loads = mutableListOf<Pair<String?, CompletableDeferred<ListPageResult<ServerImage>>>>()
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
+    override val canEdit = MutableStateFlow(true)
     override val openUploads = MutableStateFlow(0)
-    override val gone = MutableStateFlow(emptySet<String>())
+    override val changes = MutableStateFlow(ChangedContent())
     var searches = 0
     override fun findServer() {
         searches++

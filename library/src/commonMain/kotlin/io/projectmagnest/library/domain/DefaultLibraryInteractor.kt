@@ -1,5 +1,6 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.OpenedGrid
 import dev.zacsweers.metro.AppScope
@@ -8,7 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListPageResult
@@ -34,10 +35,10 @@ class DefaultLibraryInteractor internal constructor(
     private val opened: OpenedGridHolder,
     session: ContentSession,
     uploads: UploadQueue,
-    goneContent: GoneContent,
+    contentChanges: ContentChanges,
 ) : LibraryInteractor, ContentSession by session {
 
-    override val gone: StateFlow<Set<String>> = goneContent.ids
+    override val changes: StateFlow<ChangedContent> = contentChanges.state
 
     override val openUploads: Flow<Int> =
         uploads.uploads.map { queue -> queue.count { it.state !is UploadState.Finished } }.distinctUntilChanged()

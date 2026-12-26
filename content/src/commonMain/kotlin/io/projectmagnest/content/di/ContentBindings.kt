@@ -28,8 +28,8 @@ object ContentBindings {
     @SingleIn(AppScope::class)
     fun provideContentScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** A phone shows six to eight images at once. */
+    /** A phone shows six to eight images at once. The server gives at most 100. */
     @Provides
     @ImagePaging
-    fun provideImagePaging(): PagingConfig = PagingConfig(pageSize = 50, prefetchDistance = 20)
+    fun provideImagePaging(): PagingConfig = PagingConfig(pageSize = 50, prefetchDistance = 20, reloadPageSize = 100)
 }

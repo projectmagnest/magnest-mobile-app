@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.collections.domain.CollectionsInteractor
 import io.projectmagnest.content.CollectionEntry
@@ -26,6 +27,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
 
     override val source = MutableStateFlow<ContentSource?>(Alex)
     override val contact = MutableStateFlow(ServerContact(times = 1))
+    override val canEdit = MutableStateFlow(true)
     val keptEntries = MutableStateFlow(emptyList<CollectionEntry>())
     val loads = mutableListOf<Pair<String?, CompletableDeferred<ListPageResult<CollectionEntry>>>>()
     var searches = 0
@@ -42,7 +44,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
         return answer.await()
     }
 
-    override val gone = MutableStateFlow(emptySet<String>())
+    override val changes = MutableStateFlow(ChangedContent())
 
     var entries = mutableMapOf<String?, CollectionEntryResult>()
     override suspend fun entry(id: String?) = entries[id] ?: CollectionEntryResult.Failed(ListFailure.Unavailable)

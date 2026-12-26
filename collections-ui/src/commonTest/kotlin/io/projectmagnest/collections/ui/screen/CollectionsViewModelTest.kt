@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
@@ -125,7 +126,7 @@ class CollectionsViewModelTest {
         val vm = vm()
         interactor.answer(Unsorted, collection(1), collection(2))
 
-        interactor.gone.value = setOf("c1")
+        interactor.changes.value = ChangedContent(gone = setOf("c1"))
 
         assertEquals(listOf(null, "c2"), vm.ids)
     }

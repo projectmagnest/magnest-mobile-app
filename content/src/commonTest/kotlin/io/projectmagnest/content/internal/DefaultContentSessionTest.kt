@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.network.server.Server
@@ -28,11 +29,12 @@ class DefaultContentSessionTest {
     private val servers = FakeServers()
     private val manager = FakeServerManager()
     private val uploads = FakeUploadQueue()
+    private val changes = ContentChanges()
     private val foreground = object : AppForegroundWatch {
         override val isForeground = MutableStateFlow(true)
     }
 
-    private fun session() = DefaultContentSession(manager, servers, auth, uploads, foreground)
+    private fun session() = DefaultContentSession(manager, servers, auth, uploads, foreground, changes)
 
     @Test
     fun `content belongs to the user whose session is live or ended by itself`() = runTest {
@@ -113,6 +115,38 @@ class DefaultContentSessionTest {
         foreground.isForeground.value = true
 
         assertEquals(2, times())
+    }
+
+    @Test
+    fun `content is loaded again after a change of this phone`() = runTest {
+        val times = connectedTimes()
+
+        changes.onRemoved(listOf("a"))
+
+        assertEquals(2, times())
+    }
+
+    /** MOB-CONN-8. */
+    @Test
+    fun `changing needs a server that is reached and a live session`() = runTest {
+        val address = requireNotNull(ServerAddress.ofBaseUrl("http://192.168.1.20/"))
+        val connected = ServerConnection.Connected(address, address.toServer("key/1"))
+        var canEdit: Boolean? = null
+        backgroundScope.launch { session().canEdit.collect { canEdit = it } }
+        fun after(connection: ServerConnection): Boolean? {
+            manager.connection.value = connection
+            runCurrent()
+            return canEdit
+        }
+
+        assertEquals(false, after(ServerConnection.Checking))
+        assertEquals(true, after(connected))
+        assertEquals(true, after(ServerConnection.Checking), "a running check greys nothing out")
+        assertEquals(false, after(ServerConnection.Unreachable(offline = true, emptyList())))
+        assertEquals(true, after(connected))
+        auth.authState.value = Alex.ended()
+        runCurrent()
+        assertEquals(false, canEdit)
     }
 
     @Test

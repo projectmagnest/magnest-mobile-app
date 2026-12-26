@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.OpenedGrid
 import dev.zacsweers.metro.AppScope
@@ -13,7 +14,7 @@ import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
 import io.projectmagnest.content.ContentSession
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
@@ -32,12 +33,12 @@ class DefaultCollectionsInteractor internal constructor(
     private val keptCollections: KeptCollections,
     private val keeper: CollectionsKeeper,
     private val files: FileUrlResolver,
-    private val goneContent: GoneContent,
+    private val contentChanges: ContentChanges,
     private val opened: OpenedGridHolder,
     session: ContentSession,
 ) : CollectionsInteractor, ContentSession by session {
 
-    override val gone: StateFlow<Set<String>> = goneContent.ids
+    override val changes: StateFlow<ChangedContent> = contentChanges.state
 
     override fun kept(owner: SessionOwner): Flow<List<CollectionEntry>> = keptCollections.entries(owner)
 
@@ -48,12 +49,12 @@ class DefaultCollectionsInteractor internal constructor(
     }
 
     override suspend fun entry(id: String?): CollectionEntryResult = lists.entry(id).also { result ->
-        if (id != null && result == CollectionEntryResult.Failed(ListFailure.Gone)) goneContent.report(id)
+        if (id != null && result == CollectionEntryResult.Failed(ListFailure.Gone)) contentChanges.onGone(id)
     }
 
     override suspend fun loadImages(id: String?, cursor: String?, size: Int): ListPageResult<ServerImage> {
         val result = images.page(gridOf(id), cursor, size)
-        if (id != null && result == ListPageResult.Failed(ListFailure.Gone)) goneContent.report(id)
+        if (id != null && result == ListPageResult.Failed(ListFailure.Gone)) contentChanges.onGone(id)
         return result
     }
 

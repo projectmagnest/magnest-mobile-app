@@ -11,7 +11,7 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.auth.owner
 import io.projectmagnest.collections.domain.di.CollectionsScope
 import io.projectmagnest.content.CollectionEntry
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.libcommon.logging.logTag
 import io.projectmagnest.libcommon.startup.StartupTask
@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 class CollectionsKeeper internal constructor(
     private val auth: AuthManager,
     private val kept: KeptCollections,
-    private val gone: GoneContent,
+    private val changes: ContentChanges,
     @param:CollectionsScope private val scope: CoroutineScope,
 ) : StartupTask {
 
@@ -62,7 +62,7 @@ class CollectionsKeeper internal constructor(
     /** An answer for the previous owner may arrive late. */
     private suspend fun follow(owner: SessionOwner): Unit = coroutineScope {
         launch { news.collect { if (it?.owner == owner) kept.write(owner, it.entries.take(MAX_ENTRIES)) } }
-        gone.ids.collect { if (it.isNotEmpty()) kept.remove(owner, it) }
+        changes.state.map { it.gone }.distinctUntilChanged().collect { if (it.isNotEmpty()) kept.remove(owner, it) }
     }
 
     internal fun keep(owner: SessionOwner, entries: List<CollectionEntry>) {

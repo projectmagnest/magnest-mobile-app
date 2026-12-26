@@ -604,4 +604,90 @@ class PagerTest {
     }
 
     // endregion
+
+    // region reloading in place
+
+    @Test
+    fun `a reload in place replaces the rows only when all of them are there`() = pagerTest { source, pager ->
+        loadSix(source, pager)
+
+        pager.reloadInPlace(rows = 5)
+        advanceUntilIdle()
+        source.respondWith("new", "a", "b", next = "n2")
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b", "c", "d", "e", "f"), pager.state.value.items.map { it.id })
+
+        source.respondWith("d", "e", "f", next = "n3")
+        advanceUntilIdle()
+
+        with(pager.state.value) {
+            assertEquals(listOf("new", "a", "b", "d", "e", "f"), items.map { it.id })
+            assertFalse(isRefreshing)
+            assertFalse(endReached)
+        }
+        pager.onLastVisibleIndex(5)
+        advanceUntilIdle()
+        assertEquals("n3", source.calls.last().position)
+    }
+
+    @Test
+    fun `a reload in place that fails half way keeps the old rows and their next page`() = pagerTest { source, pager ->
+        loadSix(source, pager)
+
+        pager.reloadInPlace(rows = 5)
+        advanceUntilIdle()
+        source.respondWith("new", "a", "b", next = "n2")
+        advanceUntilIdle()
+        source.respondFailure("gone")
+        advanceUntilIdle()
+
+        assertEquals(6, pager.state.value.items.size)
+        assertEquals("gone", pager.state.value.reloadFailure)
+        pager.onLastVisibleIndex(5)
+        advanceUntilIdle()
+        assertEquals("p3", source.calls.last().position)
+    }
+
+    @Test
+    fun `a reload in place ends with a list that became shorter`() = pagerTest { source, pager ->
+        loadSix(source, pager)
+
+        pager.reloadInPlace(rows = 6)
+        advanceUntilIdle()
+        source.respondWith("a", "b")
+        advanceUntilIdle()
+
+        assertEquals(listOf("a", "b"), pager.state.value.items.map { it.id })
+        assertTrue(pager.state.value.endReached)
+    }
+
+    @Test
+    fun `a second reload in place drops the pages of the first one`() = pagerTest { source, pager ->
+        loadSix(source, pager)
+        pager.reloadInPlace(rows = 5)
+        advanceUntilIdle()
+        source.respondWith("old", "a", "b", next = "n2")
+        advanceUntilIdle()
+
+        pager.reloadInPlace(rows = 5)
+        advanceUntilIdle()
+        source.respondWith("late", next = null)
+        source.respondWith("x", "y", "z", next = null)
+        advanceUntilIdle()
+
+        assertEquals(listOf("x", "y", "z"), pager.state.value.items.map { it.id })
+    }
+
+    private fun TestScope.loadSix(source: FakePageSource, pager: Pager<TestKey, String, TestItem, String>) {
+        pager.submitKey(TestKey(null))
+        advanceUntilIdle()
+        source.respondWith("a", "b", "c", next = "p2")
+        advanceUntilIdle()
+        pager.onLastVisibleIndex(2)
+        advanceUntilIdle()
+        source.respondWith("d", "e", "f", next = "p3")
+        advanceUntilIdle()
+    }
+
+    // endregion
 }

@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.LiveList
 import io.projectmagnest.content.LiveListState
@@ -73,8 +75,8 @@ class LibraryViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
+    override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, interactor.changes, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.changes.value))
 
     override val openUploads: StateFlow<Int> = interactor.openUploads.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -108,17 +110,17 @@ class LibraryViewModel(
 
     override fun onNoticeDismissed() = list.dismissNotice()
 
-    override fun onOpen() = interactor.onOpen(shownImages(mState.value, list.state.value.paging, interactor.gone.value))
+    override fun onOpen() = interactor.onOpen(shownImages(mState.value, list.state.value.paging, interactor.changes.value))
 
     override fun onLastVisibleIndex(index: Int) {
         savedState[PLACE] = index
         list.onLastVisibleIndex(index)
     }
 
-    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, gone: Set<String>): LibraryUxState {
+    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent): LibraryUxState {
         if (state.source == null || state.kept == null) return LibraryUxState.Loading
         val paging = live.paging
-        val images = shownImages(state, paging, gone)
+        val images = shownImages(state, paging, changes)
         return when {
             images.isNotEmpty() && live.isRestoring -> LibraryUxState.Loading
             images.isNotEmpty() -> LibraryUxState.Content(
@@ -135,8 +137,8 @@ class LibraryViewModel(
         }
     }
 
-    private fun shownImages(state: State, paging: PagingState<ServerImage, *>, gone: Set<String>) =
-        (paging.items + state.kept.orEmpty().notYetIn(paging)).filter { it.id !in gone }
+    private fun shownImages(state: State, paging: PagingState<ServerImage, *>, changes: ChangedContent) =
+        changes.applyTo(paging.items + state.kept.orEmpty().notYetIn(paging), ImageGrid.Library)
 
     /** The kept images that follow the last loaded one; all of them while nothing is loaded. */
     private fun List<ServerImage>.notYetIn(paging: PagingState<ServerImage, *>): List<ServerImage> {

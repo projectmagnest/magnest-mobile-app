@@ -41,7 +41,7 @@ leads to the Library, and from there out of the app.
 | 9 | Animated image | A still preview with its format, such as "GIF" | `ApiImageListsTest` |
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
-| 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
+| 12 | The server is reached again | The list is loaded again as far as the user has scrolled, replaced in one go, and missing previews appear. Beyond 1000 images the reload waits until the user scrolls up | `LibraryViewModelTest` |
 | 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
 | 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
 

@@ -1,5 +1,6 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ListPageResult
@@ -13,8 +14,8 @@ interface LibraryInteractor : ContentSession {
     /** Images of this phone that are not in the library yet, also those that need the user (MOB-IMG-12). */
     val openUploads: Flow<Int>
 
-    /** Images that turned out to be deleted on the server, see `GoneContent`. */
-    val gone: StateFlow<Set<String>>
+    /** Images that turned out to be deleted on the server, see `ContentChanges`. */
+    val changes: StateFlow<ChangedContent>
 
     /** The newest images as they were kept on the phone, again after every change. Empty when nothing is kept. */
     fun kept(owner: SessionOwner): Flow<List<ServerImage>>

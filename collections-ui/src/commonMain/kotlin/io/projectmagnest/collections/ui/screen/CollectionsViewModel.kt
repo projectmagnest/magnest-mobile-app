@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
@@ -53,8 +54,8 @@ class CollectionsViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    override val uiState: StateFlow<CollectionsUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
+    override val uiState: StateFlow<CollectionsUxState> = combine(mState, list.state, interactor.changes, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.changes.value))
 
     init {
         viewModelScope.launch { interactor.contact.collect(list::onContact) }
@@ -87,11 +88,11 @@ class CollectionsViewModel(
 
     override fun onLastVisibleIndex(index: Int) = list.onLastVisibleIndex(index)
 
-    private fun toUxState(state: State, live: LiveListState<CollectionEntry, ListFailure>, gone: Set<String>): CollectionsUxState {
+    private fun toUxState(state: State, live: LiveListState<CollectionEntry, ListFailure>, changes: ChangedContent): CollectionsUxState {
         if (state.source == null || state.kept == null) return CollectionsUxState.Loading
         val paging = live.paging
         // The server's first page is never empty: it starts with Unsorted.
-        val entries = paging.items.ifEmpty { state.kept }.filter { (it as? CollectionEntry.Collection)?.id !in gone }
+        val entries = paging.items.ifEmpty { state.kept }.filter { (it as? CollectionEntry.Collection)?.id !in changes.gone }
         return when {
             entries.isNotEmpty() -> CollectionsUxState.Content(
                 cards = entries.map { it.toCard() },

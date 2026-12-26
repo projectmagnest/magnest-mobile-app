@@ -88,4 +88,29 @@ class HttpLogMaskingTest {
         assertFalse("Anna" in masked || "doctor" in masked, masked)
         assertTrue("mode=original" in masked && "size=1" in masked, masked)
     }
+
+    @Test
+    fun `titles and descriptions and names in a body are not in the log`() {
+        val body = """{"image":{"id":"i1","title":"Anna \"at\" the \\ doctor","width":3},"description" : "her\nknee",""" +
+            """"collections":[{"id":"c1","name":"Health"}],"sourceUrl":"https://clinic.test/anna","size":9}"""
+
+        val masked = HttpLogMasking.mask(body)
+
+        listOf("Anna", "at", "doctor", "knee", "Health", "clinic").forEach { assertFalse("$it\"" in masked || "$it " in masked, masked) }
+        assertTrue("\"id\":\"i1\"" in masked && "\"width\":3" in masked && "\"size\":9" in masked, masked)
+    }
+
+    @Test
+    fun `a title that was cut off is masked and a long one does not take the app down`() {
+        assertFalse("Anna" in HttpLogMasking.mask("""{"title":"Anna at the"""))
+
+        val long = HttpLogMasking.mask("""{"description":"${"a\\n".repeat(20_000)}","id":"i1"}""")
+
+        assertEquals("""{"description":"…(masked)","id":"i1"}""", long)
+    }
+
+    @Test
+    fun `a missing title stays readable`() {
+        assertEquals("""{"title":null}""", HttpLogMasking.mask("""{"title":null}"""))
+    }
 }

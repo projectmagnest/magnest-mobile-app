@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
@@ -30,7 +31,8 @@ internal class FakeItemInteractor : ItemInteractor {
 
     override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
     override val contact = MutableStateFlow(ServerContact(times = 1))
-    override val gone = MutableStateFlow(emptySet<String>())
+    override val canEdit = MutableStateFlow(true)
+    override val changes = MutableStateFlow(ChangedContent())
     var opened: OpenedGrid? = null
     var searches = 0
 
@@ -53,7 +55,7 @@ internal class FakeItemInteractor : ItemInteractor {
         failure?.let { return ImageDetailsResult.Failed(it) }
         val index = onServer.indexOf(imageId)
         if (index < 0 && imageId !in elsewhere) {
-            gone.update { it + imageId }
+            changes.update { it.copy(gone = it.gone + imageId) }
             return ImageDetailsResult.Failed(ListFailure.Gone)
         }
         val details = ImageDetails(

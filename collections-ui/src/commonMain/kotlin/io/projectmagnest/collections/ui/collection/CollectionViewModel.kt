@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -17,6 +18,7 @@ import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.LiveList
 import io.projectmagnest.content.LiveListState
@@ -65,6 +67,8 @@ class CollectionViewModel(
     /** `null`: the route without an id is that of Unsorted. */
     private val id: String? = savedState[CollectionsRoutes.ARG_ID]
 
+    private val grid: ImageGrid = if (id == null) ImageGrid.Unsorted else ImageGrid.Collection(id)
+
     private val mState = MutableStateFlow(State())
     private var entryJob: Job? = null
 
@@ -79,8 +83,8 @@ class CollectionViewModel(
         itemKey = { it.id },
     )
 
-    override val uiState: StateFlow<CollectionUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
+    override val uiState: StateFlow<CollectionUxState> = combine(mState, list.state, interactor.changes, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.changes.value))
 
     init {
         savedState.get<Int>(PLACE)?.let(list::restore)
@@ -124,7 +128,7 @@ class CollectionViewModel(
     override fun onOpen() = interactor.onOpen(
         id,
         (mState.value.entry as? CollectionEntry.Collection)?.name,
-        list.state.value.paging.items.filter { it.id !in interactor.gone.value },
+        interactor.changes.value.applyTo(list.state.value.paging.items, grid),
     )
 
     override fun onLastVisibleIndex(index: Int) {
@@ -132,14 +136,14 @@ class CollectionViewModel(
         list.onLastVisibleIndex(index)
     }
 
-    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, gone: Set<String>) =
-        CollectionUxState(id, state.entry?.toHeader(), if (state.source == null) CollectionBody.Loading else body(live, gone))
+    private fun toUxState(state: State, live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent) =
+        CollectionUxState(id, state.entry?.toHeader(), if (state.source == null) CollectionBody.Loading else body(live, changes))
 
-    private fun body(live: LiveListState<ServerImage, ListFailure>, gone: Set<String>): CollectionBody {
+    private fun body(live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent): CollectionBody {
         val paging = live.paging
-        val images = paging.items.filter { it.id !in gone }
+        val images = changes.applyTo(paging.items, grid)
         return when {
-            id in gone -> CollectionBody.Gone
+            id in changes.gone -> CollectionBody.Gone
             images.isNotEmpty() && live.isRestoring -> CollectionBody.Loading
             images.isNotEmpty() -> CollectionBody.Content(
                 tiles = images.map { it.toTile(interactor.previewUrl(it.id)) },

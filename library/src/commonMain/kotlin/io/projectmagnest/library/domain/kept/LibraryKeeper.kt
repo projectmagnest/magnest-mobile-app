@@ -26,7 +26,7 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.library.domain.di.LibraryScope
 import io.projectmagnest.auth.owner
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.smallPreviewUrl
@@ -45,7 +45,7 @@ class LibraryKeeper internal constructor(
     private val lists: ImageLists,
     private val kept: KeptLibrary,
     private val images: KeptImages,
-    private val gone: GoneContent,
+    private val changes: ContentChanges,
     private val files: FileUrlResolver,
     @param:LibraryScope private val scope: CoroutineScope,
 ) : StartupTask {
@@ -71,7 +71,7 @@ class LibraryKeeper internal constructor(
     }
 
     private suspend fun follow(owner: SessionOwner): Unit = coroutineScope {
-        launch { gone.ids.collect { if (it.isNotEmpty()) kept.remove(owner, it) } }
+        launch { changes.state.map { it.gone }.distinctUntilChanged().collect { if (it.isNotEmpty()) kept.remove(owner, it) } }
         renewals.collectLatest { if (it > 0) renewFor(owner) }
     }
 

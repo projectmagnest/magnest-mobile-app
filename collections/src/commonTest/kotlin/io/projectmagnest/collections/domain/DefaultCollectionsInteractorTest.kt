@@ -11,7 +11,7 @@ import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
@@ -51,8 +51,8 @@ class DefaultCollectionsInteractorTest {
     /** Each call is a new start of the app over the same [files]. */
     private fun TestScope.interactor(): DefaultCollectionsInteractor {
         val kept = KeptCollections(files, Json)
-        val gone = GoneContent()
-        val keeper = CollectionsKeeper(auth, kept, gone, backgroundScope).also { it.start() }
+        val changes = ContentChanges()
+        val keeper = CollectionsKeeper(auth, kept, changes, backgroundScope).also { it.start() }
         val lists = object : CollectionLists {
             override suspend fun page(cursor: String?, size: Int) = answer
             override suspend fun entry(id: String?) = CollectionEntryResult.Failed(ListFailure.Gone)
@@ -66,6 +66,7 @@ class DefaultCollectionsInteractorTest {
         val session = object : ContentSession {
             override val source = MutableStateFlow<ContentSource?>(null)
             override val contact = MutableStateFlow(ServerContact())
+            override val canEdit = MutableStateFlow(true)
             override fun findServer() = Unit
         }
         val servers = object : ServerProvider {
@@ -78,7 +79,7 @@ class DefaultCollectionsInteractorTest {
             kept,
             keeper,
             FileUrlResolver(FilesConfig("api/v1/items/"), servers),
-            gone,
+            changes,
             OpenedGridHolder(),
             session,
         )
@@ -165,12 +166,12 @@ class DefaultCollectionsInteractorTest {
         val interactor = interactor()
         interactor.loadImages(null, null, 50)
         interactor.entry(null)
-        assertEquals(emptySet(), interactor.gone.value)
+        assertEquals(emptySet(), interactor.changes.value.gone)
 
         interactor.loadImages("a", null, 50)
         interactor.entry("b")
 
-        assertEquals(setOf("a", "b"), interactor.gone.value)
+        assertEquals(setOf("a", "b"), interactor.changes.value.gone)
         assertEquals(listOf(ImageGrid.Unsorted, ImageGrid.Collection("a")), grids)
     }
 }
