@@ -27,6 +27,9 @@ object HttpLogMasking {
         "code_verifier",
     )
 
+    /** Nobody signs in with these, but they say what the user saves: file names of other apps, and which app was on the screen. Nothing of them is shown. */
+    private val PRIVATE_PARAMETERS = setOf("fileName", "screenshotApp")
+
     /**
      * A secret only as a URL or form parameter: the one-time code of a sign-in. In JSON the same name is the code of an error, which a
      * log must show, so the client that sends the one-time code logs no bodies.
@@ -43,10 +46,8 @@ object HttpLogMasking {
         "\"(" + SECRET_FIELDS.joinToString("|") { Regex.escape(it) } + ")\"(\\s*:\\s*)\"([^\"]*)\"",
         RegexOption.IGNORE_CASE,
     )
-    private val parameter = Regex(
-        "([?&\\s](?:" + SECRET_PARAMETERS.joinToString("|") { Regex.escape(it) } + ")=)([^&\\s\"]+)",
-        RegexOption.IGNORE_CASE,
-    )
+    private val secretParameter = parameter(SECRET_PARAMETERS)
+    private val privateParameter = parameter(PRIVATE_PARAMETERS)
 
     /** Anywhere at the start of a line, also behind the arrow some log formats put before a header. */
     private val header = Regex(
@@ -56,10 +57,16 @@ object HttpLogMasking {
 
     fun mask(message: String): String = message
         .let { text -> header.replace(text) { m -> m.groupValues[1] + maskValue(m.groupValues[2]) } }
-        .let { text -> parameter.replace(text) { m -> m.groupValues[1] + maskValue(m.groupValues[2]) } }
+        .let { text -> secretParameter.replace(text) { m -> m.groupValues[1] + maskValue(m.groupValues[2]) } }
+        .let { text -> privateParameter.replace(text) { m -> m.groupValues[1] + MASK } }
         .let { text ->
             jsonField.replace(text) { m -> "\"${m.groupValues[1]}\"${m.groupValues[2]}\"${maskValue(m.groupValues[3])}\"" }
         }
+
+    private fun parameter(names: Set<String>) = Regex(
+        "([?&\\s](?:" + names.joinToString("|") { Regex.escape(it) } + ")=)([^&\\s\"]+)",
+        RegexOption.IGNORE_CASE,
+    )
 
     private fun maskValue(value: String): String {
         // Keep a scheme word ("Bearer ") readable; mask what follows it.

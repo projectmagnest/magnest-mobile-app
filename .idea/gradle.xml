@@ -39,12 +39,17 @@
             <option value="$PROJECT_DIR$/library" />
             <option value="$PROJECT_DIR$/library-ui" />
             <option value="$PROJECT_DIR$/library-ui-api" />
+            <option value="$PROJECT_DIR$/local-images" />
             <option value="$PROJECT_DIR$/network" />
+            <option value="$PROJECT_DIR$/saving" />
+            <option value="$PROJECT_DIR$/saving-ui" />
+            <option value="$PROJECT_DIR$/saving-ui-api" />
             <option value="$PROJECT_DIR$/server" />
             <option value="$PROJECT_DIR$/settings" />
             <option value="$PROJECT_DIR$/settings-ui" />
             <option value="$PROJECT_DIR$/settings-ui-api" />
             <option value="$PROJECT_DIR$/shared" />
+            <option value="$PROJECT_DIR$/upload-queue" />
           </set>
         </option>
       </GradleProjectSettings>

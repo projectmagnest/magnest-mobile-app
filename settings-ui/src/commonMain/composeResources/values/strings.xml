@@ -45,6 +45,22 @@
     <string name="settings_account">Account</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_change_server">Change server</string>
+    <string name="settings_uploads">Uploads</string>
+    <string name="settings_wifi_only">Upload on Wi-Fi only</string>
+    <string name="settings_wifi_only_off">Off: saved images are sent on any connection.</string>
+    <string name="settings_wifi_only_on">On: saved images wait until this phone is on Wi-Fi.</string>
+    <string name="settings_upload_queue">Upload queue</string>
+    <string name="settings_uploads_waiting">%1$d waiting</string>
+    <string name="settings_uploads_none">Nothing waiting</string>
+    <string name="settings_sign_out_title">Sign out?</string>
+    <plurals name="settings_sign_out_message">
+        <item quantity="one">%1$d image in the upload queue is not on your server yet. If you sign out, it is deleted.</item>
+        <item quantity="other">%1$d images in the upload queue are not on your server yet. If you sign out, they are deleted.</item>
+    </plurals>
+    <plurals name="settings_change_uploads">
+        <item quantity="one">%1$d image in the upload queue is not on your server yet. It is deleted.</item>
+        <item quantity="other">%1$d images in the upload queue are not on your server yet. They are deleted.</item>
+    </plurals>
     <string name="settings_change_title">Change server?</string>
     <string name="settings_change_message">This signs you out and removes all addresses and the images kept on this phone. Your library on the server stays as it is.</string>
     <string name="settings_change_cancel">Cancel</string>

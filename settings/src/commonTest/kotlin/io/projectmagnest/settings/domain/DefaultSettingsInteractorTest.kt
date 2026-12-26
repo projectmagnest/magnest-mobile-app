@@ -1,5 +1,9 @@
 package io.projectmagnest.settings.domain
 
+import io.projectmagnest.uploadqueue.UploadSettings
+import kotlin.time.Instant
+import io.projectmagnest.uploadqueue.UploadState
+import io.projectmagnest.uploadqueue.UploadProblem
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,8 +92,25 @@ class DefaultSettingsInteractorTest {
         override suspend fun names(folder: String) = texts.keys.toList()
     }
 
+    private val uploadSettings = object : UploadSettings {
+        override val wifiOnly = MutableStateFlow<Boolean?>(false)
+        override suspend fun setWifiOnly(isOn: Boolean) {
+            wifiOnly.value = isOn
+        }
+    }
+    private val uploads by lazy { FakeUploadQueue(calls) }
+
     private fun TestScope.interactor() =
-        DefaultSettingsInteractor(auth, servers, manager, checker, files, TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler)))
+        DefaultSettingsInteractor(
+            auth,
+            servers,
+            manager,
+            checker,
+            files,
+            TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler)),
+            uploads,
+            uploadSettings,
+        )
 
     private suspend fun DefaultSettingsInteractor.current() = requireNotNull(server.first())
 
@@ -171,7 +192,7 @@ class DefaultSettingsInteractorTest {
     }
 
     @Test
-    fun `changing the server ends the session first and finishes although the screen is gone`() = runTest {
+    fun `changing the server ends the session and finishes although the screen is gone`() = runTest {
         val gate = CompletableDeferred<Unit>().also { auth.gate = it }
         val interactor = interactor()
         val screen = launch { interactor.changeServer() }
@@ -181,7 +202,37 @@ class DefaultSettingsInteractorTest {
         gate.complete(Unit)
         screen.join()
 
-        assertEquals(listOf("sign out", "forget session $KEY", "forget server"), calls)
+        assertEquals(listOf("delete uploads", "sign out", "forget session $KEY", "forget server"), calls)
+    }
+
+    @Test
+    fun `signing out deletes the queue first`() = runTest {
+        interactor().signOut()
+
+        assertEquals(listOf("delete uploads", "sign out"), calls)
+    }
+
+    @Test
+    fun `wi-fi only is the setting of the upload queue`() = runTest {
+        val interactor = interactor()
+        assertEquals(false, interactor.uploadsOnWifiOnly.first())
+
+        interactor.setUploadsOnWifiOnly(true)
+
+        assertEquals(true, uploadSettings.wifiOnly.value)
+        assertEquals(true, interactor.uploadsOnWifiOnly.first())
+    }
+
+    @Test
+    fun `everything that is not on the server yet counts`() = runTest {
+        uploads.hold(
+            UploadState.Waiting,
+            UploadState.AlreadySaved("i"),
+            UploadState.Failed(UploadProblem.TOO_LARGE),
+            UploadState.Finished(Instant.fromEpochSeconds(0)),
+        )
+
+        assertEquals(3, interactor().openUploads.first())
     }
 
     private companion object {

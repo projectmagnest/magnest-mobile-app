@@ -14,5 +14,6 @@ internal fun registerFeatures() {
     io.projectmagnest.connect.ui.ConnectFeatureImpl().addToRegistry()
     io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()
     io.projectmagnest.settings.ui.SettingsFeatureImpl().addToRegistry()
+    io.projectmagnest.saving.ui.SavingFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

@@ -25,6 +25,11 @@ class SettingsViewModelTest {
         val calls = mutableListOf<String>()
         val gate = CompletableDeferred<Unit>()
         var addResult: AddResult = AddResult.Added
+        override val openUploads = MutableStateFlow(0)
+        override val uploadsOnWifiOnly = MutableStateFlow<Boolean?>(null)
+        override suspend fun setUploadsOnWifiOnly(isOn: Boolean) {
+            uploadsOnWifiOnly.value = isOn
+        }
         override suspend fun addAddress(typed: String): AddResult {
             calls += "add $typed"
             return addResult
@@ -79,6 +84,35 @@ class SettingsViewModelTest {
 
         assertEquals(listOf("sign out"), interactor.calls)
         assertEquals(false, vm.uiState.value.isSigningOut)
+    }
+
+    @Test
+    fun `wi-fi only shows what is stored`() = runMainTest {
+        val vm = viewModel()
+        assertNull(vm.uiState.value.uploadsOnWifiOnly)
+        interactor.uploadsOnWifiOnly.value = false
+
+        vm.onUploadsOnWifiOnlyChange(true)
+
+        assertEquals(true, vm.uiState.value.uploadsOnWifiOnly)
+    }
+
+    @Test
+    fun `signing out asks first while images wait`() = runMainTest {
+        interactor.openUploads.value = 3
+        val vm = viewModel()
+        vm.onSignOut()
+        assertEquals(true, vm.uiState.value.asksSignOut)
+        assertEquals(3, vm.uiState.value.openUploads)
+        vm.onSignOutDismissed()
+        assertEquals(emptyList(), interactor.calls)
+
+        vm.onSignOut()
+        vm.onSignOutConfirmed()
+        vm.onSignOutConfirmed()
+
+        assertEquals(listOf("sign out"), interactor.calls)
+        assertEquals(false, vm.uiState.value.asksSignOut)
     }
 
     @Test

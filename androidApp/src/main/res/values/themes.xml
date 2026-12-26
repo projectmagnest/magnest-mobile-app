@@ -17,4 +17,12 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
         <item name="postSplashScreenTheme">@style/Theme.Magnest</item>
     </style>
+
+    <!-- A window that lies over another app: see-through, and without a splash. The sheet in it moves by itself. -->
+    <style name="Theme.Magnest.Over">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

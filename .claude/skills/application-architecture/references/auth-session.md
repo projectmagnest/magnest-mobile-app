@@ -12,6 +12,7 @@ Contents: 1. Surface · 2. Signing in · 3. Storage · 4. When a session ends ·
 | Type | Role |
 |---|---|
 | `AuthManager` | the only way into the session: `authState`, `signIn(server, token, userId, userName)`, `signOut()`, `forget(serverId)` |
+| `SessionOwner`, `AuthState.owner` | server and user, also after a session ended by itself; `null` after signing out. The key for everything kept per user |
 | `AuthState` | `Initializing` · `Authenticated(serverId, userId, userName)` · `Unauthenticated(serverId, reason, endReason, userId)` |
 | `SessionRevoker` | optional seam: tells the backend about a sign-out |
 | `TokenVerdict` | seam: does this answer mean "the token is no longer valid"? `MagnestTokenVerdict`: only 401 with `auth.token-invalid` |

@@ -1,5 +1,11 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.libraryui.resources.library_add
+import io.projectmagnest.libui.ui.compose.uikit.MagnestFloatingButton
+import io.projectmagnest.libraryui.resources.library_uploads
+import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,11 +67,24 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 private val MinColumnWidth = 200.dp
 
 @Composable
-fun LibraryScreen(modifier: Modifier = Modifier, viewModel: LibraryViewModel = metroViewModel()) {
+fun LibraryScreen(
+    onUploads: () -> Unit,
+    onAddImages: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    viewModel: LibraryViewModel = metroViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val title = stringResource(Res.string.library_title)
-    SetAppStatusBar(remember(title) { AppStatusBarConfig(title) })
+    val openUploads by viewModel.openUploads.collectAsStateWithLifecycle()
+    val uploadsText = pluralStringResource(Res.plurals.library_uploads, openUploads, openUploads)
+    val currentOnUploads by rememberUpdatedState(onUploads)
+    SetAppStatusBar(
+        remember(title, openUploads, uploadsText) {
+            val mark = StatusBarAction(MagnestIcons.ArrowUp, uploadsText, label = "$openUploads") { currentOnUploads() }
+            AppStatusBarConfig(title, actions = if (openUploads > 0) listOf(mark) else emptyList())
+        },
+    )
     val hasRefreshFailed = (uiState as? LibraryUxState.Content)?.hasRefreshFailed == true
     SetAppSnackbar(
         data = if (hasRefreshFailed) refreshFailedNotice() else null,
@@ -74,7 +93,18 @@ fun LibraryScreen(modifier: Modifier = Modifier, viewModel: LibraryViewModel = m
         onDismiss = viewModel::onNoticeDismissed,
     )
 
-    LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, modifier)
+    Box(modifier.fillMaxSize()) {
+        LibraryContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex)
+        // Also without a connection: the images wait in the upload queue.
+        if (onAddImages != null && uiState != LibraryUxState.Loading) {
+            MagnestFloatingButton(
+                icon = MagnestIcons.Plus,
+                contentDescription = stringResource(Res.string.library_add),
+                onClick = onAddImages,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(MagnestTheme.dimens.screenEdge),
+            )
+        }
+    }
 }
 
 @Composable
@@ -117,7 +147,13 @@ private fun LibraryGrid(content: LibraryUxState.Content, onRetry: () -> Unit, on
     LazyVerticalStaggeredGrid(
         columns = LibraryColumns(MinColumnWidth),
         state = gridState,
-        contentPadding = PaddingValues(dimens.spaceRegular),
+        contentPadding = PaddingValues(
+            start = dimens.spaceRegular,
+            top = dimens.spaceRegular,
+            end = dimens.spaceRegular,
+            // The "+" never covers the last image for good.
+            bottom = dimens.floatingButton + dimens.screenEdge * 2,
+        ),
         verticalItemSpacing = dimens.spaceRegular,
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
         modifier = Modifier.fillMaxSize(),

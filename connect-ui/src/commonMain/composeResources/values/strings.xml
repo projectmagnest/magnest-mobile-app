@@ -31,7 +31,7 @@
     <string name="connect_notice_no_browser">Magnest needs a browser to sign in. Install one, then press Connect.</string>
 
     <string name="connect_other_user_title">Use another account?</string>
-    <string name="connect_other_user_message">This phone still has the library of the account that was signed in before. If you go on, it is removed from this phone. It stays on your server.</string>
+    <string name="connect_other_user_message">This phone still has the library of the account that was signed in before. If you go on, it is removed from this phone, and saved images that still wait in the upload queue are deleted. The library stays on your server.</string>
     <string name="connect_other_user_confirm">Use this account</string>
     <string name="connect_other_user_decline">Cancel</string>
 

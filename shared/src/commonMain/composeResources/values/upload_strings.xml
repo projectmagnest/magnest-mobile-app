@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="uploads_channel_sending">Images being sent</string>
+    <string name="uploads_channel_attention">Images that need you</string>
+    <plurals name="uploads_sending_title">
+        <item quantity="one">Saving %1$d image</item>
+        <item quantity="other">Saving %1$d images</item>
+    </plurals>
+    <string name="uploads_sending_text">%1$d of %2$d sent to your server</string>
+    <plurals name="uploads_attention_title">
+        <item quantity="one">%1$d image needs you</item>
+        <item quantity="other">%1$d images need you</item>
+    </plurals>
+    <plurals name="uploads_attention_saved">
+        <item quantity="one">It is already in your library. Open the upload queue to save it anyway or delete it.</item>
+        <item quantity="other">They are already in your library. Open the upload queue to save them anyway or delete them.</item>
+    </plurals>
+    <plurals name="uploads_attention_failed">
+        <item quantity="one">It could not be saved. Open the upload queue to see why.</item>
+        <item quantity="other">They could not be saved. Open the upload queue to see why.</item>
+    </plurals>
+    <string name="uploads_attention_open">Open upload queue</string>
+</resources>

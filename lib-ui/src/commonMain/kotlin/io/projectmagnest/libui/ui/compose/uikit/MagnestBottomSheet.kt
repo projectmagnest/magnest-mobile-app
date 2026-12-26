@@ -31,6 +31,7 @@ fun MagnestBottomSheet(
         modifier = modifier,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MagnestTheme.colors.surface,
+        scrimColor = MagnestTheme.colors.scrim,
         shape = RoundedCornerShape(topStart = dimens.radiusXLarge, topEnd = dimens.radiusXLarge),
         content = content,
     )

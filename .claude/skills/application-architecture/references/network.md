@@ -23,6 +23,7 @@ Contents: 1. What lives where · 2. The server · 3. Switching the server · 4. 
 | look at error responses | contribute an `ApiObserver` |
 | empty a cache on a server switch | contribute a `ServerCache` |
 | a client for another concern | `ServerHttpClientFactory.create(where, …)`, wrapped in your module's class |
+| a request of such a client to the proved server | `HttpRequestBuilder.sendTo(server)` inside the request |
 | a client for a server that is not trusted yet | `ServerHttpClientFactory.createUntrusted(where, …)` (PRJ-SRV-07) |
 | end all connections | `HttpConnections.dropAll()`, called by `:server` only |
 
@@ -140,7 +141,8 @@ mapped at once: their `toString()` holds it. *Why:* one contract with the server
 ## 6. Logging
 
 **NET-10** — Every HTTP log message is masked (`HttpLogMasking`: secret JSON fields, URL parameters, credential headers) before it
-is split and reported. Add your backend's secret names to `HttpLogMasking.SECRET_FIELDS`. *Why:* reporters may forward debug output
+is split and reported. Add your backend's secret names to `HttpLogMasking.SECRET_FIELDS`, and URL
+parameters that tell something about the user to `PRIVATE_PARAMETERS`. *Why:* reporters may forward debug output
 (KERNEL-05); masking first means a split cannot hide half a secret.
 <!-- origin: arch-spec NET-10 -->
 

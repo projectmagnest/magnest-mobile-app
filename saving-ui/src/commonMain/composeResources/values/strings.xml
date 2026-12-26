@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. Texts follow the product's mockups. -->
+<resources>
+    <plurals name="saving_sheet_title">
+        <item quantity="one">Save image to Magnest</item>
+        <item quantity="other">Save %1$d images to Magnest</item>
+    </plurals>
+    <string name="saving_image_photo">Photo</string>
+    <string name="saving_image_screenshot">Screenshot</string>
+    <string name="saving_image_screenshot_of">Screenshot from %1$s</string>
+    <string name="saving_image_pixels">%1$s × %2$s px</string>
+    <string name="saving_image_cropped_to">cropped to %1$s</string>
+    <string name="saving_image_crop">Crop</string>
+    <string name="saving_image_crop_adjust">Adjust crop</string>
+    <string name="saving_image_preparing">Getting the image…</string>
+    <string name="saving_images_preparing">Getting the images…</string>
+    <string name="saving_image_cannot_save">Cannot save</string>
+    <string name="saving_image_number">Image %1$d of %2$d</string>
+
+    <string name="saving_image_mark_cropped">Cropped</string>
+    <string name="saving_image_mark_check">Check crop</string>
+    <string name="saving_image_remove">Remove from this save</string>
+    <plurals name="saving_images_screenshots_cropped">
+        <item quantity="one">%1$d screenshot cropped</item>
+        <item quantity="other">%1$d screenshots cropped</item>
+    </plurals>
+    <plurals name="saving_images_cropped">
+        <item quantity="one">%1$d image cropped</item>
+        <item quantity="other">%1$d images cropped</item>
+    </plurals>
+    <string name="saving_images_to_check">%1$d to check</string>
+    <plurals name="saving_images_screenshots">
+        <item quantity="one">%1$d screenshot</item>
+        <item quantity="other">%1$d screenshots</item>
+    </plurals>
+    <plurals name="saving_images_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="saving_images_hint">Tap an image to adjust its crop or remove it.</string>
+    <string name="saving_images_hint_check">“Check crop” never stops saving.</string>
+
+    <string name="saving_crop_title_found">Crop: screenshot found</string>
+    <string name="saving_crop_title_unsure">Crop: frame not sure</string>
+    <string name="saving_crop_title_photo">Crop a photo</string>
+    <string name="saving_crop_unsure_note">Magnest could not find the image, so the frame leaves out only the system bars. Adjust it if needed.</string>
+    <string name="saving_crop_position">%1$d of %2$d</string>
+    <string name="saving_crop_whole">Use whole image</string>
+    <string name="saving_crop_undo">Undo crop</string>
+    <string name="saving_crop_done">Done</string>
+    <string name="saving_crop_corner_top_left">Top left corner of the frame</string>
+    <string name="saving_crop_corner_top_right">Top right corner of the frame</string>
+    <string name="saving_crop_corner_bottom_left">Bottom left corner of the frame</string>
+    <string name="saving_crop_corner_bottom_right">Bottom right corner of the frame</string>
+    <string name="saving_crop_move_up">Move up</string>
+    <string name="saving_crop_move_down">Move down</string>
+    <string name="saving_crop_move_left">Move left</string>
+    <string name="saving_crop_move_right">Move right</string>
+
+    <string name="saving_refused_some">%1$d of %2$d cannot be saved</string>
+    <string name="saving_refused_only">This image cannot be saved: %1$s.</string>
+    <plurals name="saving_refused_count">
+        <item quantity="one">%1$d image cannot be saved: %2$s.</item>
+        <item quantity="other">%1$d images cannot be saved: %2$s.</item>
+    </plurals>
+    <plurals name="saving_refused_rest">
+        <item quantity="one">The other one will be saved.</item>
+        <item quantity="other">The other %1$d will be saved.</item>
+    </plurals>
+    <!-- Each goes into the sentences above, after the colon. -->
+    <string name="saving_refused_not_supported">the file is no image, or in a format your server does not accept</string>
+    <string name="saving_refused_unreadable">the other app did not hand over the file. Share it again</string>
+    <string name="saving_refused_too_large_anywhere">the file is too large</string>
+    <string name="saving_refused_phone_full">there is not enough free space on this phone</string>
+    <string name="saving_refused_file_size">the file is %1$s, and this server accepts images up to %2$s</string>
+    <string name="saving_refused_pixels">it has %1$d megapixels, and this server accepts images up to %2$d</string>
+
+    <string name="saving_waiting_unreachable_one">Your server cannot be reached. The image waits in the upload queue and is sent when it answers.</string>
+    <string name="saving_waiting_unreachable_many">Your server cannot be reached. The images wait in the upload queue and are sent when it answers.</string>
+    <string name="saving_waiting_signed_out_one">You are signed out. The image waits in the upload queue until you sign in again.</string>
+    <string name="saving_waiting_signed_out_many">You are signed out. The images wait in the upload queue until you sign in again.</string>
+
+    <string name="saving_collection_choose">Choose a collection</string>
+    <string name="saving_collection_choose_all">Choose a collection for all %1$d</string>
+    <string name="saving_collection_unsorted">Unsorted</string>
+    <string name="saving_collection_search">Search collections</string>
+    <string name="saving_collection_none_found">No collection with this name</string>
+    <string name="saving_collection_new">New collection</string>
+    <string name="saving_collection_new_name">Name of the new collection</string>
+    <string name="saving_collection_new_dismiss">Do not create a collection</string>
+    <string name="saving_collection_new_later">New collections can be created once your server answers.</string>
+    <string name="saving_collection_name_empty">Enter a name.</string>
+    <string name="saving_collection_name_too_long">Use at most 100 characters.</string>
+    <string name="saving_collection_name_taken">You already have a collection with this name.</string>
+    <string name="saving_collection_name_reserved">This name cannot be used.</string>
+    <string name="saving_collection_no_answer">Your server did not answer. Try again, or pick another collection.</string>
+
+    <string name="saving_quality_original">Original</string>
+    <string name="saving_quality_compressed">Compressed</string>
+    <string name="saving_quality_original_note">The file is kept exactly as it is.</string>
+    <string name="saving_quality_original_note_cropped">The full quality is kept. Of a cropped image, only the part in the frame is saved.</string>
+    <string name="saving_quality_compressed_note">Up to %1$d px on the longest side, %2$d% quality. The original is not kept.</string>
+    <string name="saving_quality_compressed_note_plain">Smaller, to save space. The original is not kept.</string>
+    <string name="saving_quality_animated">Animated images are never compressed.</string>
+    <string name="saving_quality_heic">HEIC photos are converted to JPEG on this phone, because your server does not accept HEIC.</string>
+
+    <string name="saving_phone_full">There is not enough free space on this phone. Nothing was saved.</string>
+    <plurals name="saving_save">
+        <item quantity="one">Save</item>
+        <item quantity="other">Save %1$d images</item>
+    </plurals>
+    <plurals name="saving_saved">
+        <item quantity="one">Saving image to %2$s</item>
+        <item quantity="other">Saving %1$d images to %2$s</item>
+    </plurals>
+
+    <string name="saving_see_uploads">See uploads</string>
+
+    <string name="saving_refused_too_many_pixels_anywhere">it has too many pixels</string>
+    <string name="saving_refused_unreadable_image">the file is damaged</string>
+    <string name="saving_refused_disk_full">the disk of your server is full</string>
+    <string name="saving_refused_other">your server did not accept it</string>
+
+    <string name="saving_queue_title">Upload queue</string>
+    <string name="saving_queue_section_open">In the queue</string>
+    <string name="saving_queue_section_finished">Finished in the last day</string>
+    <string name="saving_queue_uploading">Uploading to %1$s · %2$d%</string>
+    <string name="saving_queue_waiting">Waiting · to %1$s</string>
+    <string name="saving_queue_waiting_server">Waiting for your server · to %1$s</string>
+    <string name="saving_queue_waiting_wifi">Waiting for Wi-Fi · to %1$s</string>
+    <string name="saving_queue_waiting_sign_in">Waiting until you sign in · to %1$s</string>
+    <string name="saving_queue_already_saved">Already saved in your library</string>
+    <string name="saving_queue_failed">Could not be saved: %1$s</string>
+    <string name="saving_queue_finished">Saved to %1$s · %2$s</string>
+    <string name="saving_queue_finished_unsorted">Saved to Unsorted, because “%1$s” was deleted · %2$s</string>
+    <string name="saving_queue_yesterday">yesterday %1$s</string>
+    <string name="saving_queue_open">Open</string>
+    <string name="saving_queue_save_anyway">Save anyway</string>
+    <string name="saving_queue_retry">Try again</string>
+    <string name="saving_queue_delete">Delete</string>
+    <string name="saving_queue_unreachable">Your server cannot be reached. The images are sent by themselves when it answers.</string>
+    <string name="saving_queue_retry_now">Retry now</string>
+    <string name="saving_queue_empty_title">Nothing waiting</string>
+    <string name="saving_queue_empty_message">Everything you saved has reached your server.</string>
+    <string name="saving_saved_image_title">In your library</string>
+    <string name="saving_saved_image_description">The image in your library</string>
+
+    <string name="saving_not_connected_title">Connect to your server first</string>
+    <string name="saving_not_connected_message">Magnest saves images on your own server. Connect the app, then share the image again.</string>
+    <string name="saving_connect">Connect</string>
+    <string name="saving_cancel">Cancel</string>
+    <string name="saving_close">Close</string>
+</resources>

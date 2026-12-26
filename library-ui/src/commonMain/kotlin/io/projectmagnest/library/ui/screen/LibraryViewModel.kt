@@ -84,6 +84,8 @@ class LibraryViewModel(
     override val uiState: StateFlow<LibraryUxState> = combine(mState, pager.state, ::toUxState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, pager.state.value))
 
+    override val openUploads: StateFlow<Int> = interactor.openUploads.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     init {
         viewModelScope.launch {
             interactor.contact.collect { contact ->

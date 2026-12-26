@@ -1,6 +1,7 @@
 package io.projectmagnest.shared
 
 import io.projectmagnest.connect.ui.api.ConnectRoutes
+import io.projectmagnest.saving.ui.api.SavingRoutes
 import io.projectmagnest.settings.ui.api.SettingsRoutes
 
 /**
@@ -16,7 +17,14 @@ internal fun registerFeatures() {
         contentRoute = CONTENT_ROUTE,
         addAddressRoute = SettingsRoutes.ADD_ADDRESS,
     ).addToRegistry()
-    io.projectmagnest.library.ui.LibraryFeatureImpl().addToRegistry()
-    io.projectmagnest.settings.ui.SettingsFeatureImpl(homeNetworkRoute = ConnectRoutes::homeNetwork).addToRegistry()
+    io.projectmagnest.library.ui.LibraryFeatureImpl(
+        uploadsRoute = SavingRoutes.QUEUE,
+        rememberAddImages = { rememberAddImages() },
+    ).addToRegistry()
+    io.projectmagnest.settings.ui.SettingsFeatureImpl(
+        homeNetworkRoute = ConnectRoutes::homeNetwork,
+        uploadsRoute = SavingRoutes.QUEUE,
+    ).addToRegistry()
+    io.projectmagnest.saving.ui.SavingFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }

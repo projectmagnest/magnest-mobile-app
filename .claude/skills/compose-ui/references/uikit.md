@@ -17,6 +17,11 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestButtonRow | buttons side by side, equal height |
 | MagnestTextField | the one stateless text input |
 | TopSnackBar / TopSnackbarHost / TopSnackbarData / TopSnackbarStyle | the banner, its host (host-chrome reference) and its data |
+| MagnestSegmentedControl | one of two or three short options, all visible |
+| MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()` |
+| MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive` |
+| MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry |
+| MagnestSwitchRow | a setting that is on or off, with a note about what the current value means |
 | MagnestBottomSheet | modal sheet shown while a state flag is set; the menu of one entry in a list is `AppMenuSheetContent` in it, opened by `MagnestIcons.More` |
 | MagnestDialog | dialog driven by state; actions are kit buttons, with a `MagnestTextField` above them when it asks for one value |
 | MagnestBlockingMessageScreen (+ BlockingAction) | full-screen dead end / permission / failure body with actions |

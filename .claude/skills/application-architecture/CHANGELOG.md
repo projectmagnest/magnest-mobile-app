@@ -7,7 +7,23 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-26 — amend, capture
+- PRJ-SAVE-22: several images: places, marks, what "Done" applies to (MOB-IMG-7)
+- PRJ-SAVE-21: how the frame of a screenshot is found, and when it is not sure (MOB-IMG-5)
+- PRJ-SAVE-18 to 20: cropping: where the frame lives, what the new file contains, the crop screen (MOB-IMG-5, 6)
+- PRJ-SAVE-17: the signs of a screenshot and the app's name (MOB-IMG-4); PRJ-SAVE-01 points to it
+- PRJ-SAVE-16: "+" uses the window for shared images (MOB-LIB-3)
+- PRJ-SAVE-14, 15, PRJ-CONN-02: "Wi-Fi only", and notifications decided in the module, drawn by the host (MOB-IMG-11, 13)
+- PRJ-SAVE-09 to 13: sending in the background, answers, conversion, deletion, entry from outside (MOB-IMG-8, 10, 12, MOB-CONN-9, 10)
+- PRJ-SRV-09: amended, returning to the app does not end the proof (it cut running uploads)
+- PRJ-SRV-11: amended, also after the app returns and after uploads (MOB-IMG-8)
+- NET-10: amended, private URL parameters are masked; `sendTo` for clients outside of `ApiClient`
+
 ## 2026-12-25 — amend, capture
+- PRJ-SAVE-06 to 08: remembered choices, and the new `:upload-queue` module (MOB-IMG-2, 3, 8, 10)
+- auth-session: `SessionOwner`, the key for what is kept per user
+- PRJ-SAVE-01 to 05: the new `:local-images` module and the `saving` feature: shared images, drafts, their window (MOB-IMG-1, 9)
+- KMP-03: override, `:files`, `:local-images` and `:upload-queue` are headless too (the upload queue needs both without a UI)
 - PRJ-UI-04: the launch screen, and the start route apart from the content route (MOB-CONN-12)
 - PRJ-SRV-14: "Change server" asks first
 - PRJ-SRV-13, 14: changing the addresses, and changing the server (MOB-CONN-5, 6, 10)

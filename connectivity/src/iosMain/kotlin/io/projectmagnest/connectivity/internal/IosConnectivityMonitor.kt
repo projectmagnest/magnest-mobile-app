@@ -1,5 +1,8 @@
 package io.projectmagnest.connectivity.internal
 
+import platform.Network.nw_interface_type_wired
+import platform.Network.nw_interface_type_wifi
+import platform.Network.nw_path_uses_interface_type
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -52,6 +55,7 @@ class IosConnectivityMonitor internal constructor() : ConnectivityMonitor {
             nw_interface_get_name(candidate)?.toKString()?.let(interfaces::add)
             true
         }
-        return LinkStatus(connected = true, fingerprint = "$status $interfaces")
+        val onWifi = nw_path_uses_interface_type(this, nw_interface_type_wifi) || nw_path_uses_interface_type(this, nw_interface_type_wired)
+        return LinkStatus(connected = true, fingerprint = "$status $interfaces", onWifi = onWifi)
     }
 }

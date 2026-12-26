@@ -45,6 +45,16 @@ data class MagnestDimens(
     val iconSize: Dp = 24.dp,
     val iconSizeSmall: Dp = 18.dp,
     val touchTarget: Dp = 48.dp,
+    /** The round-cornered button that floats above a list. */
+    val floatingButton: Dp = 56.dp,
+    /** A small picture that stands for an image in a sheet or a list. */
+    val thumbnail: Dp = 64.dp,
+    /** One picture in a row of several, with room for a word on it. */
+    val thumbnailInRow: Dp = 76.dp,
+    /** The round picture of an empty screen. */
+    val stateIcon: Dp = 72.dp,
+    /** The most a list inside a sheet takes; it scrolls by itself. Half a row shows that there is more. */
+    val listInSheet: Dp = 216.dp,
 )
 
 /** No default — a missing provider is a programming error and fails loudly. */

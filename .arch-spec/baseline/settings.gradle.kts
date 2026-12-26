@@ -54,4 +54,7 @@ include(":library")
 include(":settings-ui-api")
 include(":settings-ui")
 include(":settings")
+include(":saving-ui-api")
+include(":saving-ui")
+include(":saving")
 // </arch-spec:includes>

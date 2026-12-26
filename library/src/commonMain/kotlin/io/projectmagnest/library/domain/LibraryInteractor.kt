@@ -54,6 +54,9 @@ interface LibraryInteractor {
     /** Emits the current state first. */
     val contact: Flow<ServerContact>
 
+    /** Images of this phone that are not in the library yet, also those that need the user (MOB-IMG-12). */
+    val openUploads: Flow<Int>
+
     /** The user asks for the server: does not wait for the next quiet try. Does nothing while it is reached. */
     fun findServer()
 

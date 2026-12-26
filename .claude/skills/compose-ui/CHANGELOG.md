@@ -7,7 +7,16 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-26 — amend, capture
+- uikit: `MagnestMenu`, token `thumbnailInRow` (MOB-IMG-7)
+- images-ui: `MagnestLocalImagePart` shows the part of a file that will be saved (MOB-IMG-5, 6)
+- uikit: `MagnestFloatingButton`, token `floatingButton` (MOB-LIB-3)
+- uikit: `MagnestSwitchRow`; host chrome: `StatusBarAction.label` makes a mark with a number (MOB-IMG-11, 12)
+- dimens: token `stateIcon`, the round picture of an empty screen (MOB-IMG-12)
+
 ## 2026-12-25 — amend, capture
+- uikit: `MagnestSegmentedControl`, `MagnestRadioRow`; icon `ArrowUp`; token `listInSheet` (MOB-IMG-2, 3)
+- images-ui: `MagnestLocalImage` for files on the phone; token `thumbnail` (MOB-IMG-1)
 - uikit: the menu of a list entry, a dialog with one field; icons `Plus`, `More`
 - uikit: an inline banner without an icon shows a loader; icon `Shield`
 - PRJ-UI-03: one place decides which host message is shown (MOB-CONN-8, 9); icon `Lock`; `retryKey` of remote images

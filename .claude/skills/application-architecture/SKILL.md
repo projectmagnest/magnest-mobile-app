@@ -192,6 +192,7 @@ own line when installed.
 - [paging.md](references/paging.md) — Pager<K, P, T, F> for page numbers and cursors: single-flight, generation guard, append retry, de-dup, PagingConfig per screen, VM wiring + tests (component: paging)
 - [connectivity.md](references/connectivity.md) — changes of the phone's network: link and VPN (component: connectivity)
 - [server.md](references/server.md) — the user's server: addresses, plain HTTP only at home, certificates, proof of identity, the gate that holds the token back (project)
+- [saving.md](references/saving.md) — images from other apps: untrusted addresses, drafts, the window over another app, what a file really is (project)
 - [ci-cd.md](references/ci-cd.md) — GitHub Actions pipelines, version movement, CI signing, bot mode, release notes (component: ci-cd)
 <!-- </arch-spec:references> -->
 

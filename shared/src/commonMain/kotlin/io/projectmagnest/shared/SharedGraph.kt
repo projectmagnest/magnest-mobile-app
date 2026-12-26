@@ -38,6 +38,9 @@ internal interface SharedGraph : ViewModelGraph {
     @Multibinds(allowEmpty = true)
     val startupTasks: Set<StartupTask>
 
+    /** Screens that are asked for from outside of the navigation. */
+    val entryRequests: EntryRequests
+
     /** Messages about the server and the session, above the content. */
     val hostBanner: HostBanner
 

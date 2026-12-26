@@ -78,4 +78,14 @@ class HttpLogMaskingTest {
         assertFalse("efghijklmnop" in body, body)
         assertTrue("auth.code-invalid" in body, body)
     }
+
+    @Test
+    fun `what tells about the images of the user is not in the log`() {
+        val masked = HttpLogMasking.mask(
+            "--> POST http://192.168.1.20/api/v1/images?mode=original&fileName=Anna%20at%20the%20doctor.jpg&size=1",
+        )
+
+        assertFalse("Anna" in masked || "doctor" in masked, masked)
+        assertTrue("mode=original" in masked && "size=1" in masked, masked)
+    }
 }

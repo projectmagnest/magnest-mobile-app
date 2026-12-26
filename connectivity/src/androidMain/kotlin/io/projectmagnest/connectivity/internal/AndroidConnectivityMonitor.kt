@@ -49,18 +49,24 @@ class AndroidConnectivityMonitor internal constructor(private val context: Conte
     }.conflate().distinctUntilChanged()
 
     private fun callback(
-        known: MutableMap<Network, Boolean>,
+        known: MutableMap<Network, Link>,
         addresses: MutableMap<Network, List<String>>,
         changed: () -> Unit,
     ) = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            known[network] = known[network] ?: false
+            known[network] = known[network] ?: Link()
             changed()
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
             // "Validated" turns true when the login page of a public Wi-Fi was passed: worth another probe.
-            known[network] = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            known[network] = Link(
+                isValidated = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                onWifi = !networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && (
+                    networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                        networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                    ),
+            )
             changed()
         }
 
@@ -76,10 +82,13 @@ class AndroidConnectivityMonitor internal constructor(private val context: Conte
         }
     }
 
-    /** The networks with "is validated". Both callbacks run on the system's one connectivity thread, so there is no lock. */
+    /** What the callbacks said about one network. A VPN reports the transports of the networks below it too. */
+    private data class Link(val isValidated: Boolean = false, val onWifi: Boolean = false)
+
+    /** Both callbacks run on the system's one connectivity thread, so there is no lock. */
     private class Links {
-        val defaults = mutableMapOf<Network, Boolean>()
-        val vpns = mutableMapOf<Network, Boolean>()
+        val defaults = mutableMapOf<Network, Link>()
+        val vpns = mutableMapOf<Network, Link>()
         val addresses = mutableMapOf<Network, List<String>>()
 
         fun status(): LinkStatus {
@@ -91,6 +100,7 @@ class AndroidConnectivityMonitor internal constructor(private val context: Conte
                 LinkStatus(
                     connected = true,
                     fingerprint = "default=$defaults vpn=$vpns",
+                    onWifi = defaults.values.any { it.onWifi },
                     vpnAddresses = vpns.keys.flatMapTo(mutableSetOf()) { addresses[it].orEmpty() },
                 )
             }

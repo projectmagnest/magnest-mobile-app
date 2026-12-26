@@ -1,5 +1,10 @@
 package io.projectmagnest.settings.domain
 
+import io.projectmagnest.uploadqueue.UploadSettings
+import io.projectmagnest.uploadqueue.UploadState
+import io.projectmagnest.uploadqueue.UploadQueue
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -35,6 +40,8 @@ class DefaultSettingsInteractor internal constructor(
     private val checker: ServerChecker,
     private val files: LocalFiles,
     private val dispatchers: DispatcherProvider,
+    private val uploads: UploadQueue,
+    private val uploadSettings: UploadSettings,
 ) : SettingsInteractor {
 
     /** The id of the server whose hint was dismissed. */
@@ -107,11 +114,24 @@ class DefaultSettingsInteractor internal constructor(
         files.write(FOLDER, HINT_FILE, id)
     }
 
-    override suspend fun signOut() = auth.signOut()
+    override val openUploads: Flow<Int> = uploads.uploads.map { queue ->
+        queue.count { it.state !is UploadState.Finished }
+    }.distinctUntilChanged()
+
+    override val uploadsOnWifiOnly: Flow<Boolean?> = uploadSettings.wifiOnly
+
+    override suspend fun setUploadsOnWifiOnly(isOn: Boolean) = uploadSettings.setWifiOnly(isOn)
+
+    /** The queue first: images that are still there after a sign-out would be sent once the same user is back. */
+    override suspend fun signOut() = withContext(NonCancellable) {
+        uploads.deleteAll()
+        auth.signOut()
+    }
 
     /** Not cancellable: the settings close as soon as the session has ended, and the rest must still happen. */
     override suspend fun changeServer() = withContext(NonCancellable) {
         val id = servers.current.value?.id
+        uploads.deleteAll()
         auth.signOut()
         // A session that had ended before still has its owner, and with them the kept library.
         if (id != null) auth.forget(id)

@@ -33,6 +33,16 @@ class LibraryViewModelTest {
         assertEquals("http://home/i0", vm.content.tiles.first().previewUrl)
     }
 
+    /** MOB-IMG-12. */
+    @Test
+    fun `the mark counts what waits in the upload queue`() = runMainTest {
+        val vm = vm()
+        assertEquals(0, vm.openUploads.value)
+        interactor.openUploads.value = 3
+
+        assertEquals(3, vm.openUploads.value)
+    }
+
     @Test
     fun `an empty library says so and can be pulled down`() = runMainTest {
         val vm = vm()
