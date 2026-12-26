@@ -12,6 +12,7 @@ updated with the code.
 | A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
 | What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details: title, description, collections, size, format, whether it is the original or compressed, file size, day, source, and whether it is a screenshot |
+| Its texts can be changed | Title and description are fields in the details. A text is saved when the user goes on to something else, and "Saved" confirms it. Nothing that was typed is lost: closing the details with a text that cannot be saved asks first |
 | It can leave Magnest | "Share" hands the file as it is stored to another app. "Save to phone" puts it into Pictures › Magnest, as it is stored or as JPEG or PNG, named after its title. Neither asks for a permission |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
 | Back leads to the right place | The grid shows the image that was seen last |
@@ -25,6 +26,8 @@ updated with the code.
 | Images known ahead in both directions | 3 | `ItemViewModel` |
 | Largest zoom | 2 screen pixels per image pixel, at least 3 times what fits the screen | `zoomLimits` |
 | Double tap | 2.5 times, or until the image fills the screen | `zoomLimits` |
+| Longest title and description | 200 and 2000 characters; an emoji counts as one | `TextField` |
+| "Saved" is shown | 2 seconds | `TextsEditing` |
 | Copies for other apps | deleted after an hour, at the next share or start | `SharedCopies` |
 | Longest wait for a conversion | 2 minutes | `StoredImageLoader` |
 | Image files kept on the phone | 200 MB, the one unused for longest goes first | `DefaultStoredImages` |
@@ -57,8 +60,15 @@ updated with the code.
 | 24 | Saving fails, the phone is full, or Android closes the app | No half image in the gallery; leftovers go at the next start | by hand |
 | 25 | Without a connection | An image whose file is on the phone can be shared and saved as it is stored. Otherwise a message says why not | `DefaultImageExportTest` |
 | 26 | The same name again | The phone adds a number | by hand |
+| 27 | A text is too long | It stays, is marked and is not sent | `ItemTextsTest` |
+| 28 | Without a connection | The fields are grey. A text that was already begun stays and can be saved later with "Try again"; it is never sent by itself | `ItemTextsTest` |
+| 29 | The same text was changed on the web meanwhile | Both are shown: "Keep mine" or "Use the other". Nothing is saved before | `ItemTextsTest`, `DefaultImageEditorTest` |
+| 30 | Only the other text was changed on the web | Both changes are kept | `DefaultImageEditorTest` |
+| 31 | The connection is lost while saving | The app says that it does not know yet, and looks as soon as the server answers | `ItemTextsTest`, `DefaultImageEditorTest` |
+| 32 | The image was moved to the trash or deleted while a text was typed | It says so. From the trash: "Restore and save". Deleted: the text can still be copied | `ItemTextsTest` |
+| 33 | Rotation, or Android closed the app, with a text that is not saved | It is there again. Swiping the app away loses it | `ItemTextsTest` |
 
-Deliberately invisible — do not file as bugs: changing the details, moving to the trash, compressing, and tags do not exist yet.
+Deliberately invisible — do not file as bugs: changing the collections, moving to the trash, compressing, and tags do not exist yet.
 
 ## Part 3 — for developers
 
@@ -72,10 +82,13 @@ Deliberately invisible — do not file as bugs: changing the details, moving to 
 6. `ImageExport` shares and saves. It is not part of the screen: `ExportNotices` shows the result above every screen. `SharedCopies` keeps the
    copies for other apps in the cache folder, the only one the `FileProvider` opens. `MediaStoreGallery` writes "pending" entries, which no
    other app sees before they are complete.
+7. `TextsEditing` holds what was typed, with the text the user started from, in the `SavedStateHandle`. `ImageEditor` (`:content`) reads the image
+   right before saving and compares three ways, because the server has no versions; after a lost answer it reads again (PRJ-DATA-05, 06).
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
+| Changing the texts | `ItemTextsTest`, `DefaultImageEditorTest`, `ApiEditCallsTest` |
 | Request and refusals | `ApiImageDetailsTest` |
 | Files kept on the phone | `DefaultStoredImagesTest`, `StoredImageLoaderTest` |
 | Sharing and saving | `DefaultImageExportTest`, `DownloadNameTest` |

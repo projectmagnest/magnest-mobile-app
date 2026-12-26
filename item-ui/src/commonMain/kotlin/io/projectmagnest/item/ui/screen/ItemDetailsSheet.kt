@@ -64,13 +64,27 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
-/** Everything about the image (MOB-LIB-8), for reading. What cannot be shown now is said above it. */
+/** Everything about the image (MOB-LIB-8), its texts to be changed (MOB-LIB-9). What cannot be shown now is said above it. */
 @Composable
-internal fun ItemDetailsSheet(about: ItemAbout, hint: ItemHint?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) =
-    MagnestBottomSheet(onDismissRequest = onDismiss) { Details(about, hint, onShare, onSave) }
+internal fun ItemDetailsSheet(
+    about: ItemAbout,
+    texts: ItemTexts?,
+    hint: ItemHint?,
+    actions: TextActions,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) = MagnestBottomSheet(onDismissRequest = onDismiss) { Details(about, texts, hint, actions, onShare, onSave) }
 
 @Composable
-private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?, onShare: () -> Unit = {}, onSave: () -> Unit = {}) {
+private fun ColumnScope.Details(
+    about: ItemAbout,
+    texts: ItemTexts?,
+    hint: ItemHint?,
+    actions: TextActions = TextActions(),
+    onShare: () -> Unit = {},
+    onSave: () -> Unit = {},
+) {
     val dimens = MagnestTheme.dimens
     Column(
         modifier = Modifier
@@ -84,14 +98,18 @@ private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?, onShare: () -
             ItemHint.NotAllowed -> Hint(stringResource(Res.string.item_not_allowed), InlineBannerStyle.Error)
             ItemHint.Loading, null -> Unit
         }
-        if (about.title != null) Section(stringResource(Res.string.item_title)) { Body(about.title) }
-        if (about.description != null) Section(stringResource(Res.string.item_description)) { Body(about.description) }
+        if (texts != null) {
+            ItemTextFields(texts, actions)
+        } else {
+            if (about.title != null) Section(stringResource(Res.string.item_title)) { Body(about.title) }
+            if (about.description != null) Section(stringResource(Res.string.item_description)) { Body(about.description) }
+        }
         if (about.collections != null) {
             Section(stringResource(Res.string.item_collections)) {
                 if (about.collections.isEmpty()) Body(stringResource(Res.string.item_unsorted)) else Chips(about.collections)
             }
         }
-        if (about.title != null || about.description != null || about.collections != null) {
+        if (texts != null || about.title != null || about.collections != null) {
             HorizontalDivider(thickness = dimens.borderWidth, color = MagnestTheme.colors.outline)
         }
         Facts(about)
@@ -213,8 +231,8 @@ private fun Source(url: String) {
 internal fun isWebAddress(url: String) = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 
 @Composable
-private fun PreviewOf(about: ItemAbout, hint: ItemHint? = null) = MagnestTheme {
-    Column(Modifier.background(MagnestTheme.colors.surface).padding(top = MagnestTheme.dimens.screenEdge)) { Details(about, hint) }
+private fun PreviewOf(about: ItemAbout, texts: ItemTexts? = null, hint: ItemHint? = null) = MagnestTheme {
+    Column(Modifier.background(MagnestTheme.colors.surface).padding(top = MagnestTheme.dimens.screenEdge)) { Details(about, texts, hint) }
 }
 
 private val PreviewAbout = ItemAbout(Instant.fromEpochSeconds(1_796_300_000), 2400, 3000)
@@ -232,8 +250,13 @@ private fun ItemDetailsPreview() = PreviewOf(
         sourceUrl = "https://example.org/alps/morning",
         screenshot = ScreenshotOf("Instagram"),
     ),
+    ItemTexts(
+        ItemText("First light over the ridge", isSaved = true),
+        ItemText("Taken from the hut at six, before the clouds came up the valley."),
+        isEnabled = true,
+    ),
 )
 
 @ReferenceDevicePreview
 @Composable
-private fun ItemDetailsOfflinePreview() = PreviewOf(PreviewAbout, ItemHint.NoConnection)
+private fun ItemDetailsOfflinePreview() = PreviewOf(PreviewAbout, hint = ItemHint.NoConnection)

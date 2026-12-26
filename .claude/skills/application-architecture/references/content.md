@@ -1,0 +1,36 @@
+# Content — the user's images and collections (project)
+
+What `:content` offers to every feature that shows or changes images, and the rules for lists, changes and texts. How it is kept on the phone:
+PRJ-DATA-01 in the data-and-errors reference.
+
+**PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection),
+`CollectionLists`, both with a `ListPageResult`,
+`ContentSession` (whose they are, and when the server is worth asking again) and `LiveList`, the paged list that loads itself again. A
+feature's interactor extends `ContentSession` by delegation and adds what is its own. *Why:* three grids and the item view show the same
+images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.
+<!-- origin: project -->
+
+**PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids
+out until the server lists them again, and the keepers take them out of what is on the phone. A paged screen stores its last visible row in the `SavedStateHandle` and calls `LiveList.restore` with
+it: the screen waits until that row is loaded again. *Why:* what is gone must not stay in another grid until its next reload; a grid that is
+drawn while it is still too short forgets its place.
+<!-- origin: project -->
+
+**PRJ-DATA-04** — A grid that opens an image puts what it shows into `OpenedGridHolder` (`:content`) and then navigates with the id; the item
+view takes it once and keeps that order. Beyond it, and after the end of the process, `ImageDetailsSource` names the neighbours. The lists
+are never loaded again under a swipe. *Why:* a route carries ids only, and a reload would make a swipe jump, repeat or skip (MOB-LIB-7).
+<!-- origin: project -->
+
+**PRJ-DATA-05** — A change of the user's content goes to the server first and is published in `ContentChanges` once the server confirmed it. Screens lay
+its `ChangedContent` over their lists (`applyTo`), and every `LiveList` loads itself again through `ContentSession.contact`: as far as the user has
+scrolled, at most 1000 rows, replaced in one go. Whoever loads takes a `mark()` before the request and hands it to `onListed`. Actions are
+greyed out while `ContentSession.canEdit` is false and are never kept for later. *Why:* all screens show the same state without a restart, the
+user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
+<!-- origin: project -->
+
+**PRJ-DATA-06** — A request that changes something ends in `EditAnswer`: `Done`, `Refused` (the server said no, nothing changed) or `Lost` (no answer, or
+one that is not the server's). After `Lost` the app finds out what happened before it says anything: it reads and compares, or sends again
+what the server ignores the second time. If the server cannot be asked, the outcome is "not known" and is looked up when it answers.
+Texts are compared three ways right before saving (`ImageEditor`): what the user started from, what they typed, what the server has now.
+*Why:* a proxy may give up while the server goes on, and the server has no versions that would refuse an old text (MOB-LIB-9).
+<!-- origin: project -->

@@ -1,0 +1,81 @@
+package io.projectmagnest.content.internal
+
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import io.projectmagnest.content.ContentChanges
+import io.projectmagnest.content.ImageDetails
+import io.projectmagnest.content.ImageDetailsResult
+import io.projectmagnest.content.ImageDetailsSource
+import io.projectmagnest.content.ImageEditor
+import io.projectmagnest.content.ImageTexts
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.SaveTextsResult
+import io.projectmagnest.content.TextField
+import io.projectmagnest.content.texts
+
+/** Changes images on the server and tells [ContentChanges] once that is certain (PRJ-DATA-05). */
+@Inject
+@ContributesBinding(AppScope::class)
+class DefaultImageEditor internal constructor(
+    private val calls: EditCalls,
+    private val images: ImageDetailsSource,
+    private val changes: ContentChanges,
+) : ImageEditor {
+
+    override suspend fun saveTexts(id: String, base: ImageTexts, mine: ImageTexts): SaveTextsResult {
+        // The server knows no versions: whether somebody else was faster shows only right before.
+        val before = when (val result = images.details(id, grid = null)) {
+            is ImageDetailsResult.Loaded -> result.details
+            is ImageDetailsResult.Failed -> return failed(id, result.failure)
+        }
+        val theirs = before.texts
+        val wanted = mine.trimmed()
+        val conflicts = TextField.entries.filter { wanted[it] != base[it] && theirs[it] != base[it] && theirs[it] != wanted[it] }
+        if (conflicts.isNotEmpty()) return SaveTextsResult.Conflict(conflicts.toSet(), theirs)
+        val merged = TextField.entries.fold(theirs) { texts, field ->
+            if (wanted[field] != base[field]) texts.with(field, wanted[field]) else texts
+        }
+        if (merged == theirs) return saved(id, base, before)
+        return when (val answer = calls.putTexts(id, merged)) {
+            is EditAnswer.Done -> saved(id, base, answer.value)
+            is EditAnswer.Refused -> failed(id, answer.failure)
+            EditAnswer.Lost -> checkTexts(id, merged)
+        }
+    }
+
+    override suspend fun checkTexts(id: String, mine: ImageTexts): SaveTextsResult = when (val now = images.details(id, grid = null)) {
+        is ImageDetailsResult.Failed ->
+            if (now.failure == ListFailure.Gone) failed(id, now.failure) else SaveTextsResult.Failed(now.failure, isKnown = false)
+        is ImageDetailsResult.Loaded ->
+            if (now.details.texts == mine.trimmed()) {
+                saved(id, base = null, now.details)
+            } else {
+                SaveTextsResult.Failed(ListFailure.Unavailable)
+            }
+    }
+
+    override suspend fun restore(ids: List<String>): ListFailure? {
+        // Once more after a lost answer: what is restored already is ignored.
+        val answer = calls.restoreImages(ids).takeIf { it != EditAnswer.Lost } ?: calls.restoreImages(ids)
+        return when (answer) {
+            is EditAnswer.Done -> null.also { changes.onRestored(ids) }
+            is EditAnswer.Refused -> answer.failure
+            EditAnswer.Lost -> ListFailure.Unavailable
+        }
+    }
+
+    private fun saved(id: String, base: ImageTexts?, details: ImageDetails): SaveTextsResult {
+        if (base?.title != details.texts.title) changes.onRetitled(id, details.image.title)
+        return SaveTextsResult.Saved(details)
+    }
+
+    private suspend fun failed(id: String, failure: ListFailure): SaveTextsResult = when {
+        failure != ListFailure.Gone -> SaveTextsResult.Failed(failure)
+        else -> when (calls.isInTrash(id)) {
+            true -> SaveTextsResult.InTrash
+            false -> SaveTextsResult.Gone
+            null -> SaveTextsResult.Failed(ListFailure.Unavailable)
+        }
+    }
+}

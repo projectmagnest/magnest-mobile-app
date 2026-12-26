@@ -9,6 +9,8 @@ import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
 import io.projectmagnest.content.StoredImageResult
 import io.projectmagnest.content.StoredFile
+import io.projectmagnest.content.TextField
+import io.projectmagnest.content.texts
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -89,6 +91,7 @@ class ItemViewModel(
         val saveFormat: SaveFormat? = null,
         val isPreparingShare: Boolean = false,
         val toShare: SharedImage? = null,
+        val canEdit: Boolean = false,
     ) : ViewModelState
 
     private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
@@ -106,8 +109,10 @@ class ItemViewModel(
 
     private val mState = MutableStateFlow(startState())
 
-    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.changes, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.changes.value))
+    private val editing = TextsEditing(viewModelScope, savedState, interactor, canEdit = { mState.value.canEdit }, onSaved = ::keepTexts)
+
+    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.changes, editing.state, ::toUxState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.changes.value, editing.state.value))
 
     private fun startState(): State {
         val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
@@ -125,8 +130,16 @@ class ItemViewModel(
     }
 
     init {
+        // Android closed the app over texts that were not saved: they are there again.
+        editing.state.value.draft?.let { draft -> if (draft.id == mState.value.currentId) showDetails(true) else editing.onDiscarded() }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(address = it?.address) } } }
-        viewModelScope.launch { interactor.contact.collect { mState.upd { copy(contactTimes = it.times) } } }
+        viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
+        viewModelScope.launch {
+            interactor.contact.collect {
+                mState.upd { copy(contactTimes = it.times) }
+                if (!it.isLost) editing.onServerReached()
+            }
+        }
         viewModelScope.launch {
             mState.map { Need(it.currentId, it.contactTimes, it.attempt) }.distinctUntilChanged().collectLatest { load(it.currentId) }
         }
@@ -198,6 +211,12 @@ class ItemViewModel(
         mState.upd { copy(details = this.details + (details.image.id to details)) }
     }
 
+    /** The answer to a change knows neither the grid nor the neighbours. */
+    private fun keepTexts(saved: ImageDetails) = mState.upd {
+        val known = details[saved.image.id] ?: return@upd this
+        copy(details = details + (saved.image.id to known.copy(image = saved.image, description = saved.description)))
+    }
+
     private fun shownIds() = mState.value.shownIds(interactor.changes.value.gone)
 
     private fun State.shownIds(gone: Set<String>) = ids.filter { it == currentId || it !in gone }
@@ -228,7 +247,35 @@ class ItemViewModel(
 
     override fun onDetailsOpened() = showDetails(true)
 
-    override fun onDetailsClosed() = showDetails(false)
+    override fun onDetailsClosed() {
+        showDetails(false)
+        editing.onLeaving()
+    }
+
+    override fun onTextChanged(field: TextField, text: String) {
+        val id = mState.value.currentId
+        // Never from what the grid or the phone knows: that may be older.
+        val onServer = mState.value.details[id]?.texts ?: editing.state.value.draft?.base ?: return
+        editing.onChanged(id, onServer, field, text)
+    }
+
+    override fun onTextLeft() = editing.onFieldLeft()
+
+    override fun onTextsRetry() {
+        interactor.findServer()
+        editing.save()
+    }
+
+    override fun onConflictSolved(field: TextField, keepMine: Boolean) = editing.onConflictSolved(field, keepMine)
+
+    override fun onRestoreAndSave() = editing.onRestoreAndSave()
+
+    override fun onKeepEditing() {
+        editing.onKeepEditing()
+        showDetails(true)
+    }
+
+    override fun onTextsDiscarded() = editing.onDiscarded()
 
     private fun showDetails(areOpen: Boolean) {
         savedState[DETAILS] = areOpen
@@ -249,7 +296,7 @@ class ItemViewModel(
     override fun onShareOpened() = mState.upd { copy(toShare = null) }
 
     override fun onSaveOpened() {
-        showDetails(false)
+        onDetailsClosed()
         mState.upd { copy(saveFormat = SaveFormat.STORED) }
     }
 
@@ -290,8 +337,10 @@ class ItemViewModel(
         mState.upd { copy(attempt = attempt + 1) }
     }
 
-    private fun toUxState(state: State, changes: ChangedContent): ItemUxState {
+    private fun toUxState(state: State, changes: ChangedContent, edited: TextsState): ItemUxState {
         val gone = changes.gone
+        // Texts that are not saved yet stay within reach.
+        val isGone = state.currentId in gone && edited.draft == null
         val ids = state.shownIds(gone)
         return ItemUxState(
             pages = ids.map { id ->
@@ -312,17 +361,43 @@ class ItemViewModel(
             place = place(state, ids),
             areBarsShown = state.areBarsShown,
             contactTimes = state.contactTimes + state.attempt,
-            about = if (state.currentId in gone) null else state.about(),
+            about = if (isGone) null else state.about(),
+            texts = if (isGone) null else state.texts(edited),
+            leaving = edited.draft?.toLeaving(),
             hint = when (state.failure) {
                 null -> ItemHint.Loading.takeIf { state.currentId !in state.details }
                 ListFailure.NotAllowed -> ItemHint.NotAllowed
                 else -> ItemHint.NoConnection
             },
-            saveChoice = if (state.currentId in gone) null else state.saveChoice(),
+            saveChoice = if (isGone) null else state.saveChoice(),
             isPreparingShare = state.isPreparingShare,
             toShare = state.toShare,
-            areDetailsOpen = state.areDetailsOpen && state.currentId !in gone,
+            areDetailsOpen = state.areDetailsOpen && !isGone,
         )
+    }
+
+    private fun State.texts(edited: TextsState): ItemTexts? {
+        val draft = edited.draft?.takeIf { it.id == currentId }
+        val shown = draft?.mine ?: details[currentId]?.texts ?: return null
+        fun text(field: TextField) = ItemText(
+            text = shown[field],
+            isTooLong = field.isTooLong(shown[field]),
+            isSaved = field in edited.justSaved,
+            theirs = draft?.takeIf { field in it.conflicts }?.theirs?.get(field),
+        )
+        return ItemTexts(
+            title = text(TextField.TITLE),
+            description = text(TextField.DESCRIPTION),
+            isEnabled = canEdit || draft != null,
+            isSaving = draft?.isSaving == true,
+            problem = draft?.problem,
+        )
+    }
+
+    private fun TextsDraft.toLeaving(): ItemLeaving? = when {
+        !isLeaving -> null
+        isSaving -> ItemLeaving.Saving
+        else -> problem?.let(ItemLeaving::Question)
     }
 
     private fun State.about(): ItemAbout? {

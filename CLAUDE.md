@@ -50,7 +50,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:library-ui-api` / `:library-ui` / `:library` `io.projectmagnest.library.ui.api` / `.ui` / `.domain` — the start destination: the grid of the user's images, and the newest 300 kept on the phone
 - `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the server's addresses, signing out and changing the server
 - `:collections-ui-api` / `:collections-ui` / `:collections` `io.projectmagnest.collections.ui.api` / `.ui` / `.domain` — the list of collections with Unsorted, its first 100 entries kept on the phone, and the page of one collection
-- `:item-ui-api` / `:item-ui` / `:item` `io.projectmagnest.item.ui.api` / `.ui` / `.domain` — the item view: one image full screen with zoom and its details, swiping through the grid it was opened from, sharing and saving to the phone
+- `:item-ui-api` / `:item-ui` / `:item` `io.projectmagnest.item.ui.api` / `.ui` / `.domain` — the item view: one image full screen with zoom and its details, swiping through the grid it was opened from, changing its texts, sharing and saving to the phone
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
 - `:connect-ui` `io.projectmagnest.connect.ui` — the launch screen with the artwork, entering the server's address, the question about the home network, "Connected", and the browser tab for signing in
 - `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out

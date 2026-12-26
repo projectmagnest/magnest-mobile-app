@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- hygiene: PRJ-DATA-02 to 05 moved to the new reference `content.md`; PRJ-DATA-06: lost answers and texts changed on both sides (MOB-LIB-9)
 - PRJ-DATA-05: how changes reach every screen, `ContentChanges`; PRJ-DATA-03: it replaces `GoneContent` (MOB-LIB-9, 12)
 - PRJ-PAGE-01: reloading in place; NET-10: titles, descriptions and names are masked
 - PRJ-IMG-03, 04: files for other apps and for the gallery; `CacheFolder` in `:files` (MOB-LIB-10)

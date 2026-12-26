@@ -108,7 +108,17 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
     if (uiState.areDetailsOpen && about != null) {
         ItemDetailsSheet(
             about = about,
+            texts = uiState.texts,
             hint = uiState.hint,
+            actions = remember(viewModel) {
+                TextActions(
+                    viewModel::onTextChanged,
+                    viewModel::onTextLeft,
+                    viewModel::onTextsRetry,
+                    viewModel::onConflictSolved,
+                    viewModel::onRestoreAndSave,
+                )
+            },
             onShare = {
                 viewModel.onDetailsClosed()
                 viewModel.onShare()
@@ -117,6 +127,7 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
             onDismiss = viewModel::onDetailsClosed,
         )
     }
+    uiState.leaving?.let { ItemLeavingDialog(it, viewModel::onKeepEditing, viewModel::onTextsDiscarded) }
     uiState.saveChoice?.let {
         ItemSaveSheet(it, about, viewModel::onSaveFormatChosen, viewModel::onSaveConfirmed, onDismiss = viewModel::onSaveClosed)
     }

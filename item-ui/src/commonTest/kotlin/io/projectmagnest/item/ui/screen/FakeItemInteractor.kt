@@ -15,7 +15,9 @@ import io.projectmagnest.content.GridPlace
 import io.projectmagnest.content.ImageDetails
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.ImageTexts
 import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.SaveTextsResult
 import io.projectmagnest.content.OpenedGrid
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.content.ServerImage
@@ -85,6 +87,18 @@ internal class FakeItemInteractor : ItemInteractor {
         val failure = storedFailure ?: ListFailure.Unavailable.takeIf { file == null }
         return failure?.let { StoredImageResult.Failed(it) } ?: StoredImageResult.Ready(Path("/stored/$imageId"))
     }
+
+    /** What the server makes of texts, answered by the test. */
+    val saves = mutableListOf<Triple<ImageTexts, ImageTexts, CompletableDeferred<SaveTextsResult>>>()
+    val checks = mutableListOf<CompletableDeferred<SaveTextsResult>>()
+    val restored = mutableListOf<String>()
+
+    override suspend fun saveTexts(id: String, base: ImageTexts, mine: ImageTexts): SaveTextsResult =
+        CompletableDeferred<SaveTextsResult>().also { saves += Triple(base, mine, it) }.await()
+
+    override suspend fun checkTexts(id: String, mine: ImageTexts) = CompletableDeferred<SaveTextsResult>().also { checks += it }.await()
+
+    override suspend fun restore(ids: List<String>): ListFailure? = null.also { restored += ids }
 
     override val notice = MutableStateFlow<ExportNotice?>(null)
     override fun dismissNotice() = Unit

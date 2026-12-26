@@ -28,7 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
@@ -50,6 +54,7 @@ private const val DISABLED_ALPHA = 0.6f
  * (`errorBorder`, message in `errorText`), disabled (dimmed, wins over error — a field the user cannot act
  * on should not shout).
  *
+ * @param supportingText a short word below the box, such as "Saved"; an error replaces it. Read out when it appears.
  * @param trailingIcon optional glyph inside the box; clickable only when [onTrailingIconClick] is given (and
  *   the field is enabled). Give it a [trailingIconContentDescription] when it is an action — the password
  *   reveal toggle is the reference use (the caller flips [visualTransformation] and the glyph).
@@ -64,6 +69,7 @@ fun MagnestTextField(
     enabled: Boolean = true,
     isError: Boolean = false,
     errorText: String? = null,
+    supportingText: String? = null,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -118,7 +124,7 @@ fun MagnestTextField(
                         .fillMaxSize()
                         .background(fill, shape)
                         .border(dimens.borderWidth, borderColor, shape)
-                        .padding(horizontal = dimens.spaceMedium),
+                        .padding(horizontal = dimens.spaceMedium, vertical = if (singleLine) 0.dp else dimens.spaceMedium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -154,7 +160,14 @@ fun MagnestTextField(
                 text = errorText,
                 style = typography.bodyMedium,
                 color = colors.errorText,
-                modifier = Modifier.padding(top = dimens.spaceTiny),
+                modifier = Modifier.padding(top = dimens.spaceTiny).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        } else if (supportingText != null) {
+            Text(
+                text = supportingText,
+                style = typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(top = dimens.spaceTiny).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }

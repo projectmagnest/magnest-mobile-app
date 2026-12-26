@@ -232,31 +232,6 @@ written as a whole, one file per owner (server id and user id, both encoded). `K
 library. *Why:* a few hundred rows that are always read as a whole need no queries, and nobody may see the content of the user before them.
 <!-- origin: project -->
 
-**PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection),
-`CollectionLists`, both with a `ListPageResult`,
-`ContentSession` (whose they are, and when the server is worth asking again) and `LiveList`, the paged list that loads itself again. A
-feature's interactor extends `ContentSession` by delegation and adds what is its own. *Why:* three grids and the item view show the same
-images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.
-<!-- origin: project -->
-
-**PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids
-out until the server lists them again, and the keepers take them out of what is on the phone. A paged screen stores its last visible row in the `SavedStateHandle` and calls `LiveList.restore` with
-it: the screen waits until that row is loaded again. *Why:* what is gone must not stay in another grid until its next reload; a grid that is
-drawn while it is still too short forgets its place.
-<!-- origin: project -->
-
-**PRJ-DATA-05** — A change of the user's content goes to the server first and is published in `ContentChanges` once the server confirmed it. Screens lay
-its `ChangedContent` over their lists (`applyTo`), and every `LiveList` loads itself again through `ContentSession.contact`: as far as the user has
-scrolled, at most 1000 rows, replaced in one go. Whoever loads takes a `mark()` before the request and hands it to `onListed`. Actions are
-greyed out while `ContentSession.canEdit` is false and are never kept for later. *Why:* all screens show the same state without a restart, the
-user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
-<!-- origin: project -->
-
-**PRJ-DATA-04** — A grid that opens an image puts what it shows into `OpenedGridHolder` (`:content`) and then navigates with the id; the item
-view takes it once and keeps that order. Beyond it, and after the end of the process, `ImageDetailsSource` names the neighbours. The lists
-are never loaded again under a swipe. *Why:* a route carries ids only, and a reload would make a swipe jump, repeat or skip (MOB-LIB-7).
-<!-- origin: project -->
-
 **DATA-47** — A mutation's response is written back into the relevant snapshot store so the previous screen
 repaints on return; that screen's own re-read follows and stays authoritative. *Why:* instant feedback without
 trusting the copy.

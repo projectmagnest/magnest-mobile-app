@@ -14,6 +14,7 @@ import dev.zacsweers.metro.binding
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageDetailsSource
+import io.projectmagnest.content.ImageEditor
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.mediumPreviewUrl
@@ -31,7 +32,8 @@ class DefaultItemInteractor internal constructor(
     private val contentChanges: ContentChanges,
     private val session: ContentSession,
     private val export: ImageExport,
-) : ItemInteractor, ContentSession by session, ImageExport by export {
+    private val editor: ImageEditor,
+) : ItemInteractor, ContentSession by session, ImageExport by export, ImageEditor by editor {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

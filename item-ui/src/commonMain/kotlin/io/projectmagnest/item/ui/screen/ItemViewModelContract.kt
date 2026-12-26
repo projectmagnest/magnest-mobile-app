@@ -4,6 +4,7 @@ import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
 import kotlin.time.Instant
 import io.projectmagnest.content.ScreenshotOf
+import io.projectmagnest.content.TextField
 import io.projectmagnest.content.GridPlace
 import kotlinx.coroutines.flow.StateFlow
 
@@ -72,6 +73,31 @@ data class ItemAbout(
  */
 data class ItemSaveChoice(val name: String, val formats: List<SaveFormat>, val selected: SaveFormat)
 
+/**
+ * A text the user can change.
+ *
+ * @param isSaved confirmed for a moment.
+ * @param theirs the text somebody else saved meanwhile, when the user has to choose.
+ */
+data class ItemText(val text: String, val isTooLong: Boolean = false, val isSaved: Boolean = false, val theirs: String? = null)
+
+/** @param isEnabled the server is reached, and what it has is known. A text that is not saved yet can always be changed. */
+data class ItemTexts(
+    val title: ItemText,
+    val description: ItemText,
+    val isEnabled: Boolean,
+    val isSaving: Boolean = false,
+    val problem: TextsProblem? = null,
+)
+
+/** The user closed the details and their texts are not saved yet. */
+sealed interface ItemLeaving {
+    data object Saving : ItemLeaving
+
+    /** Keep editing, or give the texts up? */
+    data class Question(val problem: TextsProblem) : ItemLeaving
+}
+
 /** Why the details may be incomplete or old. */
 enum class ItemHint {
     Loading,
@@ -85,6 +111,7 @@ enum class ItemHint {
  * @param place "12 of 48", as far as it is known.
  * @param about the current image; `null` when nothing is known of it, or it is gone.
  * @param areDetailsOpen the sheet with everything about the image.
+ * @param texts what can be changed; `null` while the server has not said what it is.
  * @param saveChoice the open sheet "Save to phone".
  * @param isPreparingShare the file is on its way to the phone.
  * @param toShare ready for the phone's share menu, see [ItemViewModelContract.onShareOpened].
@@ -99,6 +126,8 @@ data class ItemUxState(
     val about: ItemAbout? = null,
     val hint: ItemHint? = null,
     val areDetailsOpen: Boolean = false,
+    val texts: ItemTexts? = null,
+    val leaving: ItemLeaving? = null,
     val saveChoice: ItemSaveChoice? = null,
     val isPreparingShare: Boolean = false,
     val toShare: SharedImage? = null,
@@ -119,6 +148,16 @@ interface ItemViewModelContract {
     fun onDetailWanted(id: String)
     fun onDetailsOpened()
     fun onDetailsClosed()
+
+    fun onTextChanged(field: TextField, text: String)
+
+    /** The user went on to something else: the text is saved. */
+    fun onTextLeft()
+    fun onTextsRetry()
+    fun onConflictSolved(field: TextField, keepMine: Boolean)
+    fun onRestoreAndSave()
+    fun onKeepEditing()
+    fun onTextsDiscarded()
     fun onShare()
 
     /** The share menu was opened: once is enough. */
