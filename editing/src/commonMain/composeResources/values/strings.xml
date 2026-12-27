@@ -164,4 +164,54 @@
     <string name="editing_compress_failed">Compressing did not work. The original is kept.</string>
     <string name="editing_compress_gone">The image is not in your library any more.</string>
     <string name="editing_compress_unknown">The connection was lost. The app checks whether the image was compressed as soon as your server answers.</string>
+    <string name="editing_selected_more">More</string>
+    <string name="editing_working_compress">Compressing…</string>
+    <plurals name="editing_compress_title_many">
+        <item quantity="one">Compress %1$d image?</item>
+        <item quantity="other">Compress %1$d images?</item>
+    </plurals>
+    <string name="editing_compress_nothing_many">The selected images are already compressed or animated.</string>
+    <string name="editing_compress_check_failed_many">The images could not be checked.</string>
+    <plurals name="editing_compress_originals">
+        <item quantity="one">%1$d of the %2$d selected images is an original.</item>
+        <item quantity="other">%1$d of the %2$d selected images are originals.</item>
+    </plurals>
+    <plurals name="editing_compress_convert_many">
+        <item quantity="one">It is converted to WebP with your settings: up to %1$d px on the longest side, %2$d% quality.</item>
+        <item quantity="other">They are converted to WebP with your settings: up to %1$d px on the longest side, %2$d% quality.</item>
+    </plurals>
+    <plurals name="editing_compress_skipped_compressed">
+        <item quantity="one">The other one is already compressed and is skipped.</item>
+        <item quantity="other">The other %1$d are already compressed and are skipped.</item>
+    </plurals>
+    <plurals name="editing_compress_skipped_animated">
+        <item quantity="one">The other one is animated and is skipped.</item>
+        <item quantity="other">The other %1$d are animated and are skipped.</item>
+    </plurals>
+    <plurals name="editing_compress_skipped">
+        <item quantity="one">The other one is skipped.</item>
+        <item quantity="other">The other %1$d are already compressed or animated and are skipped.</item>
+    </plurals>
+    <plurals name="editing_compress_shared_many">
+        <item quantity="one">%1$d file is also used by another image, so its space is not freed yet.</item>
+        <item quantity="other">%1$d files are also used by other images, so their space is not freed yet.</item>
+    </plurals>
+    <plurals name="editing_compress_deleted_many">
+        <item quantity="one">The original is deleted for good. Nightly backups keep it for up to 7 nights.</item>
+        <item quantity="other">The originals are deleted for good. Nightly backups keep them for up to 7 nights.</item>
+    </plurals>
+    <string name="editing_compressing">Compressing in the background.</string>
+    <plurals name="editing_compressing_many">
+        <item quantity="one">Compressing %1$d image in the background.</item>
+        <item quantity="other">Compressing %1$d images in the background.</item>
+    </plurals>
+    <string name="editing_compressing_partly">%1$d of %2$d images are being compressed in the background. The others did not reach your server.</string>
+    <string name="editing_compress_summary">%1$d compressed, %2$d skipped, %3$s freed.</string>
+    <string name="editing_compress_summary_failed">%1$d compressed, %2$d skipped, %3$d failed, %4$s freed.</string>
+    <string name="editing_compress_many_failed">Compressing did not start. The originals are kept.</string>
+    <string name="editing_compress_many_unknown">The connection was lost. The app checks whether the images are being compressed as soon as your server answers.</string>
+    <plurals name="editing_compress_progress">
+        <item quantity="one">Compressing: %1$d of %2$d image</item>
+        <item quantity="other">Compressing: %1$d of %2$d images</item>
+    </plurals>
 </resources>

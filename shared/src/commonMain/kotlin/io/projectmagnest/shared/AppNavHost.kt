@@ -153,6 +153,7 @@ internal fun AppNavHost(
                         onOpenImage = { navController.navigate(ItemRoutes.single(it)) { launchSingleTop = true } },
                         modifier = contentModifier,
                         bottomPadding = if (isBehindSystemBar) systemBar else 0.dp,
+                        isHeld = statusBarController.isFullBleed,
                     ) {
                         NavHost(
                             navController = navController,

@@ -1,5 +1,7 @@
 package io.projectmagnest.editing
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.CompressionEstimate
 import io.projectmagnest.content.CompressionSettings
@@ -17,6 +19,8 @@ class CompressAskingTest {
     private var answer = CompletableDeferred<EstimateResult>()
     private val asked = mutableListOf<List<String>>()
     private val actions = object : CompressActions {
+        override val running = MutableStateFlow<RunningCompression?>(null)
+        override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("only the ViewModel does that")
         override suspend fun estimateCompression(ids: List<String>): EstimateResult {
             asked += ids
             return answer.await()

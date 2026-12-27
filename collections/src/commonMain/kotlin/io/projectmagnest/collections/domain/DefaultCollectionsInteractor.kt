@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.OpenedGrid
@@ -40,7 +41,8 @@ class DefaultCollectionsInteractor internal constructor(
     session: ContentSession,
     editor: CollectionEditor,
     actions: EditActions,
-) : CollectionsInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions {
+    compressing: CompressActions,
+) : CollectionsInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions, CompressActions by compressing {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.editing.compressSelectedMenuItem
 import io.projectmagnest.images.ui.GridSelection
 import io.projectmagnest.editing.selectionStatusBar
 import io.projectmagnest.editing.selectImagesMenuItem
@@ -101,7 +102,7 @@ fun CollectionScreen(
         val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
         AppStatusBarConfig(title, onBack = { currentOnBack() }, actions = if (hasMenu) listOf(menu) else emptyList())
     }
-    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = uiState.id != null) ?: ownBar)
+    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = uiState.id != null) { isMenuOpen = true } ?: ownBar)
     LaunchedEffect(uiState.isTrashed) { if (uiState.isTrashed) currentOnBack() }
     SetAppSnackbar(
         data = if ((body as? CollectionBody.Content)?.hasRefreshFailed == true) refreshFailedNotice() else null,
@@ -147,7 +148,14 @@ fun CollectionScreen(
         }
         uiState.menu?.let { menu ->
             Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
-                Menu(menu, isMenuOpen, viewModel::onEdit, viewModel.selection::onStarted, viewModel::onMoveToTrash) { isMenuOpen = false }
+                if (selection.isActive) {
+                    val items = listOf(compressSelectedMenuItem(selection, viewModel.selection))
+                    MagnestMenu(isMenuOpen, items, onDismiss = { isMenuOpen = false })
+                } else {
+                    Menu(menu, isMenuOpen, viewModel::onEdit, viewModel.selection::onStarted, viewModel::onMoveToTrash) {
+                        isMenuOpen = false
+                    }
+                }
             }
         }
     }

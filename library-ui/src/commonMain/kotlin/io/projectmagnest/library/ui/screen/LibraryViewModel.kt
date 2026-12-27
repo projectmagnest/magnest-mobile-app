@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.editing.ImageSelecting
 import io.projectmagnest.content.ChangedContent
@@ -77,11 +78,13 @@ class LibraryViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    private val selecting = ImageSelecting(viewModelScope, savedState, interactor, interactor)
+    private val selecting = ImageSelecting(viewModelScope, savedState, interactor, interactor, interactor)
     override val selection: SelectionContract = selecting
 
     override val uiState: StateFlow<LibraryUxState> = combine(mState, list.state, interactor.changes, ::toUxState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.changes.value))
+
+    override val compressing: StateFlow<RunningCompression?> = interactor.running
 
     override val openUploads: StateFlow<Int> = interactor.openUploads.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 

@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
@@ -110,6 +111,10 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun estimateCompression(ids: List<String>) = error("not used")
+    override suspend fun compressImage(id: String) = error("not used")
+    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 

@@ -200,4 +200,16 @@ class DefaultStoredImagesTest {
 
         assertEquals(listOf("b.10.jpeg"), files())
     }
+
+    /** A run of the web app, or from before the app was closed. */
+    @Test
+    fun `when nobody knows which images were compressed all files are deleted`() = runTest {
+        val stored = stored().also { it.start() }
+        listOf("a", "b").forEach { stored.get(Alex, it, jpeg) }
+
+        changes.onFilesOutdated(null)
+        runCurrent()
+
+        assertEquals(emptyList(), files())
+    }
 }

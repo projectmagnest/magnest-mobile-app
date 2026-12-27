@@ -1,5 +1,16 @@
 package io.projectmagnest.editing
 
+import org.jetbrains.compose.resources.pluralStringResource
+import io.projectmagnest.editing.resources.editing_compress_originals
+import io.projectmagnest.editing.resources.editing_compress_skipped
+import io.projectmagnest.editing.resources.editing_compress_nothing_many
+import io.projectmagnest.editing.resources.editing_compress_title_many
+import io.projectmagnest.editing.resources.editing_compress_skipped_animated
+import io.projectmagnest.editing.resources.editing_compress_check_failed_many
+import io.projectmagnest.editing.resources.editing_compress_deleted_many
+import io.projectmagnest.editing.resources.editing_compress_skipped_compressed
+import io.projectmagnest.editing.resources.editing_compress_convert_many
+import io.projectmagnest.editing.resources.editing_compress_shared_many
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -31,7 +42,7 @@ import io.projectmagnest.libui.ui.text.fileSize
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Asks before one image is compressed. @param canEdit `false`: the connection was lost while the question was open. */
+/** Asks before images are compressed. @param count how many are selected. @param canEdit `false`: the connection was lost while the question was open. */
 @Composable
 fun CompressDialog(
     question: CompressQuestion,
@@ -39,16 +50,40 @@ fun CompressDialog(
     onConfirm: () -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    count: Int = 1,
 ) {
     val estimate = (question as? CompressQuestion.Ready)?.estimate
     val hasNothing = estimate?.toCompress == 0
     MagnestDialog(
-        title = stringResource(if (hasNothing) Res.string.editing_compress_nothing else Res.string.editing_compress_title),
+        title = when {
+            hasNothing -> stringResource(Res.string.editing_compress_nothing)
+            count == 1 -> stringResource(Res.string.editing_compress_title)
+            // How many of them are originals is not known yet.
+            estimate == null -> pluralStringResource(Res.plurals.editing_compress_title_many, count, count)
+            else -> pluralStringResource(Res.plurals.editing_compress_title_many, estimate.toCompress, estimate.toCompress)
+        },
         message = when (question) {
             CompressQuestion.Checking -> stringResource(Res.string.editing_compress_checking)
             is CompressQuestion.Failed ->
-                listOfNotNull(stringResource(Res.string.editing_compress_check_failed), question.failure.why()).joinToString(" ")
-            is CompressQuestion.Ready -> message(question.estimate, canEdit)
+                listOfNotNull(
+                    stringResource(
+                        if (count ==
+                            1
+                        ) {
+                            Res.string.editing_compress_check_failed
+                        } else {
+                            Res.string.editing_compress_check_failed_many
+                        },
+                    ),
+                    question.failure.why(),
+                ).joinToString(" ")
+            is CompressQuestion.Ready -> if (count ==
+                1
+            ) {
+                message(question.estimate, canEdit)
+            } else {
+                messageForMany(question.estimate, count, canEdit)
+            }
         },
         onDismissRequest = onDismiss,
         showClose = false,
@@ -86,6 +121,42 @@ private fun message(estimate: CompressionEstimate, canEdit: Boolean): String {
         stringResource(Res.string.editing_compress_deleted),
         if (canEdit) null else stringResource(Res.string.editing_selected_offline),
     ).joinToString("\n\n")
+}
+
+/** The same for a selection: how many are originals, and what is skipped (CORE-COMP-4). */
+@Composable
+private fun messageForMany(estimate: CompressionEstimate, count: Int, canEdit: Boolean): String {
+    val originals = estimate.toCompress
+    if (originals == 0) return stringResource(Res.string.editing_compress_nothing_many)
+    val settings = estimate.settings
+    val skipped = estimate.alreadyCompressed + estimate.animated
+    val what = listOfNotNull(
+        if (originals == count) null else pluralStringResource(Res.plurals.editing_compress_originals, originals, originals, count),
+        pluralStringResource(Res.plurals.editing_compress_convert_many, originals, settings.maxSide, settings.quality),
+        if (estimate.freedBytes > 0) stringResource(Res.string.editing_compress_frees, fileSize(estimate.freedBytes)) else null,
+    )
+    val besides = listOfNotNull(
+        when {
+            skipped == 0 -> null
+            estimate.animated == 0 -> pluralStringResource(Res.plurals.editing_compress_skipped_compressed, skipped, skipped)
+            estimate.alreadyCompressed == 0 -> pluralStringResource(Res.plurals.editing_compress_skipped_animated, skipped, skipped)
+            else -> pluralStringResource(Res.plurals.editing_compress_skipped, skipped, skipped)
+        },
+        estimate.sharedFiles.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.editing_compress_shared_many, it, it) },
+    )
+    return listOfNotNull(
+        what.joinToString(" "),
+        besides.joinToString(" ").ifEmpty { null },
+        pluralStringResource(Res.plurals.editing_compress_deleted_many, originals),
+        if (canEdit) null else stringResource(Res.string.editing_selected_offline),
+    ).joinToString("\n\n")
+}
+
+@ReferenceDevicePreview
+@Composable
+private fun CompressDialogManyPreview() = MagnestTheme {
+    val estimate = CompressionEstimate(18, 4, 2, freedBytes = 74_000_000, sharedFiles = 1, CompressionSettings(1024, 95))
+    CompressDialog(CompressQuestion.Ready(estimate), canEdit = true, {}, {}, {}, count = 24)
 }
 
 @ReferenceDevicePreview

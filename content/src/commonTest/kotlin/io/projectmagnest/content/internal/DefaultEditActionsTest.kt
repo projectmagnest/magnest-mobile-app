@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
 import io.projectmagnest.content.NotCompressed
 import io.projectmagnest.content.TrashSummary
 import kotlin.time.Instant
@@ -34,6 +35,10 @@ import kotlin.test.assertTrue
 
 /** CORE-COL-7 and CORE-TRASH-1: at once, with "Undo". */
 class DefaultEditActionsTest {
+
+    private object InFront : AppForegroundWatch {
+        override val isForeground = MutableStateFlow(true)
+    }
 
     private class FakeSession : ContentSession {
         override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
@@ -91,6 +96,7 @@ class DefaultEditActionsTest {
             TrashEditor(trash, trash, changes),
             trash,
             Compressor(compression, compression, changes),
+            CompressionRuns(compression, changes, session, InFront, scope),
             session,
             scope,
         )
@@ -375,5 +381,36 @@ class DefaultEditActionsTest {
             assertEquals(if (wasDone) EditNotice.ImageCompressed("a", null) else open, notice)
             assertEquals(0, compression.requests)
         }
+    }
+
+    /** CORE-COMP-4. */
+    @Test
+    fun `several images are handed to the server and one alone is compressed at once`() = runTest {
+        assertEquals(setOf("a"), actions.compressImages(listOf("a")))
+        assertEquals(EditNotice.ImageCompressed("a", 2_900_000), notice)
+        assertEquals(emptyList(), compression.started)
+
+        val ids = List(1200) { "i$it" }
+        assertEquals(ids.toSet(), actions.compressImages(ids))
+        assertEquals(listOf(500, 500, 200), compression.started)
+        assertEquals(EditNotice.ImagesCompressing(1200), notice)
+    }
+
+    @Test
+    fun `an image that cannot get smaller does not stay selected but one that failed does`() = runTest {
+        compression.answer = EditAnswer.Refused(ListFailure.Unavailable, "content.compression-not-smaller")
+        assertEquals(setOf("a"), actions.compressImages(listOf("a")))
+        compression.answer = EditAnswer.Refused(ListFailure.Unavailable, "storage.image-unreadable")
+        assertEquals(emptySet(), actions.compressImages(listOf("a")))
+    }
+
+    @Test
+    fun `the server is not reached for a selection`() = runTest {
+        compression.canRead = false
+        assertEquals(emptySet(), actions.compressImages(listOf("a", "b")))
+
+        assertEquals(EditAction.CompressImages(listOf("a", "b"), emptySet()), (notice as EditNotice.NotDone).action)
+        assertFalse((notice as EditNotice.NotDone).canRetry)
+        assertEquals(emptyList(), compression.started)
     }
 }

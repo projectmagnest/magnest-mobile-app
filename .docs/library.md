@@ -66,9 +66,17 @@ The same in the library, in Unsorted and in a collection.
 | 23 | A selected image was deleted elsewhere | It is no longer selected, or is skipped and counted | `ImageSelectingTest`, `DefaultCollectionEditorTest` |
 | 24 | No connection | Selecting works, the actions are grey: "Changes need your server." | `ImageSelectingTest` |
 | 25 | The answer is lost | The app says so, looks when the server answers, and then says how it went. It never does it later by itself | `DefaultEditActionsTest`, by hand |
+| 26 | "Compress" in the "…" menu | A question with the number of originals, the size, the quality, about how much space it frees, and what is skipped | `ImageSelectingTest`, by hand |
+| 27 | After confirming | The server compresses in the background and the user can go on. The library's bar shows "Compressing: 12 of 40 images", brought up to date every 3 seconds while the app is in front | `CompressionRunsTest` |
+| 28 | It is done | One summary, such as "18 compressed, 6 skipped, 74 MB freed.", also for more than 500 images | `CompressionRunsTest` |
+| 29 | The app was closed meanwhile | The summary comes at the next start or return. There is no notification | `CompressionRunsTest`, by hand |
+| 30 | The web app has shown the summary first | The phone shows none, but loads everything again | `CompressionRunsTest` |
+| 31 | One selected image | It is compressed at once, see the [item view](item-view.md) | `DefaultEditActionsTest` |
+| 32 | The server stops during the run | It goes on after its restart; the app then shows the summary | by hand |
+| 33 | The answer to starting is lost | The app looks for the new run, and starts again only if there is none | `CompressionRunsTest` |
 
-Deliberately invisible — do not file as bugs: compressing a selection does not exist yet. An image without a title is
-read out as "Image without a title".
+Deliberately invisible — do not file as bugs: "0 KB freed" although images were compressed. The server keeps an original for 10 minutes after
+its upload, and while another image uses it. An image without a title is read out as "Image without a title".
 
 ## Part 3 — for developers
 
@@ -78,8 +86,12 @@ read out as "Image without a title".
 3. `LibraryKeeper` runs from app start and deletes everything that does not belong to the current owner. The owner is the server and the
    user, never the address.
 
+4. `CompressionRuns` (`:content`) starts the runs and asks how they go. The server does not say which images a run is about: for a run this
+   phone did not start, all image files kept on the phone are deleted (PRJ-DATA-11).
+
 | Area | Test class |
 |---|---|
+| Compressing a selection | `CompressionRunsTest`, `DefaultEditActionsTest` |
 | Screen states | `LibraryViewModelTest` |
 | Columns and cropping | `MagnestImageGridTest` |
 | When a list is loaded again | `LiveListTest`, `DefaultContentSessionTest` |

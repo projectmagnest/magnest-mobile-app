@@ -1,5 +1,12 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_compressing_partly
+import io.projectmagnest.editing.resources.editing_compress_summary
+import io.projectmagnest.editing.resources.editing_compressing
+import io.projectmagnest.editing.resources.editing_compress_many_unknown
+import io.projectmagnest.editing.resources.editing_compress_many_failed
+import io.projectmagnest.editing.resources.editing_compressing_many
+import io.projectmagnest.editing.resources.editing_compress_summary_failed
 import io.projectmagnest.editing.resources.editing_compress_failed
 import io.projectmagnest.editing.resources.editing_compress_animated
 import io.projectmagnest.editing.resources.editing_compressed_shared
@@ -86,13 +93,20 @@ class EditMessages(private val actions: EditActions) {
 
     /**
      * @param onOpenImage "Open" after an image left the trash.
+     * @param isHeld they wait: the launch artwork is still on screen.
      * @param bottomPadding what lies at the bottom of [content] and must stay reachable.
      */
     @Composable
-    fun Host(onOpenImage: (id: String) -> Unit, modifier: Modifier = Modifier, bottomPadding: Dp = 0.dp, content: @Composable () -> Unit) {
+    fun Host(
+        onOpenImage: (id: String) -> Unit,
+        modifier: Modifier = Modifier,
+        bottomPadding: Dp = 0.dp,
+        isHeld: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
         val shown by actions.editNotice.collectAsStateWithLifecycle()
         MagnestBottomMessageHost(
-            data = shown?.toMessage(),
+            data = shown?.takeUnless { isHeld }?.toMessage(),
             onAction = {
                 shown?.let {
                     // It also takes the notice away.
@@ -155,6 +169,26 @@ private fun ShownNotice.toMessage(): BottomMessageData {
                 freed == null -> stringResource(Res.string.editing_compressed)
                 freed > 0 -> stringResource(Res.string.editing_compressed_freed, fileSize(freed))
                 else -> stringResource(Res.string.editing_compressed_shared)
+            }
+            BottomMessageData(number, text)
+        }
+        is EditNotice.ImagesCompressing -> {
+            val count = notice.count
+            val asked = notice.asked
+            val text = when {
+                count == null || asked == null -> stringResource(Res.string.editing_compressing)
+                count < asked -> stringResource(Res.string.editing_compressing_partly, count, asked)
+                else -> counted(Res.plurals.editing_compressing_many, count)
+            }
+            BottomMessageData(number, text)
+        }
+        is EditNotice.ImagesCompressed -> {
+            val result = notice.summary
+            val freed = fileSize(result.freedBytes)
+            val text = if (result.failed == 0) {
+                stringResource(Res.string.editing_compress_summary, result.compressed, result.skipped, freed)
+            } else {
+                stringResource(Res.string.editing_compress_summary_failed, result.compressed, result.skipped, result.failed, freed)
             }
             BottomMessageData(number, text)
         }
@@ -236,6 +270,10 @@ private fun EditNotice.NotDone.text(): String = when (val action = action) {
         !reason.isKnown -> stringResource(Res.string.editing_compress_unknown)
         reason.failure == ListFailure.Gone -> stringResource(Res.string.editing_compress_gone)
         else -> listOfNotNull(stringResource(Res.string.editing_compress_failed), reason.why()).joinToString(" ")
+    }
+    is EditAction.CompressImages -> when {
+        !reason.isKnown -> stringResource(Res.string.editing_compress_many_unknown)
+        else -> listOfNotNull(stringResource(Res.string.editing_compress_many_failed), reason.why()).joinToString(" ")
     }
     is EditAction.EmptyTrash -> when {
         !reason.isKnown -> stringResource(Res.string.editing_empty_unknown)

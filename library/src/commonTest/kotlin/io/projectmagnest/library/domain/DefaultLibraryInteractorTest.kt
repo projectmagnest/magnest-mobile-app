@@ -1,5 +1,7 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.RunningCompression
+import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ShownNotice
@@ -54,6 +56,7 @@ class DefaultLibraryInteractorTest {
             ContentChanges(),
             NoEdits,
             NoEdits,
+            NoEdits,
         )
     }
 
@@ -80,7 +83,11 @@ class DefaultLibraryInteractorTest {
 }
 
 /** Reading only. */
-private object NoEdits : CollectionEditor, EditActions {
+private object NoEdits : CollectionEditor, EditActions, CompressActions {
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun estimateCompression(ids: List<String>) = error("not used")
+    override suspend fun compressImage(id: String) = error("not used")
+    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun collectionNames() = error("not used")
     override suspend fun createCollection(texts: CollectionTexts) = error("not used")
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")

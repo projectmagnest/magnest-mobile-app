@@ -1,5 +1,10 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_selected_more
+import io.projectmagnest.editing.resources.editing_compress
+import io.projectmagnest.editing.resources.editing_working_compress
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import io.projectmagnest.editing.resources.editing_working_delete
 import io.projectmagnest.editing.resources.editing_working_bring_back
 import androidx.compose.foundation.layout.Arrangement
@@ -63,23 +68,41 @@ fun selectImageLabel(): String = stringResource(Res.string.editing_select)
 fun selectImagesMenuItem(isEnabled: Boolean, onClick: () -> Unit) =
     MagnestMenuItem(stringResource(Res.string.editing_select_images), MagnestIcons.CheckSquare, isEnabled = isEnabled, onClick = onClick)
 
+@Composable
+fun compressSelectedMenuItem(state: SelectionState, selection: SelectionContract) =
+    MagnestMenuItem(
+        stringResource(Res.string.editing_compress),
+        MagnestIcons.Compress,
+        isEnabled = state.canAct,
+        onClick = selection::onCompress,
+    )
+
 /**
  * The app bar while images are selected: how many, and what can be done with them. `null` while nothing is being selected: the screen shows
  * its own.
  *
+ * @param onMenu opens the screen's menu, which has [compressSelectedMenuItem] meanwhile.
  * @param isInCollection the images can also be taken out of the collection whose page this is.
  */
 @Composable
-fun selectionStatusBar(state: SelectionState, selection: SelectionContract, isInCollection: Boolean): AppStatusBarConfig? {
+fun selectionStatusBar(
+    state: SelectionState,
+    selection: SelectionContract,
+    isInCollection: Boolean,
+    onMenu: () -> Unit,
+): AppStatusBarConfig? {
+    val currentOnMenu by rememberUpdatedState(onMenu)
+    val more = stringResource(Res.string.editing_selected_more)
     val add = stringResource(Res.string.editing_selected_add)
     val takeOut = stringResource(Res.string.editing_selected_take_out)
     val trash = stringResource(Res.string.editing_selected_trash)
-    val actions = remember(state.canAct, isInCollection, selection, add, takeOut, trash) {
+    val actions = remember(state.canAct, isInCollection, selection, add, takeOut, trash, more) {
         listOfNotNull(
             StatusBarAction(MagnestIcons.Folder, add, isEnabled = state.canAct, onClick = selection::onChoose),
             StatusBarAction(MagnestIcons.FolderMinus, takeOut, isEnabled = state.canAct, onClick = selection::onTakeOut)
                 .takeIf { isInCollection },
             StatusBarAction(MagnestIcons.Trash, trash, isEnabled = state.canAct, onClick = selection::onMoveToTrash),
+            StatusBarAction(MagnestIcons.More, more, isEnabled = state.canAct) { currentOnMenu() },
         )
     }
     return selectionStatusBar(state, selection, actions)
@@ -117,17 +140,28 @@ private fun SelectionProgress.text(): String {
             SelectionWork.TakeOut -> Res.string.editing_working_take_out
             SelectionWork.Trash -> Res.string.editing_working_trash
             SelectionWork.BringBack -> Res.string.editing_working_bring_back
+            SelectionWork.Compress -> Res.string.editing_working_compress
             SelectionWork.Delete -> Res.string.editing_working_delete
         },
     )
     return if (done == 0) what else stringResource(Res.string.editing_working_count, what, done, total)
 }
 
-/** Back ends selecting, and the collections to choose from while they are open. */
+/** Back ends selecting, the collections to choose from while they are open, and the question before compressing. */
 @Composable
 fun SelectionOverlay(state: SelectionState, selection: SelectionContract) {
     SelectionBackHandler(state, selection)
     if (!state.isActive) return
+    state.question?.let {
+        CompressDialog(
+            it,
+            state.canEdit,
+            selection::onCompressConfirmed,
+            selection::onCompressRetry,
+            selection::onCompressDismissed,
+            count = state.ids.size,
+        )
+    }
     val chooser = state.chooser ?: return
     if (chooser.names != null || chooser.hasFailed) {
         MagnestBottomSheet(onDismissRequest = selection::onChooserDismissed) { Chooser(chooser, state.canEdit, selection) }
@@ -227,4 +261,8 @@ private object NoSelection : SelectionContract {
     override fun onChooserDismissed() = Unit
     override fun onChooserKept() = Unit
     override fun onChooserDiscarded() = Unit
+    override fun onCompress() = Unit
+    override fun onCompressRetry() = Unit
+    override fun onCompressConfirmed() = Unit
+    override fun onCompressDismissed() = Unit
 }

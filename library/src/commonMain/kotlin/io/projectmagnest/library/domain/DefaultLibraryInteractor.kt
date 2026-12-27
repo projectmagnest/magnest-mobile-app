@@ -1,5 +1,6 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
@@ -40,7 +41,8 @@ class DefaultLibraryInteractor internal constructor(
     contentChanges: ContentChanges,
     editor: CollectionEditor,
     actions: EditActions,
-) : LibraryInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions {
+    compressing: CompressActions,
+) : LibraryInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions, CompressActions by compressing {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

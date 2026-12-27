@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.EstimateResult
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.TrashedImageResult
@@ -55,6 +56,7 @@ class DefaultEditActions internal constructor(
     private val trash: TrashEditor,
     private val trashLists: TrashLists,
     private val compressor: Compressor,
+    private val runs: CompressionRuns,
     private val session: ContentSession,
     @param:ContentScope private val scope: CoroutineScope,
 ) : EditActions, TrashActions, CompressActions {
@@ -67,6 +69,7 @@ class DefaultEditActions internal constructor(
     init {
         // It names what belongs to the user who made the change.
         scope.launch { session.source.map { it?.owner }.distinctUntilChanged().collect { mNotice.value = null } }
+        scope.launch { runs.follow { show(EditNotice.ImagesCompressed(it)) } }
     }
 
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trashCollection(id, name) }
@@ -105,14 +108,43 @@ class DefaultEditActions internal constructor(
 
     override suspend fun estimateCompression(ids: List<String>): EstimateResult = compressor.estimate(ids)
 
-    override suspend fun compressImage(id: String): Boolean = scope.finish {
+    override val running: StateFlow<RunningCompression?> = runs.running
+
+    override suspend fun compressImage(id: String): Boolean = scope.finish { compressOne(id) is CompressOutcome.Done }
+
+    private suspend fun compressOne(id: String): CompressOutcome {
         val outcome = compressor.compress(id)
         when (outcome) {
             is CompressOutcome.Done -> show(EditNotice.ImageCompressed(id, outcome.freedBytes))
             is CompressOutcome.Left -> show(EditNotice.ImageNotCompressed(id, outcome.reason))
             is CompressOutcome.Failed -> notDone(EditAction.CompressImage(id), outcome.reason)
         }
-        outcome is CompressOutcome.Done
+        return outcome
+    }
+
+    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit): Set<String> = scope.finish {
+        val only = ids.singleOrNull() ?: return@finish startCompressing(ids, onProgress)
+        if (compressOne(only) is CompressOutcome.Failed) emptySet() else setOf(only)
+    }
+
+    private suspend fun startCompressing(ids: List<String>, onProgress: (Int) -> Unit): Set<String> {
+        var originals = 0
+        var before = emptySet<String>()
+        val groups = runs.together {
+            inGroups(ids, onProgress) { group ->
+                when (val result = runs.start(group)) {
+                    is StartResult.Started -> null.also { originals += result.originals }
+                    is StartResult.Failed -> result.reason.also { before = result.before }
+                }
+            }
+        }
+        val reason = groups.reason
+        when {
+            reason == null -> show(EditNotice.ImagesCompressing(originals))
+            groups.isPartlyDone -> show(EditNotice.ImagesCompressing(groups.done.size, ids.size))
+            else -> notDone(EditAction.CompressImages(groups.failed, before), reason)
+        }
+        return groups.done.toSet()
     }
 
     override fun onNoticeAction(number: Long) {
@@ -129,6 +161,7 @@ class DefaultEditActions internal constructor(
                 is EditNotice.ImageBroughtBack, is EditNotice.ImagesDeleted -> Unit
                 is EditNotice.CollectionDeleted, is EditNotice.TrashEmptied -> Unit
                 is EditNotice.ImageCompressed, is EditNotice.ImageNotCompressed -> Unit
+                is EditNotice.ImagesCompressing, is EditNotice.ImagesCompressed -> Unit
             }
         }
     }
@@ -150,7 +183,8 @@ class DefaultEditActions internal constructor(
             is EditAction.TakeOutImages -> takeOut(action)
             is EditAction.PutBackImages -> putBack(action.collection, action.addedAt)
             // Only after another question on the screen.
-            is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash, is EditAction.CompressImage -> Unit
+            is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash -> Unit
+            is EditAction.CompressImage, is EditAction.CompressImages -> Unit
         }
     }
 
@@ -316,6 +350,8 @@ class DefaultEditActions internal constructor(
                     compressor.onCompressed(action.id)
                     show(EditNotice.ImageCompressed(action.id, freedBytes = null))
                 }
+                action is EditAction.CompressImages ->
+                    if (!runs.isToldSince(action.before)) show(EditNotice.ImagesCompressing(count = null))
                 action is EditAction.TrashCollection -> {
                     // Asks once more, which tells every list.
                     collections.trashCollection(action.id)
@@ -353,6 +389,7 @@ class DefaultEditActions internal constructor(
         is EditAction.DeleteCollection -> trash.isCollectionInTrash(action.id)?.not()
         is EditAction.EmptyTrash -> trash.isEmpty()
         is EditAction.CompressImage -> compressor.isCompressed(action.id)
+        is EditAction.CompressImages -> runs.isStarted(action.ids, action.before)
     }
 
     private suspend fun collectionsOf(imageId: String): Set<String>? = when (val result = details.details(imageId, grid = null)) {

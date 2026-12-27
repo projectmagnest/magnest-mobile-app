@@ -1,5 +1,7 @@
 package io.projectmagnest.content
 
+import kotlinx.coroutines.flow.StateFlow
+
 /** How this user's images are compressed (CORE-IMG-14). @param maxSide the longest side in pixels. @param quality in percent. */
 data class CompressionSettings(val maxSide: Int, val quality: Int)
 
@@ -32,6 +34,12 @@ sealed interface EstimateResult {
     data class Failed(val failure: ListFailure) : EstimateResult
 }
 
+/** Images that the server compresses in the background, of all runs together. @param done also the skipped ones. */
+data class RunningCompression(val done: Int, val total: Int)
+
+/** What came of them (CORE-COMP-4). @param failed they could not be read and are as they were. */
+data class CompressionSummary(val compressed: Int, val skipped: Int, val failed: Int, val freedBytes: Long)
+
 /** Why the server left the original as it is. */
 enum class NotCompressed { NotSmaller, Animated, AlreadyCompressed }
 
@@ -45,4 +53,13 @@ interface CompressActions {
 
     /** It can take the server minutes. Returns whether it is done. */
     suspend fun compressImage(id: String): Boolean
+
+    /**
+     * Any number of images. One alone is compressed at once; several are handed to the server, which goes on when the app is closed. Returns
+     * those that need nothing more from the user.
+     */
+    suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit = {}): Set<String>
+
+    /** `null`: nothing is going on, or the server cannot be asked. */
+    val running: StateFlow<RunningCompression?>
 }

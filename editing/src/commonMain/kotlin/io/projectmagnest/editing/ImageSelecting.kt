@@ -1,5 +1,6 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.content.CompressActions
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.CollectionEditor
@@ -13,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class SelectionWork { Add, TakeOut, Trash, BringBack, Delete }
+enum class SelectionWork { Add, TakeOut, Trash, BringBack, Delete, Compress }
 
 /** @param done images so far. Worth showing only when there is more than one group. */
 data class SelectionProgress(val work: SelectionWork, val done: Int, val total: Int)
@@ -47,6 +48,7 @@ data class SelectionChooser(
  * @param isActive a tap selects. It can be active with nothing selected yet.
  * @param progress `null`: nothing is being changed.
  * @param chooser `null`: closed.
+ * @param question before compressing; `null`: closed.
  */
 data class SelectionState(
     val ids: Set<String> = emptySet(),
@@ -54,6 +56,7 @@ data class SelectionState(
     val canEdit: Boolean = false,
     val progress: SelectionProgress? = null,
     val chooser: SelectionChooser? = null,
+    val question: CompressQuestion? = null,
 ) {
     val canAct: Boolean get() = canEdit && ids.isNotEmpty() && progress == null
 }
@@ -78,6 +81,12 @@ interface SelectionContract : SelectingContract {
     fun onChooserDismissed()
     fun onChooserKept()
     fun onChooserDiscarded()
+
+    /** Asks first. */
+    fun onCompress()
+    fun onCompressRetry()
+    fun onCompressConfirmed()
+    fun onCompressDismissed()
 }
 
 /**
@@ -91,10 +100,12 @@ class ImageSelecting(
     private val savedState: SavedStateHandle,
     private val editor: CollectionEditor,
     private val actions: EditActions,
+    private val compressing: CompressActions,
     private val openCollection: () -> NamedCollection? = { null },
 ) : Selecting(scope, savedState), SelectionContract {
 
     private var loading: Job? = null
+    private val asking = CompressAsking(scope, compressing)
 
     init {
         if (state.value.isActive) {
@@ -104,6 +115,8 @@ class ImageSelecting(
                 load()
             }
         }
+        // After reading: every change is saved over what there was.
+        scope.launch { asking.question.collect { change { copy(question = it) } } }
     }
 
     override fun onChange(now: SelectionState) {
@@ -123,7 +136,20 @@ class ImageSelecting(
 
     override fun onEnded() {
         loading?.cancel()
+        asking.onDismissed()
         super.onEnded()
+    }
+
+    override fun onCompress() {
+        if (state.value.canAct) asking.ask(state.value.ids.toList())
+    }
+
+    override fun onCompressRetry() = asking.onRetry()
+    override fun onCompressDismissed() = asking.onDismissed()
+
+    override fun onCompressConfirmed() {
+        if (!state.value.canAct || asking.onConfirmed() == null) return
+        work(SelectionWork.Compress) { ids, onProgress -> compressing.compressImages(ids, onProgress) }
     }
 
     override fun onMoveToTrash() = work(SelectionWork.Trash) { ids, onProgress -> actions.moveImagesToTrash(ids, onProgress = onProgress) }

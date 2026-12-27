@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.CompressionSettings
 import io.projectmagnest.content.CompressionEstimate
 import io.projectmagnest.content.EstimateResult
@@ -139,6 +140,9 @@ internal class FakeItemInteractor : ItemInteractor {
 
     var estimate: EstimateResult = EstimateResult.Loaded(CompressionEstimate(1, 0, 0, 2_900_000, 0, CompressionSettings(1024, 95)))
     override suspend fun estimateCompression(ids: List<String>) = estimate
+
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("not used")
 
     /** Compressing and "Keep original", answered by the test. */
     val compressed = mutableListOf<Pair<String, CompletableDeferred<Boolean>>>()

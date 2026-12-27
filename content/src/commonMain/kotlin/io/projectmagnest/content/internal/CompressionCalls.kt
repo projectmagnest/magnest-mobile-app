@@ -1,5 +1,8 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.apiclient.models.CompressionRunList
+import io.projectmagnest.apiclient.models.CompressionRun as RunDto
+import io.projectmagnest.content.CompressionSummary
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -24,6 +27,17 @@ interface CompressionCalls {
 
     /** Answers how many bytes were freed; 0 while the file is still in use. */
     suspend fun compress(id: String): EditAnswer<Long>
+
+    /** The server ignores what is no original. */
+    suspend fun startRun(ids: List<String>): EditAnswer<CompressionRun>
+
+    /** Those that are going, and those whose summary nobody has seen: at most 20, the newest first. */
+    suspend fun runs(): EditAnswer<List<CompressionRun>>
+    suspend fun markSeen(runId: String): EditAnswer<Unit>
+}
+
+data class CompressionRun(val id: String, val isFinished: Boolean, val total: Int, val result: CompressionSummary) {
+    val done: Int get() = result.compressed + result.skipped + result.failed
 }
 
 /** Refusals: see [toEditAnswer]. */
@@ -51,10 +65,43 @@ class ApiCompressionCalls internal constructor(private val api: ApiClient) : Com
         onFailure = { EditAnswer.Lost },
     ) { answer -> answer.toEditAnswer(api.json) { it.decode<CompressionResult>(api.json).freedBytes } }
 
+    override suspend fun startRun(ids: List<String>) = api.call(
+        request = {
+            method = HttpMethod.Post
+            endpoint("api", "v1", "compression-runs")
+            contentType(ContentType.Application.Json)
+            setBody(ItemIds(ids))
+        },
+        onFailure = { EditAnswer.Lost },
+    ) { answer -> answer.toEditAnswer(api.json) { it.decode<RunDto>(api.json).toDomain() } }
+
+    override suspend fun runs() = api.call(
+        request = {
+            method = HttpMethod.Get
+            endpoint("api", "v1", "compression-runs")
+        },
+        onFailure = { EditAnswer.Lost },
+    ) { answer -> answer.toEditAnswer(api.json) { body -> body.decode<CompressionRunList>(api.json).items.map { it.toDomain() } } }
+
+    override suspend fun markSeen(runId: String) = api.call(
+        request = {
+            method = HttpMethod.Post
+            endpoint("api", "v1", "compression-runs", runId, "seen")
+        },
+        onFailure = { EditAnswer.Lost },
+    ) { answer -> answer.toEditAnswer(api.json) { } }
+
     private companion object {
         val COMPRESSING = 2.minutes
     }
 }
+
+internal fun RunDto.toDomain() = CompressionRun(
+    id = id,
+    isFinished = state == RunDto.State.FINISHED,
+    total = total,
+    result = CompressionSummary(compressed, skipped, failed, freedBytes),
+)
 
 internal fun EstimateDto.toDomain() = CompressionEstimate(
     toCompress = toCompress,

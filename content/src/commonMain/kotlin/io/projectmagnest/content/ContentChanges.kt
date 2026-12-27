@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
  * @param compressed images whose original does not exist any more.
  * @param left images that are no longer in one grid, but still in others.
  * @param titles new titles of images; `null` when it was taken away.
+ * @param outdated when the files of images on the phone became outdated; [allOutdated] is about every image.
  * @param clock counts everything that was learned, and [learned] says when it was, by the id it is about.
  */
 data class ChangedContent(
@@ -30,6 +31,8 @@ data class ChangedContent(
     val compressed: Set<String> = emptySet(),
     val left: Map<ImageGrid, Set<String>> = emptyMap(),
     val titles: Map<String, String?> = emptyMap(),
+    internal val outdated: Map<String, Long> = emptyMap(),
+    internal val allOutdated: Long = 0,
     internal val clock: Long = 0,
     internal val learned: Map<String, Long> = emptyMap(),
 ) {
@@ -55,17 +58,27 @@ class ContentChanges {
     val state: StateFlow<ChangedContent> = mState.asStateFlow()
 
     /** What the phone must not keep any longer: every time only what is gone since the last time, first all of it. */
-    val leaving: Flow<Set<String>> = whatIsNew { it.gone }
-
-    /** Images whose files on the phone are not the server's any more, in the same way. */
-    val outdatedFiles: Flow<Set<String>> = whatIsNew { it.compressed }
-
-    private fun whatIsNew(ids: (ChangedContent) -> Set<String>): Flow<Set<String>> = flow {
+    val leaving: Flow<Set<String>> = flow {
         var before = emptySet<String>()
-        state.map(ids).distinctUntilChanged().collect { now ->
+        state.map { it.gone }.distinctUntilChanged().collect { now ->
             val new = now - before
             before = now
             if (new.isNotEmpty()) emit(new)
+        }
+    }
+
+    /** Images whose files on the phone may not be the server's any more; `null`: any image. */
+    val outdatedFiles: Flow<Set<String>?> = flow {
+        var seen = 0L
+        state.map { it.outdated to it.allOutdated }.distinctUntilChanged().collect { (images, all) ->
+            val before = seen
+            seen = maxOf(all, images.values.maxOrNull() ?: 0)
+            val new = images.filterValues { it > before }.keys
+            if (all > before) {
+                emit(null)
+            } else if (new.isNotEmpty()) {
+                emit(new)
+            }
         }
     }
 
@@ -109,7 +122,13 @@ class ContentChanges {
     fun onRetitled(id: String, title: String?) = change(listOf(id)) { copy(titles = titles + (id to title)) }
 
     /** The server replaced their files. */
-    fun onCompressed(ids: Collection<String>) = change(ids) { copy(compressed = compressed + ids) }
+    fun onCompressed(ids: Collection<String>) = change(ids) { copy(compressed = compressed + ids).outdate(ids) }
+
+    /** The server may have replaced their files, or will soon; `null`: those of any image. Nothing is loaded again by this alone. */
+    fun onFilesOutdated(ids: Collection<String>?) = mState.update { it.copy(clock = it.clock + 1).outdate(ids) }
+
+    private fun ChangedContent.outdate(ids: Collection<String>?) =
+        if (ids == null) copy(allOutdated = clock) else copy(outdated = outdated + ids.associateWith { clock })
 
     /** Something else changed that only the server can tell, such as a name, a number or an order. */
     fun onChanged() = change(emptyList()) { this }

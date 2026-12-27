@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.CompressionSummary
 import io.projectmagnest.content.CompressionEstimate
 import io.projectmagnest.content.CompressionSettings
 import io.projectmagnest.content.ContentChanges
@@ -13,6 +14,7 @@ import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.NotCompressed
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.content.StoredFile
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -20,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 /** MOB-LIB-11 and CORE-COMP-3. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CompressorTest {
 
     private val server = FakeCompression()
@@ -114,6 +117,41 @@ internal class FakeCompression : CompressionCalls, ImageDetailsSource {
         requests++
         if (answer is EditAnswer.Done) isCompressed = true
         return answer
+    }
+
+    /** The server's runs, the newest first; the test lets them go on. */
+    var runs = emptyList<CompressionRun>()
+    val seen = mutableListOf<String>()
+    val started = mutableListOf<Int>()
+    var looked = 0
+
+    /** Answers to starting that get lost, after the server did it or not. */
+    var lostStarts = 0
+    var startsAnyway = false
+    var losesSeen = false
+
+    override suspend fun startRun(ids: List<String>): EditAnswer<CompressionRun> {
+        started += ids.size
+        val isLost = lostStarts-- > 0
+        val run = CompressionRun("r${started.size}", false, ids.size, CompressionSummary(0, 0, 0, 0))
+        if (!isLost || startsAnyway) runs = listOf(run) + runs
+        return if (isLost) EditAnswer.Lost else EditAnswer.Done(run)
+    }
+
+    override suspend fun runs(): EditAnswer<List<CompressionRun>> {
+        looked++
+        return if (canRead) EditAnswer.Done(runs) else EditAnswer.Lost
+    }
+
+    override suspend fun markSeen(runId: String): EditAnswer<Unit> {
+        seen += runId
+        if (losesSeen) return EditAnswer.Lost
+        runs = runs.filter { it.id != runId }
+        return EditAnswer.Done(Unit)
+    }
+
+    fun goOn(id: String, result: CompressionSummary, isFinished: Boolean = false) {
+        runs = runs.map { if (it.id == id) it.copy(isFinished = isFinished, result = result) else it }
     }
 
     override suspend fun estimate(ids: List<String>): EditAnswer<CompressionEstimate> {

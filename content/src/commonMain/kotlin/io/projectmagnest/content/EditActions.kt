@@ -32,12 +32,16 @@ sealed interface EditAction {
     data class DeleteCollection(val id: String, val name: String) : EditAction
     data class EmptyTrash(val summary: TrashSummary, val known: Set<String>) : EditAction
     data class CompressImage(val id: String) : EditAction
+
+    /** Several, in the background. @param before the runs there were before. */
+    data class CompressImages(val ids: List<String>, val before: Set<String>) : EditAction
 }
 
 /** It is never offered again with one tap: the user was asked about what was there then. */
 val EditAction.isForGood: Boolean
     get() = when (this) {
-        is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash, is EditAction.CompressImage -> true
+        is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash -> true
+        is EditAction.CompressImage, is EditAction.CompressImages -> true
         else -> false
     }
 
@@ -65,6 +69,10 @@ sealed interface EditNotice {
 
     /** @param freedBytes 0 while the original is still in use, by another image or an upload of the last minutes; `null` when it is not known. */
     data class ImageCompressed(val id: String, val freedBytes: Long?) : EditNotice
+
+    /** The server has begun. @param count how many originals; `null` when the answer was lost. */
+    data class ImagesCompressing(val count: Int?, val asked: Int? = count) : EditNotice
+    data class ImagesCompressed(val summary: CompressionSummary) : EditNotice
     data class ImageNotCompressed(val id: String, val reason: NotCompressed) : EditNotice
 
     /** @param missing how many of the [asked] ones were deleted meanwhile. */

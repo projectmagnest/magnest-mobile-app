@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.editing.SelectionContract
 import kotlinx.coroutines.flow.StateFlow
 import io.projectmagnest.images.ui.ImageTile
@@ -37,6 +38,9 @@ interface LibraryViewModelContract {
 
     /** The number at the mark in the app bar; 0: no mark. */
     val openUploads: StateFlow<Int>
+
+    /** The server compresses images in the background. */
+    val compressing: StateFlow<RunningCompression?>
 
     /** Selecting several images, and what can be done with them. */
     val selection: SelectionContract

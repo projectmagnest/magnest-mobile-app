@@ -1,5 +1,7 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.editing.compressingText
+import io.projectmagnest.editing.compressSelectedMenuItem
 import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
 import io.projectmagnest.libraryui.resources.library_trash
 import androidx.compose.runtime.setValue
@@ -82,12 +84,14 @@ fun LibraryScreen(
     SelectionOverlay(selection, viewModel.selection)
     val more = stringResource(Res.string.library_menu)
     var isMenuOpen by remember { mutableStateOf(false) }
-    val ownBar = remember(title, openUploads, uploadsText, more) {
+    val running by viewModel.compressing.collectAsStateWithLifecycle()
+    val compressing = compressingText(running)
+    val ownBar = remember(title, openUploads, uploadsText, more, compressing) {
         val mark = StatusBarAction(MagnestIcons.ArrowUp, uploadsText, label = "$openUploads") { currentOnUploads() }
         val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
-        AppStatusBarConfig(title, actions = if (openUploads > 0) listOf(mark, menu) else listOf(menu))
+        AppStatusBarConfig(title, compressing, actions = if (openUploads > 0) listOf(mark, menu) else listOf(menu))
     }
-    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = false) ?: ownBar)
+    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = false) { isMenuOpen = true } ?: ownBar)
     val hasRefreshFailed = (uiState as? LibraryUxState.Content)?.hasRefreshFailed == true
     SetAppSnackbar(
         data = if (hasRefreshFailed) refreshFailedNotice() else null,
@@ -124,10 +128,14 @@ fun LibraryScreen(
         Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
             MagnestMenu(
                 isOpen = isMenuOpen,
-                items = listOf(
-                    selectImagesMenuItem(isEnabled = uiState is LibraryUxState.Content, viewModel.selection::onStarted),
-                    MagnestMenuItem(stringResource(Res.string.library_trash), MagnestIcons.Trash, onClick = onTrash),
-                ),
+                items = if (selection.isActive) {
+                    listOf(compressSelectedMenuItem(selection, viewModel.selection))
+                } else {
+                    listOf(
+                        selectImagesMenuItem(isEnabled = uiState is LibraryUxState.Content, viewModel.selection::onStarted),
+                        MagnestMenuItem(stringResource(Res.string.library_trash), MagnestIcons.Trash, onClick = onTrash),
+                    )
+                },
                 onDismiss = { isMenuOpen = false },
             )
         }

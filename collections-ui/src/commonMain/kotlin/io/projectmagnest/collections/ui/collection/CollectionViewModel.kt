@@ -113,6 +113,7 @@ class CollectionViewModel(
         savedState,
         interactor,
         interactor,
+        interactor,
         openCollection = { (mState.value.entry as? CollectionEntry.Collection)?.let { NamedCollection(it.id, it.name) } },
     )
     override val selection: SelectionContract = selecting

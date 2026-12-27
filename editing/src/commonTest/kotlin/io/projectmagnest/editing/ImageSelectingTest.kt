@@ -1,5 +1,11 @@
 package io.projectmagnest.editing
 
+import kotlin.test.assertIs
+import io.projectmagnest.content.RunningCompression
+import io.projectmagnest.content.EstimateResult
+import io.projectmagnest.content.CompressionSettings
+import io.projectmagnest.content.CompressionEstimate
+import io.projectmagnest.content.CompressActions
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.CollectionEditor
@@ -45,6 +51,16 @@ class ImageSelectingTest {
         override fun onNoticeSeen(number: Long) = Unit
     }
 
+    private class FakeCompressing : CompressActions {
+        var estimate = CompressionEstimate(2, 1, 0, 9, 0, CompressionSettings(1024, 95))
+        val compressed = mutableListOf<Pair<List<String>, CompletableDeferred<Set<String>>>>()
+        override val running = MutableStateFlow<RunningCompression?>(null)
+        override suspend fun estimateCompression(ids: List<String>) = EstimateResult.Loaded(estimate)
+        override suspend fun compressImage(id: String) = error("not used")
+        override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) =
+            CompletableDeferred<Set<String>>().also { compressed += ids to it }.await()
+    }
+
     private class FakeEditor : CollectionEditor {
         var names: List<NamedCollection>? = listOf(NamedCollection("m", "Mountains"), NamedCollection("n", "Night"))
         var refusal: NameProblem? = null
@@ -62,10 +78,11 @@ class ImageSelectingTest {
 
     private val actions = FakeActions()
     private val editor = FakeEditor()
+    private val compressing = FakeCompressing()
     private val saved = SavedStateHandle()
 
     private fun selecting(savedState: SavedStateHandle = saved, canEdit: Boolean = true) =
-        ImageSelecting(CoroutineScope(Dispatchers.Unconfined), savedState, editor, actions).also { it.onCanEdit(canEdit) }
+        ImageSelecting(CoroutineScope(Dispatchers.Unconfined), savedState, editor, actions, compressing).also { it.onCanEdit(canEdit) }
 
     private val ImageSelecting.now get() = state.value
     private val ImageSelecting.chooser get() = assertNotNull(now.chooser)
@@ -213,5 +230,52 @@ class ImageSelectingTest {
 
         assertEquals(1, selecting.chooser.names?.size)
         assertFalse(selecting.chooser.hasFailed)
+    }
+
+    /** MOB-LIB-4 and 11. */
+    @Test
+    fun `compressing asks first and ends selecting when the server has it`() {
+        val selecting = selecting()
+        selecting.onSelected(setOf("a", "b", "c"))
+        selecting.onCompress()
+        assertIs<CompressQuestion.Ready>(selecting.now.question)
+        assertEquals(0, compressing.compressed.size)
+
+        selecting.onCompressConfirmed()
+        selecting.onCompressConfirmed()
+        assertNull(selecting.now.question)
+        assertEquals(SelectionWork.Compress, selecting.now.progress?.work)
+        assertEquals(listOf(listOf("a", "b", "c")), compressing.compressed.map { it.first })
+
+        compressing.compressed.single().second.complete(setOf("a", "b", "c"))
+        assertFalse(selecting.now.isActive)
+    }
+
+    @Test
+    fun `without an original or without a connection nothing is compressed`() {
+        val selecting = selecting()
+        selecting.onSelected(setOf("a"))
+        selecting.onCompress()
+        selecting.onCanEdit(false)
+        selecting.onCompressConfirmed()
+        assertIs<CompressQuestion.Ready>(selecting.now.question, "it can be confirmed when the server is back")
+
+        selecting.onCompressDismissed()
+        selecting.onCanEdit(true)
+        compressing.estimate = compressing.estimate.copy(toCompress = 0)
+        selecting.onCompress()
+        selecting.onCompressConfirmed()
+        assertEquals(0, compressing.compressed.size)
+        assertEquals(setOf("a"), selecting.now.ids)
+    }
+
+    @Test
+    fun `the question goes with the selection`() {
+        val selecting = selecting()
+        selecting.onSelected(setOf("a"))
+        selecting.onCompress()
+        selecting.onEnded()
+
+        assertNull(selecting.now.question)
     }
 }

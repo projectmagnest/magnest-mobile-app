@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.NamedCollection
@@ -79,6 +80,10 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun estimateCompression(ids: List<String>) = error("not used")
+    override suspend fun compressImage(id: String) = error("not used")
+    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 }

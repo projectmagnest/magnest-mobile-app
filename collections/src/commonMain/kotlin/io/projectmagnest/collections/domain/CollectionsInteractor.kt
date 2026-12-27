@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.CollectionEntry
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /** The only thing the ViewModels of the collections talk to. */
-interface CollectionsInteractor : ContentSession, CollectionEditor, EditActions {
+interface CollectionsInteractor : ContentSession, CollectionEditor, EditActions, CompressActions {
 
     /** The start of the list as it was kept on the phone, again after every change. Empty when nothing is kept. */
     fun kept(owner: SessionOwner): Flow<List<CollectionEntry>>
