@@ -16,7 +16,7 @@ Four GitHub Actions workflows in `.github/workflows/`; git flow is feature branc
 
 | File | Trigger | Concurrency | Does |
 |---|---|---|---|
-| `pr-build.yml` | PR into the default branch | per ref, cancel in progress | three jobs. Android: `testAndroidHostTest :androidApp:assembleDebug`, `spotlessCheck checkModuleGraph :androidApp:lintDebug` (lint reports uploaded on failure, CI-02) + skills lint (CI-05). iOS compile on Linux. iOS simulator tests on macOS, only with the repository variable `IOS_SIMULATOR_TESTS=true` (CI-16) |
+| `pr-build.yml` | PR into the default branch | per ref, cancel in progress | three jobs. Android: `testAndroidHostTest :androidApp:assembleDebug :androidApp:assembleRelease` (the release APK is only a check, never uploaded), `spotlessCheck checkModuleGraph :androidApp:lintDebug` (lint reports uploaded on failure, CI-02) + skills lint (CI-05). iOS compile on Linux. iOS simulator tests on macOS, only with the repository variable `IOS_SIMULATOR_TESTS=true` (CI-16) |
 | `publish.yml` | push to the default branch | one group, **no** cancel (serialized) | tests → bump PATCH (bot mode `github-app`) → release + debug APKs `-test` → run artifact (90 days) |
 | `release-trigger.yml` | manual, checkboxes major / minor / patch | one group, no cancel | semver bump with reset → cut `release/<new>` |
 | `release.yml` | push to `release/**` (or dispatch) | per ref, cancel in progress | tests → `assembleRelease -PreleaseBuild=true` → run artifact + GitHub Release `v<ver>` with the APK |
@@ -124,4 +124,5 @@ on the bypass list, and do trigger workflows. The checkout MUST use the App toke
 | Release Build did not start | mode `github-app`: release tip still carries `[skip ci]`; mode `none`: missing `actions: write` |
 | Release notes list everything | explicit `--notes-start-tag` removed |
 | Signing step fails | only some of the four signing secrets are set |
+| `prepareAndroidMainArtProfile` "uses this output of task … without declaring" a dependency | the output of a code generator contains the place next to its source folder, where the Android plugin looks for `baselineProfiles`: make the source folder itself the output, as in `KmpOpenApiConventionPlugin` |
 | `VERSION_NAME must be MAJOR.MINOR.PATCH` | `version.properties` hand-edited into another shape |
