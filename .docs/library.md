@@ -15,6 +15,8 @@ updated with the code.
 "+" opens the phone's own photo picker. For what the user chose, the same sheet opens as for shared images, see
 [saving images](saving-images.md). The app never asks for access to all photos.
 
+The "…" menu has "Select images" and "Trash", see [the trash](trash.md).
+
 The bar at the bottom has Library, [Collections](collections.md) and Settings. Each keeps its place while the user is in another one. "Back"
 leads to the Library, and from there out of the app.
 
@@ -41,14 +43,40 @@ leads to the Library, and from there out of the app.
 | 9 | Animated image | A still preview with its format, such as "GIF" | `ApiImageListsTest` |
 | 10 | "Sign out" | List and previews are removed from the phone | `LibraryKeeperTest` |
 | 11 | The session ends by itself | List and previews stay | `LibraryKeeperTest` |
-| 12 | The server is reached again | The list is loaded again and missing previews appear. Far down in the list, the reload waits until the user scrolls up | `LibraryViewModelTest` |
+| 12 | The server is reached again | The list is loaded again as far as the user has scrolled, replaced in one go, and missing previews appear. Beyond 1000 images the reload waits until the user scrolls up | `LibraryViewModelTest` |
 | 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
 | 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
 
 A tap on an image opens the [item view](item-view.md).
 
-Deliberately invisible — do not file as bugs: the "…" menu does not exist yet. An image without a title is
-read out as "Image without a title".
+### Selecting several images
+
+The same in the library, in Unsorted and in a collection.
+
+| # | Situation | Expected result | Pinned by |
+|---|---|---|---|
+| 15 | Long press on an image, or "Select images" in the "…" menu | The bar shows how many are selected; taps add and remove images; "+" is hidden | `ImageSelectingTest`, by hand |
+| 16 | Dragging on after the long press | Everything between is selected; near the upper or lower edge the grid scrolls along | `MagnestImageGridTest`, by hand |
+| 17 | X, back, or another screen | The selection ends. What was already started goes on | `ImageSelectingTest` |
+| 18 | Rotation, more images are loaded, Android closed the app | The selection stays; after Android closed the app at most 500 images of it | `ImageSelectingTest`, `LibraryViewModelTest` |
+| 19 | "Add to collections" | A list to tick and a new collection; saved together with "Add to N collections". Nothing is taken out of other collections | `ImageSelectingTest`, `DefaultEditActionsTest` |
+| 20 | "Remove from this collection", only inside one | At once, with "Undo", which brings them back to their old places | `DefaultEditActionsTest` |
+| 21 | "Move to trash" | At once, with "Undo" and how many of them were in collections | `DefaultEditActionsTest` |
+| 22 | More than 500 images | Groups of 500 with progress. If one fails, what is done stays done, "Undo" is about that part, and the rest stays selected | `DefaultEditActionsTest` |
+| 23 | A selected image was deleted elsewhere | It is no longer selected, or is skipped and counted | `ImageSelectingTest`, `DefaultCollectionEditorTest` |
+| 24 | No connection | Selecting works, the actions are grey: "Changes need your server." | `ImageSelectingTest` |
+| 25 | The answer is lost | The app says so, looks when the server answers, and then says how it went. It never does it later by itself | `DefaultEditActionsTest`, by hand |
+| 26 | "Compress" in the "…" menu | A question with the number of originals, the size, the quality, about how much space it frees, and what is skipped | `ImageSelectingTest`, by hand |
+| 27 | After confirming | The server compresses in the background and the user can go on. The library's bar shows "Compressing: 12 of 40 images", brought up to date every 3 seconds while the app is in front | `CompressionRunsTest` |
+| 28 | It is done | One summary, such as "18 compressed, 6 skipped, 74 MB freed.", also for more than 500 images | `CompressionRunsTest` |
+| 29 | The app was closed meanwhile | The summary comes at the next start or return. There is no notification | `CompressionRunsTest`, by hand |
+| 30 | The web app has shown the summary first | The phone shows none, but loads everything again | `CompressionRunsTest` |
+| 31 | One selected image | It is compressed at once, see the [item view](item-view.md) | `DefaultEditActionsTest` |
+| 32 | The server stops during the run | It goes on after its restart; the app then shows the summary | by hand |
+| 33 | The answer to starting is lost | The app looks for the new run, and starts again only if there is none | `CompressionRunsTest` |
+
+Deliberately invisible — do not file as bugs: "0 KB freed" although images were compressed. The server keeps an original for 10 minutes after
+its upload, and while another image uses it. An image without a title is read out as "Image without a title".
 
 ## Part 3 — for developers
 
@@ -58,8 +86,12 @@ read out as "Image without a title".
 3. `LibraryKeeper` runs from app start and deletes everything that does not belong to the current owner. The owner is the server and the
    user, never the address.
 
+4. `CompressionRuns` (`:content`) starts the runs and asks how they go. The server does not say which images a run is about: for a run this
+   phone did not start, all image files kept on the phone are deleted (PRJ-DATA-11).
+
 | Area | Test class |
 |---|---|
+| Compressing a selection | `CompressionRunsTest`, `DefaultEditActionsTest` |
 | Screen states | `LibraryViewModelTest` |
 | Columns and cropping | `MagnestImageGridTest` |
 | When a list is loaded again | `LiveListTest`, `DefaultContentSessionTest` |

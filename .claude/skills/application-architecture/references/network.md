@@ -141,7 +141,7 @@ mapped at once: their `toString()` holds it. *Why:* one contract with the server
 
 ## 6. Logging
 
-**NET-10** — Every HTTP log message is masked (`HttpLogMasking`: secret JSON fields, URL parameters, credential headers) before it
+**NET-10** — Every HTTP log message is masked (`HttpLogMasking`: secret JSON fields, titles, descriptions and names, URL parameters, credential headers) before it
 is split and reported. Add your backend's secret names to `HttpLogMasking.SECRET_FIELDS`, and URL
 parameters that tell something about the user to `PRIVATE_PARAMETERS`. *Why:* reporters may forward debug output
 (KERNEL-05); masking first means a split cannot hide half a secret.

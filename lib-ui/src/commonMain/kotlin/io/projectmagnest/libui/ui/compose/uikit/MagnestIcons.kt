@@ -107,6 +107,46 @@ object MagnestIcons {
         circle(19f, 12f, 1f)
     }
 
+    val Edit: ImageVector = strokeIcon("Edit") {
+        moveTo(17f, 3f); lineTo(21f, 7f); lineTo(8f, 20f); lineTo(3f, 21f); lineTo(4f, 16f); close()
+        moveTo(14f, 6f); lineTo(18f, 10f)
+    }
+
+    val Trash: ImageVector = strokeIcon("Trash") {
+        moveTo(3f, 6f); lineTo(21f, 6f)
+        moveTo(8f, 6f); lineTo(8f, 3f); lineTo(16f, 3f); lineTo(16f, 6f)
+        moveTo(5.5f, 6f); lineTo(6.5f, 21f); lineTo(17.5f, 21f); lineTo(18.5f, 6f)
+        moveTo(10f, 11f); lineTo(10f, 16.5f)
+        moveTo(14f, 11f); lineTo(14f, 16.5f)
+    }
+
+    val FolderMinus: ImageVector = strokeIcon("FolderMinus") {
+        moveTo(3f, 6.5f)
+        curveTo(3f, 5.7f, 3.7f, 5f, 4.5f, 5f); lineTo(9f, 5f); lineTo(11f, 7.5f); lineTo(19.5f, 7.5f)
+        curveTo(20.3f, 7.5f, 21f, 8.2f, 21f, 9f); lineTo(21f, 17.5f)
+        curveTo(21f, 18.3f, 20.3f, 19f, 19.5f, 19f); lineTo(4.5f, 19f)
+        curveTo(3.7f, 19f, 3f, 18.3f, 3f, 17.5f); close()
+        moveTo(9f, 13.2f); lineTo(15f, 13.2f)
+    }
+
+    val Check: ImageVector = strokeIcon("Check") {
+        moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
+    }
+
+    /** To tick several. */
+    val CheckSquare: ImageVector = strokeIcon("CheckSquare") {
+        roundedSquare(3.5f, 3.5f, size = 17f, r = 2.5f)
+        moveTo(8f, 12f); lineTo(11f, 15f); lineTo(16f, 9f)
+    }
+
+    /** Four corners that point inwards. */
+    val Compress: ImageVector = strokeIcon("Compress") {
+        moveTo(9f, 3.5f); lineTo(9f, 9f); lineTo(3.5f, 9f)
+        moveTo(15f, 3.5f); lineTo(15f, 9f); lineTo(20.5f, 9f)
+        moveTo(9f, 20.5f); lineTo(9f, 15f); lineTo(3.5f, 15f)
+        moveTo(15f, 20.5f); lineTo(15f, 15f); lineTo(20.5f, 15f)
+    }
+
     val Info: ImageVector = strokeIcon("Info") {
         circle(12f, 12f, 10f)
         moveTo(12f, 16f); lineTo(12f, 12f)

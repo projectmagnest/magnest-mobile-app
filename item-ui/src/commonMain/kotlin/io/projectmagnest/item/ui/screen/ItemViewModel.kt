@@ -1,5 +1,13 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CompressQuestion
+import io.projectmagnest.editing.CompressAsking
+import kotlinx.coroutines.flow.drop
+import io.projectmagnest.content.EditNotice
+import io.projectmagnest.editing.CollectionRow
+import io.projectmagnest.editing.CollectionPicker
+import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
 import io.projectmagnest.content.downloadName
@@ -8,6 +16,8 @@ import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
 import io.projectmagnest.content.StoredImageResult
 import io.projectmagnest.content.StoredFile
+import io.projectmagnest.content.TextField
+import io.projectmagnest.content.texts
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -69,6 +79,10 @@ class ItemViewModel(
      * @param isDetailWanted the user zoomed into the current image.
      * @param file the current image's own file.
      * @param saveFormat the choice in the open sheet "Save to phone"; `null` while it is closed.
+     * @param trashing the image that is on its way to the trash: until another one is shown, it stays on screen.
+     * @param compressing the image that is being compressed.
+     * @param isKeeping "Keep original" of the current image is on its way, or did not work: [hasKeepFailed].
+     * @param jumps see [ItemUxState.jumps].
      * @param attempt counts the user's wishes to try again.
      */
     private data class State(
@@ -88,6 +102,13 @@ class ItemViewModel(
         val saveFormat: SaveFormat? = null,
         val isPreparingShare: Boolean = false,
         val toShare: SharedImage? = null,
+        val canEdit: Boolean = false,
+        val trashing: String? = null,
+        val compressing: String? = null,
+        val isKeeping: Boolean = false,
+        val hasKeepFailed: Boolean = false,
+        val jumps: Int = 0,
+        val isClosed: Boolean = false,
     ) : ViewModelState
 
     private data class Need(val currentId: String, val contactTimes: Int, val attempt: Int)
@@ -105,8 +126,26 @@ class ItemViewModel(
 
     private val mState = MutableStateFlow(startState())
 
-    override val uiState: StateFlow<ItemUxState> = combine(mState, interactor.gone, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, interactor.gone.value))
+    private val editing = TextsEditing(viewModelScope, savedState, interactor, canEdit = { mState.value.canEdit }, onSaved = ::keepTexts)
+
+    private val choosing = CollectionChoosing(
+        mState.value.currentId,
+        viewModelScope,
+        savedState,
+        interactor,
+        canEdit = { mState.value.canEdit },
+        onChanged = ::keepMembership,
+        onOutdated = { mState.upd { copy(attempt = attempt + 1) } },
+    )
+
+    private val asking = CompressAsking(viewModelScope, interactor)
+
+    override val uiState: StateFlow<ItemUxState> =
+        combine(mState, interactor.changes, editing.state, choosing.state, asking.question, ::toUxState).stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            toUxState(mState.value, interactor.changes.value, editing.state.value, choosing.state.value, asking.question.value),
+        )
 
     private fun startState(): State {
         val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
@@ -124,8 +163,22 @@ class ItemViewModel(
     }
 
     init {
+        // Android closed the app over texts that were not saved: they are there again.
+        editing.state.value.draft?.let { draft -> if (draft.id == mState.value.currentId) showDetails(true) else editing.onDiscarded() }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(address = it?.address) } } }
-        viewModelScope.launch { interactor.contact.collect { mState.upd { copy(contactTimes = it.times) } } }
+        // Not the one that was there before this screen.
+        viewModelScope.launch { interactor.editNotice.drop(1).collect { onEditNotice(it?.notice) } }
+        viewModelScope.launch { interactor.changes.map { it.compressed }.distinctUntilChanged().drop(1).collect(::onCompressed) }
+        viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
+        viewModelScope.launch {
+            interactor.contact.collect {
+                mState.upd { copy(contactTimes = it.times) }
+                if (!it.isLost) {
+                    editing.onServerReached()
+                    choosing.onServerReached()
+                }
+            }
+        }
         viewModelScope.launch {
             mState.map { Need(it.currentId, it.contactTimes, it.attempt) }.distinctUntilChanged().collectLatest { load(it.currentId) }
         }
@@ -174,7 +227,7 @@ class ItemViewModel(
             val index = ids.indexOf(mState.value.currentId)
             if ((if (isForward) ids.lastIndex - index else index) >= AHEAD) return
             val fromEnd = if (isForward) ids.asReversed() else ids
-            val edge = fromEnd.firstOrNull { it !in passed && it !in interactor.gone.value } ?: return
+            val edge = fromEnd.firstOrNull { it !in passed && it !in interactor.changes.value.gone } ?: return
             val details = when (val result = interactor.details(edge, grid).also(::keep)) {
                 is ImageDetailsResult.Loaded -> result.details
                 is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) continue else return
@@ -197,15 +250,32 @@ class ItemViewModel(
         mState.upd { copy(details = this.details + (details.image.id to details)) }
     }
 
-    private fun shownIds() = mState.value.shownIds(interactor.gone.value)
+    /** The answer to a change knows neither the grid nor the neighbours. */
+    private fun keepTexts(saved: ImageDetails) = mState.upd {
+        val known = details[saved.image.id] ?: return@upd this
+        copy(details = details + (saved.image.id to known.copy(image = saved.image, description = saved.description)))
+    }
+
+    private fun keepMembership(imageId: String, collection: NamedCollection, isIn: Boolean) = mState.upd {
+        val known = details[imageId] ?: return@upd this
+        val collections = if (isIn) known.collections + (collection.id to collection.name) else known.collections - collection.id
+        copy(details = details + (imageId to known.copy(collections = collections)))
+    }
+
+    private fun shownIds() = mState.value.shownIds(interactor.changes.value.gone)
 
     private fun State.shownIds(gone: Set<String>) = ids.filter { it == currentId || it !in gone }
 
     override fun onShown(id: String) {
-        if (id == mState.value.currentId) return
+        if (id != mState.value.currentId) show(id)
+    }
+
+    private fun show(id: String) {
         savedState[CURRENT] = id
         // What the user asked for was about the other image.
         sharing?.cancel()
+        choosing.onImageShown(id)
+        asking.onDismissed()
         mState.upd {
             copy(
                 currentId = id,
@@ -213,6 +283,8 @@ class ItemViewModel(
                 isDetailWanted = false,
                 file = null,
                 saveFormat = null,
+                isKeeping = false,
+                hasKeepFailed = false,
                 isPreparingShare = false,
                 toShare = null,
             )
@@ -227,11 +299,163 @@ class ItemViewModel(
 
     override fun onDetailsOpened() = showDetails(true)
 
-    override fun onDetailsClosed() = showDetails(false)
+    override fun onDetailsClosed() {
+        showDetails(false)
+        editing.onLeaving()
+    }
+
+    override fun onTextChanged(field: TextField, text: String) {
+        val id = mState.value.currentId
+        // Never from what the grid or the phone knows: that may be older.
+        val onServer = mState.value.details[id]?.texts ?: editing.state.value.draft?.base ?: return
+        editing.onChanged(id, onServer, field, text)
+    }
+
+    override fun onTextLeft() = editing.onFieldLeft()
+
+    override fun onTextsRetry() {
+        interactor.findServer()
+        editing.save()
+    }
+
+    override fun onConflictSolved(field: TextField, keepMine: Boolean) = editing.onConflictSolved(field, keepMine)
+
+    override fun onRestoreAndSave() = editing.onRestoreAndSave()
+
+    override fun onKeepEditing() {
+        editing.onKeepEditing()
+        showDetails(true)
+    }
+
+    override fun onTextsDiscarded() = editing.onDiscarded()
+
+    private fun isIn(collectionId: String) = mState.value.run { collectionId in details[currentId]?.collections.orEmpty() }
+
+    override fun onRemovedFrom(collectionId: String) {
+        val name = mState.value.run { details[currentId]?.collections?.get(collectionId) } ?: return
+        choosing.onRemoved(NamedCollection(collectionId, name))
+    }
+
+    override fun onRemovalUndone() = choosing.onUndo()
+    override fun onRemovalNoticeSeen(number: Long) = choosing.onUndoTimeout(number)
+    override fun onChooserOpened() = choosing.onOpened()
+    override fun onChooserRetry() = choosing.onRetry()
+    override fun onCollectionSearch(text: String) = choosing.onSearchChange(text)
+
+    override fun onCollectionPicked(id: String?) {
+        val collection = choosing.state.value.names?.find { it.id == id } ?: return
+        choosing.onPicked(collection, isIn(collection.id))
+    }
+
+    override fun onNewCollection() = choosing.onNewCollection()
+    override fun onNewCollectionNameChange(name: String) = choosing.onNameChange(name)
+    override fun onNewCollectionNameDone() = choosing.onNameDone()
+    override fun onNewCollectionDismissed() = choosing.onNameDismissed()
+    override fun onChooserDone() = choosing.onDone()
+    override fun onChooserDismissed() = choosing.onDismissed()
+    override fun onChooserKept() = choosing.onKeepEditing()
+    override fun onChooserDiscarded() = choosing.onDiscarded()
 
     private fun showDetails(areOpen: Boolean) {
         savedState[DETAILS] = areOpen
         mState.upd { copy(areDetailsOpen = areOpen) }
+    }
+
+    override fun onMoveToTrash() {
+        val state = mState.value
+        val id = state.currentId
+        // A text that is still being saved or asked about comes first.
+        if (!state.canEdit || state.trashing != null || editing.state.value.draft != null) return
+        mState.upd { copy(trashing = id) }
+        viewModelScope.launch {
+            if (interactor.moveImagesToTrash(listOf(id), state.details[id]?.collections?.size ?: 0).isNotEmpty()) leave(id)
+            mState.upd { copy(trashing = null) }
+        }
+    }
+
+    override fun onMoveToTrashFromDetails() {
+        if (!mState.value.canEdit) return
+        val id = mState.value.currentId
+        onDetailsClosed()
+        viewModelScope.launch {
+            val settled = editing.state.first { (draft) -> draft == null || !draft.isLeaving || (!draft.isSaving && draft.problem != null) }
+            // Otherwise the question about the text is open, or the user went on editing.
+            if (settled.draft == null && mState.value.currentId == id) onMoveToTrash()
+        }
+    }
+
+    override fun onCompress() {
+        val state = mState.value
+        if (!state.canEdit || state.compressing != null || state.details[state.currentId]?.canCompress != true) return
+        // What the app says afterwards would lie below the details.
+        onDetailsClosed()
+        asking.ask(listOf(state.currentId))
+    }
+
+    override fun onCompressRetry() {
+        interactor.findServer()
+        asking.onRetry()
+    }
+
+    override fun onCompressDismissed() = asking.onDismissed()
+
+    override fun onCompressConfirmed() {
+        if (!mState.value.canEdit) return
+        val id = asking.onConfirmed()?.singleOrNull() ?: return
+        mState.upd { copy(compressing = id) }
+        viewModelScope.launch {
+            interactor.compressImage(id)
+            mState.upd { copy(compressing = null) }
+        }
+    }
+
+    /** The files they had are not on the phone any more. The new one is loaded when its details are there. */
+    private fun onCompressed(ids: Set<String>) = mState.upd {
+        val outdated = details.filter { (id, known) -> id in ids && known.canCompress }
+        copy(
+            details = details + outdated.mapValues { (_, known) -> known.copy(canCompress = false, isCompressingSuggested = false) },
+            file = if (currentId in outdated) null else file,
+        )
+    }
+
+    override fun onKeepOriginal() {
+        val state = mState.value
+        val id = state.currentId
+        if (!state.canEdit || state.isKeeping) return
+        mState.upd { copy(isKeeping = true, hasKeepFailed = false) }
+        viewModelScope.launch {
+            val failure = interactor.keepOriginal(id)
+            mState.upd {
+                val known = this.details[id]
+                val isKept = failure == null && known != null
+                copy(
+                    details = if (isKept) this.details + (id to known.copy(isCompressingSuggested = false)) else this.details,
+                    isKeeping = isKeeping && id != currentId,
+                    hasKeepFailed = if (id == currentId) failure != null else hasKeepFailed,
+                )
+            }
+        }
+    }
+
+    private fun onEditNotice(notice: EditNotice?) {
+        when (notice) {
+            // Also when it turns out later that a lost request was carried out.
+            is EditNotice.ImagesTrashed -> if (mState.value.currentId in notice.ids) leave(mState.value.currentId)
+            is EditNotice.ImagesRestored -> notice.ids.firstOrNull { it in mState.value.ids }?.let { id ->
+                show(id)
+                mState.upd { copy(jumps = jumps + 1) }
+            }
+            else -> Unit
+        }
+    }
+
+    /** The next image takes the place of this one, at the end the one before it. */
+    private fun leave(id: String) {
+        if (mState.value.currentId != id) return
+        val ids = shownIds()
+        val index = ids.indexOf(id)
+        val next = ids.getOrNull(index + 1) ?: ids.getOrNull(index - 1)
+        if (next == null) mState.upd { copy(isClosed = true) } else show(next)
     }
 
     override fun onShare() {
@@ -248,7 +472,7 @@ class ItemViewModel(
     override fun onShareOpened() = mState.upd { copy(toShare = null) }
 
     override fun onSaveOpened() {
-        showDetails(false)
+        onDetailsClosed()
         mState.upd { copy(saveFormat = SaveFormat.STORED) }
     }
 
@@ -289,7 +513,16 @@ class ItemViewModel(
         mState.upd { copy(attempt = attempt + 1) }
     }
 
-    private fun toUxState(state: State, gone: Set<String>): ItemUxState {
+    private fun toUxState(
+        state: State,
+        changes: ChangedContent,
+        edited: TextsState,
+        choosing: ChoosingState,
+        question: CompressQuestion?,
+    ): ItemUxState {
+        val gone = changes.gone
+        // Texts that are not saved yet stay within reach.
+        val isGone = state.currentId in gone && edited.draft == null && state.currentId != state.trashing
         val ids = state.shownIds(gone)
         return ItemUxState(
             pages = ids.map { id ->
@@ -302,7 +535,7 @@ class ItemViewModel(
                     width = image?.width ?: 0,
                     height = image?.height ?: 0,
                     file = state.file.takeIf { id == state.currentId },
-                    isGone = id in gone,
+                    isGone = id in gone && id != state.trashing,
                 )
             },
             currentId = state.currentId,
@@ -310,17 +543,107 @@ class ItemViewModel(
             place = place(state, ids),
             areBarsShown = state.areBarsShown,
             contactTimes = state.contactTimes + state.attempt,
-            about = if (state.currentId in gone) null else state.about(),
-            hint = when (state.failure) {
-                null -> ItemHint.Loading.takeIf { state.currentId !in state.details }
-                ListFailure.NotAllowed -> ItemHint.NotAllowed
-                else -> ItemHint.NoConnection
-            },
-            saveChoice = if (state.currentId in gone) null else state.saveChoice(),
+            about = if (isGone) null else state.about(),
+            texts = if (isGone) null else state.texts(edited),
+            collections = if (isGone) null else state.collections(choosing),
+            chooser = if (isGone || !state.areDetailsOpen || !choosing.isOpen) null else state.chooser(choosing).takeIf { it.isReady },
+            leaving = edited.draft?.toLeaving(),
+            hint = state.hint(),
+            saveChoice = if (isGone) null else state.saveChoice(),
             isPreparingShare = state.isPreparingShare,
+            isMovingToTrash = state.trashing == state.currentId,
+            canChange = state.canEdit,
+            // One question at a time: what happens to the texts comes first.
+            compressing = if (isGone) ItemCompressing() else state.compressing(question.takeIf { edited.draft?.isLeaving != true }),
+            jumps = state.jumps,
+            isClosed = state.isClosed,
             toShare = state.toShare,
-            areDetailsOpen = state.areDetailsOpen && state.currentId !in gone,
+            areDetailsOpen = state.areDetailsOpen && !isGone,
         )
+    }
+
+    private fun State.hint(): ItemHint? = when {
+        failure == ListFailure.NotAllowed -> ItemHint.NotAllowed
+        failure != null -> ItemHint.NoConnection
+        // The details are known, but everything that changes them is grey.
+        contactTimes > 0 && !canEdit -> ItemHint.NoConnection
+        currentId !in details -> ItemHint.Loading
+        else -> null
+    }
+
+    private fun State.compressing(question: CompressQuestion?): ItemCompressing {
+        val details = details[currentId]
+        return ItemCompressing(
+            canCompress = details?.canCompress == true,
+            isSuggested = details?.isCompressingSuggested == true,
+            isRunning = compressing == currentId,
+            isKeeping = isKeeping,
+            hasKeepFailed = hasKeepFailed,
+            question = question,
+        )
+    }
+
+    private fun State.texts(edited: TextsState): ItemTexts? {
+        val draft = edited.draft?.takeIf { it.id == currentId }
+        val shown = draft?.mine ?: details[currentId]?.texts ?: return null
+        fun text(field: TextField) = ItemText(
+            text = shown[field],
+            isTooLong = field.isTooLong(shown[field]),
+            isSaved = field in edited.justSaved,
+            theirs = draft?.takeIf { field in it.conflicts }?.theirs?.get(field),
+        )
+        return ItemTexts(
+            title = text(TextField.TITLE),
+            description = text(TextField.DESCRIPTION),
+            isEnabled = canEdit || draft != null,
+            isSaving = draft?.isSaving == true,
+            problem = draft?.problem,
+        )
+    }
+
+    private fun State.collections(choosing: ChoosingState): ItemCollections? {
+        val known = details[currentId]?.collections ?: return null
+        val pending = choosing.pending.mapKeys { it.key.id }
+        val coming = choosing.pending.filterValues {
+            it
+        }.keys.filter { it.id !in known }.map { CollectionChip(it.id, it.name, isBusy = true) }
+        return ItemCollections(
+            chips = known.map { (id, name) -> CollectionChip(id, name, isBusy = id in pending) } + coming,
+            isEnabled = canEdit,
+            isOpening = choosing.isOpen && !chooser(choosing).isReady,
+            problem = choosing.problem,
+            removedFrom = choosing.takenOut?.let { RemovedFrom(it.number, it.collection.name) },
+        )
+    }
+
+    private val ItemChooser.isReady get() = picker != null || hasFailed
+
+    private fun State.chooser(choosing: ChoosingState): ItemChooser {
+        val isIn = details[currentId]?.collections
+        val pending = choosing.pending.mapKeys { it.key.id }
+        val hasSearch = choosing.names.orEmpty().size > CollectionPicker.SEARCH_ABOVE
+        val wanted = choosing.search.trim()
+        return ItemChooser(
+            picker = choosing.names?.takeIf { isIn != null }?.let { names ->
+                CollectionPicker(
+                    rows = names.filter { !hasSearch || it.name.contains(wanted, ignoreCase = true) }
+                        .map { CollectionRow(it.id, it.name, pending[it.id] ?: (it.id in isIn.orEmpty()), isBusy = it.id in pending) },
+                    search = choosing.search.takeIf { hasSearch },
+                    newCollection = choosing.newCollection,
+                    canCreate = canEdit,
+                )
+            },
+            hasFailed = choosing.hasNamesFailed,
+            isEnabled = canEdit,
+            problem = choosing.problem,
+            isLeaving = choosing.isLeaving,
+        )
+    }
+
+    private fun TextsDraft.toLeaving(): ItemLeaving? = when {
+        !isLeaving -> null
+        isSaving -> ItemLeaving.Saving
+        else -> problem?.let(ItemLeaving::Question)
     }
 
     private fun State.about(): ItemAbout? {
@@ -335,6 +658,7 @@ class ItemViewModel(
             collections = details?.collections?.values?.toList(),
             format = details?.file?.format?.let { if (it == "webp") "WebP" else it.uppercase() },
             isCompressed = details?.isCompressed == true,
+            compression = details?.compression,
             bytes = details?.file?.size,
             sourceUrl = details?.sourceUrl,
             screenshot = details?.screenshot,

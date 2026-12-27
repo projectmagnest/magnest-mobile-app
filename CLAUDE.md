@@ -49,8 +49,9 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature
 - `:library-ui-api` / `:library-ui` / `:library` `io.projectmagnest.library.ui.api` / `.ui` / `.domain` — the start destination: the grid of the user's images, and the newest 300 kept on the phone
 - `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the server's addresses, signing out and changing the server
-- `:collections-ui-api` / `:collections-ui` / `:collections` `io.projectmagnest.collections.ui.api` / `.ui` / `.domain` — the list of collections with Unsorted, its first 100 entries kept on the phone, and the page of one collection
-- `:item-ui-api` / `:item-ui` / `:item` `io.projectmagnest.item.ui.api` / `.ui` / `.domain` — the item view: one image full screen with zoom and its details, swiping through the grid it was opened from, sharing and saving to the phone
+- `:collections-ui-api` / `:collections-ui` / `:collections` `io.projectmagnest.collections.ui.api` / `.ui` / `.domain` — the list of collections with Unsorted, its first 100 entries kept on the phone, and the page of one collection; creating, changing and trashing collections
+- `:item-ui-api` / `:item-ui` / `:item` `io.projectmagnest.item.ui.api` / `.ui` / `.domain` — the item view: one image full screen with zoom and its details, swiping through the grid it was opened from, changing its texts and collections, compressing it, moving it to the trash, sharing and saving to the phone
+- `:trash-ui-api` / `:trash-ui` / `:trash` `io.projectmagnest.trash.ui.api` / `.ui` / `.domain` — the trash: images and collections with the days they have left, looking at an image, restoring, deleting for good, emptying
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens
 - `:connect-ui` `io.projectmagnest.connect.ui` — the launch screen with the artwork, entering the server's address, the question about the home network, "Connected", and the browser tab for signing in
 - `:connect` `io.projectmagnest.connect.domain` — checking the address and signing in with PKCE; tells the server about a sign-out
@@ -62,7 +63,8 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
 - `:local-images` `io.projectmagnest.localimages` — images on the phone that are not on the server yet: real format, size, animation, small pictures, cropping, HEIC to JPEG, whether it is a screenshot and of which app; no UI, no Compose
 - `:upload-queue` `io.projectmagnest.uploadqueue` — images that were saved and are not on the server yet: kept, sent in the background; no UI, no Compose
-- `:content` `io.projectmagnest.content` — the user's images as the server lists them (library, Unsorted, collections), whose they are, lists that load themselves again, and the image files kept on the phone; no UI, no Compose
+- `:content` `io.projectmagnest.content` — the user's images as the server lists them (library, Unsorted, collections), whose they are, lists that load themselves again, changing and compressing them, and the image files kept on the phone; no UI, no Compose
+- `:editing` `io.projectmagnest.editing` — what several features show to change content: the list of collections with a new one, two versions of a text, the question before leaving, the message with "Undo", selecting several images, the question before compressing
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
 - `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network, getting back on Tailscale; no UI, no Compose
 <!-- </arch-spec:modules> -->

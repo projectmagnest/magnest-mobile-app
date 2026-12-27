@@ -49,26 +49,39 @@ class LiveListTest {
     }
 
     @Test
-    fun `far down a reload waits unless other rows hold the place`() = runMainTest {
+    fun `a reload far down keeps the rows until all of them are there again`() = runMainTest {
         val list = list()
         answer(0..9, "b")
         list.onLastVisibleIndex(9)
         answer(10..19, "c")
         list.onLastVisibleIndex(12)
 
-        besides = 13
-        list.onContact(ServerContact(2))
-        assertEquals(3, loads.size)
-        answer(0..9, "b")
+        list.reload()
+        answer(1..10, "b2")
+        assertEquals((0..19).toList(), list.state.value.paging.items)
+        answer(11..20, "c2")
 
-        besides = 0
-        list.onLastVisibleIndex(12)
-        answer(10..19, "c")
+        assertEquals((1..20).toList(), list.state.value.paging.items)
+        assertEquals(listOf(null, "b", null, "b2"), loads.map { it.first })
+    }
+
+    @Test
+    fun `beyond a thousand rows a reload waits until the user comes back up`() = runMainTest {
+        val list = list()
+        repeat(101) { page ->
+            answer(page * 10 until page * 10 + 10, "after $page")
+            list.onLastVisibleIndex(page * 10 + 9)
+        }
+        answer(1010..1019, "end")
+        list.onLastVisibleIndex(1005)
         val before = loads.size
-        list.onContact(ServerContact(3))
+
+        list.onContact(ServerContact(2))
         assertEquals(before, loads.size)
-        list.onLastVisibleIndex(9)
+        list.onLastVisibleIndex(999)
+
         assertEquals(before + 1, loads.size)
+        assertNull(loads.last().first)
     }
 
     @Test

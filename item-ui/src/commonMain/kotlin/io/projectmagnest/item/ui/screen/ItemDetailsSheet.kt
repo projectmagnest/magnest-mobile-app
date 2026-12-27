@@ -1,5 +1,18 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_move_to_trash
+import io.projectmagnest.itemui.resources.item_keep_original_failed
+import io.projectmagnest.itemui.resources.item_before_compressing
+import io.projectmagnest.itemui.resources.item_compress_short
+import io.projectmagnest.itemui.resources.item_compress_suggestion
+import io.projectmagnest.itemui.resources.item_keep_original
+import io.projectmagnest.itemui.resources.item_compressed_to
+import io.projectmagnest.itemui.resources.item_compressed_settings
+import io.projectmagnest.content.CompressionDetails
+import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomMessageHost
+import io.projectmagnest.libui.ui.compose.uikit.BottomMessageData
+import io.projectmagnest.itemui.resources.item_collections_undo
+import io.projectmagnest.itemui.resources.item_collections_removed
 import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
 import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonRow
 import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
@@ -7,16 +20,12 @@ import io.projectmagnest.itemui.resources.item_save_to_phone
 import io.projectmagnest.itemui.resources.item_share
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -50,7 +59,6 @@ import io.projectmagnest.itemui.resources.item_screenshot_of
 import io.projectmagnest.itemui.resources.item_size
 import io.projectmagnest.itemui.resources.item_source
 import io.projectmagnest.itemui.resources.item_title
-import io.projectmagnest.itemui.resources.item_unsorted
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerStyle
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomSheet
@@ -64,17 +72,76 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
-/** Everything about the image (MOB-LIB-8), for reading. What cannot be shown now is said above it. */
+/** Everything about the image (MOB-LIB-8), its texts to be changed (MOB-LIB-9). What cannot be shown now is said above it. */
 @Composable
-internal fun ItemDetailsSheet(about: ItemAbout, hint: ItemHint?, onShare: () -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) =
-    MagnestBottomSheet(onDismissRequest = onDismiss) { Details(about, hint, onShare, onSave) }
+internal fun ItemDetailsSheet(
+    about: ItemAbout,
+    texts: ItemTexts?,
+    hint: ItemHint?,
+    actions: TextActions,
+    collections: ItemCollections?,
+    collectionActions: ItemCollectionIntents,
+    compressing: ItemCompressing,
+    canChange: Boolean,
+    compressActions: ItemCompressIntents,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+    onTrash: () -> Unit,
+    onDismiss: () -> Unit,
+) = MagnestBottomSheet(onDismissRequest = onDismiss) {
+    val removed = collections?.removedFrom
+    // The message of the host lies below this sheet.
+    MagnestBottomMessageHost(
+        data = removed?.let {
+            BottomMessageData(
+                it.number,
+                stringResource(Res.string.item_collections_removed, it.name),
+                stringResource(Res.string.item_collections_undo),
+            )
+        },
+        onAction = collectionActions::onRemovalUndone,
+        onTimeout = { removed?.let { collectionActions.onRemovalNoticeSeen(it.number) } },
+        modifier = Modifier.weight(1f, fill = false),
+    ) {
+        Details(
+            about,
+            texts,
+            hint,
+            actions,
+            collections,
+            onRemoveFrom = collectionActions::onRemovedFrom,
+            onAddTo = collectionActions::onChooserOpened,
+            compressing = compressing,
+            canChange = canChange,
+            onCompress = compressActions::onCompress,
+            onKeepOriginal = compressActions::onKeepOriginal,
+            onShare = onShare,
+            onSave = onSave,
+            onTrash = onTrash,
+        )
+    }
+}
 
 @Composable
-private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?, onShare: () -> Unit = {}, onSave: () -> Unit = {}) {
+private fun Details(
+    about: ItemAbout,
+    texts: ItemTexts?,
+    hint: ItemHint?,
+    actions: TextActions = TextActions(),
+    collections: ItemCollections? = null,
+    onRemoveFrom: (id: String) -> Unit = {},
+    onAddTo: () -> Unit = {},
+    compressing: ItemCompressing = ItemCompressing(),
+    canChange: Boolean = true,
+    onCompress: () -> Unit = {},
+    onKeepOriginal: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onSave: () -> Unit = {},
+    onTrash: () -> Unit = {},
+) {
     val dimens = MagnestTheme.dimens
     Column(
         modifier = Modifier
-            .weight(1f, fill = false)
             .verticalScroll(rememberScrollState())
             .padding(start = dimens.screenEdge, end = dimens.screenEdge, bottom = dimens.spaceLarge),
         verticalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
@@ -84,17 +151,20 @@ private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?, onShare: () -
             ItemHint.NotAllowed -> Hint(stringResource(Res.string.item_not_allowed), InlineBannerStyle.Error)
             ItemHint.Loading, null -> Unit
         }
-        if (about.title != null) Section(stringResource(Res.string.item_title)) { Body(about.title) }
-        if (about.description != null) Section(stringResource(Res.string.item_description)) { Body(about.description) }
-        if (about.collections != null) {
-            Section(stringResource(Res.string.item_collections)) {
-                if (about.collections.isEmpty()) Body(stringResource(Res.string.item_unsorted)) else Chips(about.collections)
-            }
+        if (texts != null) {
+            ItemTextFields(texts, actions)
+        } else {
+            if (about.title != null) Section(stringResource(Res.string.item_title)) { Body(about.title) }
+            if (about.description != null) Section(stringResource(Res.string.item_description)) { Body(about.description) }
         }
-        if (about.title != null || about.description != null || about.collections != null) {
+        if (collections != null) {
+            Section(stringResource(Res.string.item_collections)) { ItemCollectionChips(collections, onRemoveFrom, onAddTo) }
+        }
+        if (texts != null || about.title != null || about.collections != null) {
             HorizontalDivider(thickness = dimens.borderWidth, color = MagnestTheme.colors.outline)
         }
         Facts(about)
+        if (compressing.isSuggested && about.bytes != null) Suggestion(about.bytes, compressing, canChange, onCompress, onKeepOriginal)
         if (hint == ItemHint.Loading) MagnestLoader(MagnestTheme.colors.primary, Modifier.align(Alignment.CenterHorizontally))
         MagnestButtonRow {
             val button = Modifier.weight(1f).fillMaxHeight()
@@ -107,6 +177,14 @@ private fun ColumnScope.Details(about: ItemAbout, hint: ItemHint?, onShare: () -
                 icon = MagnestIcons.Download,
             )
         }
+        MagnestButton(
+            stringResource(Res.string.item_move_to_trash),
+            onTrash,
+            Modifier.fillMaxWidth(),
+            MagnestButtonVariant.QuietNegative,
+            icon = MagnestIcons.Trash,
+            enabled = canChange,
+        )
     }
 }
 
@@ -129,31 +207,6 @@ private fun Body(text: String) = SelectionContainer {
 }
 
 @Composable
-private fun Chips(names: List<String>) {
-    val dimens = MagnestTheme.dimens
-    val colors = MagnestTheme.colors
-    FlowRow(
-        modifier = Modifier.padding(top = dimens.spaceTiny),
-        horizontalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
-    ) {
-        names.forEach { name ->
-            Text(
-                text = name,
-                style = MagnestTheme.typography.bodyMedium,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .background(colors.surfaceVariant, CircleShape)
-                    .border(dimens.borderWidth, colors.outline, CircleShape)
-                    .padding(horizontal = dimens.spaceMedium, vertical = dimens.spaceSmall),
-            )
-        }
-    }
-}
-
-@Composable
 private fun Facts(about: ItemAbout) = Column(verticalArrangement = Arrangement.spacedBy(MagnestTheme.dimens.spaceSmall)) {
     Fact(stringResource(Res.string.item_size), stringResource(Res.string.item_pixels, about.width, about.height))
     if (about.format != null) {
@@ -161,6 +214,7 @@ private fun Facts(about: ItemAbout) = Column(verticalArrangement = Arrangement.s
         Fact(stringResource(Res.string.item_format), stringResource(stored, about.format))
     }
     if (about.bytes != null) Fact(stringResource(Res.string.item_file_size), fileSize(about.bytes))
+    about.compression?.let { Compression(it) }
     Fact(stringResource(Res.string.item_saved_on), day(about.savedAt))
     if (about.screenshot != null) {
         val app = about.screenshot.app
@@ -171,6 +225,54 @@ private fun Facts(about: ItemAbout) = Column(verticalArrangement = Arrangement.s
         )
     }
     if (about.sourceUrl != null) Source(about.sourceUrl)
+}
+
+/** The settings it was compressed with, and what it was before (CORE-COMP-1). */
+@Composable
+private fun Compression(compression: CompressionDetails) {
+    compression.settings?.let {
+        Fact(stringResource(Res.string.item_compressed_to), stringResource(Res.string.item_compressed_settings, it.maxSide, it.quality))
+    }
+    val width = compression.originalWidth
+    val height = compression.originalHeight
+    val pixels = if (width != null && height != null) stringResource(Res.string.item_pixels, width, height) else null
+    val before = listOfNotNull(pixels, compression.originalSize?.let { fileSize(it) })
+    if (before.isNotEmpty()) Fact(stringResource(Res.string.item_before_compressing), before.joinToString(", "))
+}
+
+/** A quiet line that blocks nothing (CORE-COMP-2). */
+@Composable
+private fun Suggestion(
+    bytes: Long,
+    compressing: ItemCompressing,
+    canChange: Boolean,
+    onCompress: () -> Unit,
+    onKeepOriginal: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(MagnestTheme.dimens.spaceSmall)) {
+    val style = MagnestTheme.typography.bodyMedium
+    Text(stringResource(Res.string.item_compress_suggestion, fileSize(bytes)), color = MagnestTheme.colors.textSecondary, style = style)
+    if (compressing.hasKeepFailed) {
+        Text(stringResource(Res.string.item_keep_original_failed), color = MagnestTheme.colors.errorText, style = style)
+    }
+    MagnestButtonRow {
+        val button = Modifier.weight(1f).fillMaxHeight()
+        val isEnabled = canChange && !compressing.isRunning && !compressing.isKeeping
+        MagnestButton(
+            stringResource(Res.string.item_compress_short),
+            onCompress,
+            button,
+            MagnestButtonVariant.Secondary,
+            enabled = isEnabled,
+        )
+        MagnestButton(
+            stringResource(Res.string.item_keep_original),
+            onKeepOriginal,
+            button,
+            MagnestButtonVariant.Secondary,
+            enabled = isEnabled,
+            loading = compressing.isKeeping,
+        )
+    }
 }
 
 /** Read out as one: "Size, 2400 × 3000 px". */
@@ -213,8 +315,15 @@ private fun Source(url: String) {
 internal fun isWebAddress(url: String) = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 
 @Composable
-private fun PreviewOf(about: ItemAbout, hint: ItemHint? = null) = MagnestTheme {
-    Column(Modifier.background(MagnestTheme.colors.surface).padding(top = MagnestTheme.dimens.screenEdge)) { Details(about, hint) }
+private fun PreviewOf(
+    about: ItemAbout,
+    texts: ItemTexts? = null,
+    hint: ItemHint? = null,
+    collections: ItemCollections? = null,
+) = MagnestTheme {
+    Column(Modifier.background(MagnestTheme.colors.surface).padding(top = MagnestTheme.dimens.screenEdge)) {
+        Details(about, texts, hint, collections = collections)
+    }
 }
 
 private val PreviewAbout = ItemAbout(Instant.fromEpochSeconds(1_796_300_000), 2400, 3000)
@@ -232,8 +341,23 @@ private fun ItemDetailsPreview() = PreviewOf(
         sourceUrl = "https://example.org/alps/morning",
         screenshot = ScreenshotOf("Instagram"),
     ),
+    ItemTexts(
+        ItemText("First light over the ridge", isSaved = true),
+        ItemText("Taken from the hut at six, before the clouds came up the valley."),
+        isEnabled = true,
+    ),
+    collections = ItemCollections(listOf(CollectionChip("a", "Mountains"), CollectionChip("b", "Autumn palette")), isEnabled = true),
 )
 
 @ReferenceDevicePreview
 @Composable
-private fun ItemDetailsOfflinePreview() = PreviewOf(PreviewAbout, ItemHint.NoConnection)
+private fun ItemDetailsSuggestionPreview() = MagnestTheme {
+    Column(Modifier.background(MagnestTheme.colors.surface).padding(top = MagnestTheme.dimens.screenEdge)) {
+        val about = PreviewAbout.copy(format = "JPEG", bytes = 3_355_443)
+        Details(about, null, null, compressing = ItemCompressing(canCompress = true, isSuggested = true))
+    }
+}
+
+@ReferenceDevicePreview
+@Composable
+private fun ItemDetailsOfflinePreview() = PreviewOf(PreviewAbout, hint = ItemHint.NoConnection)

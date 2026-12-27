@@ -1,5 +1,7 @@
 package io.projectmagnest.collections.ui.screen
 
+import androidx.lifecycle.SavedStateHandle
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
@@ -17,15 +19,15 @@ class CollectionsViewModelTest {
 
     private val interactor = FakeCollectionsInteractor()
 
-    private fun vm() = CollectionsViewModel(interactor, PagingConfig(pageSize = 10, prefetchDistance = 2))
+    private fun vm() = CollectionsViewModel(SavedStateHandle(), interactor, PagingConfig(pageSize = 10, prefetchDistance = 2))
 
-    private val CollectionsViewModel.content get() = assertIs<CollectionsUxState.Content>(uiState.value)
+    private val CollectionsViewModel.content get() = assertIs<CollectionsBody.Content>(uiState.value.body)
     private val CollectionsViewModel.ids get() = content.cards.map { it.id }
 
     @Test
     fun `an entry has its name and number and the previews of its newest images`() = runMainTest {
         val vm = vm()
-        assertEquals(CollectionsUxState.Loading, vm.uiState.value)
+        assertEquals(CollectionsBody.Loading, vm.uiState.value.body)
 
         interactor.answer(Unsorted, collection(1))
 
@@ -74,7 +76,7 @@ class CollectionsViewModelTest {
         val vm = vm()
         interactor.contact.value = ServerContact(1, isLost = true)
         interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
-        assertEquals(CollectionsUxState.Failure(), vm.uiState.value)
+        assertEquals(CollectionsBody.Failure(), vm.uiState.value.body)
 
         interactor.contact.value = ServerContact(2)
         interactor.answer(Unsorted)
@@ -86,11 +88,11 @@ class CollectionsViewModelTest {
     fun `a missing permission is explained and the end of a session is left to the host`() = runMainTest {
         val vm = vm()
         interactor.answer(ListPageResult.Failed(ListFailure.NotAllowed))
-        assertEquals(CollectionsUxState.Failure(isAllowed = false), vm.uiState.value)
+        assertEquals(CollectionsBody.Failure(isAllowed = false), vm.uiState.value.body)
 
         vm.onRetry()
         interactor.answer(ListPageResult.Failed(ListFailure.SessionExpired))
-        assertEquals(CollectionsUxState.Loading, vm.uiState.value)
+        assertEquals(CollectionsBody.Loading, vm.uiState.value.body)
     }
 
     @Test
@@ -117,7 +119,7 @@ class CollectionsViewModelTest {
 
         interactor.source.value = Alex.copy(owner = Alex.owner.copy(userId = "bea"))
 
-        assertEquals(CollectionsUxState.Loading, vm.uiState.value)
+        assertEquals(CollectionsBody.Loading, vm.uiState.value.body)
     }
 
     @Test
@@ -125,7 +127,7 @@ class CollectionsViewModelTest {
         val vm = vm()
         interactor.answer(Unsorted, collection(1), collection(2))
 
-        interactor.gone.value = setOf("c1")
+        interactor.changes.value = ChangedContent(gone = setOf("c1"))
 
         assertEquals(listOf(null, "c2"), vm.ids)
     }

@@ -8,7 +8,7 @@ import io.projectmagnest.apiclient.apis.CollectionsApi
 import io.projectmagnest.apiclient.apis.LibraryApi
 import io.projectmagnest.apiclient.infrastructure.HttpResponse
 import io.projectmagnest.apiclient.models.GridImage
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
@@ -23,12 +23,14 @@ import kotlinx.serialization.json.Json
 /** `GET /api/v1/library/items`, `/library/unsorted/items` and `/collections/{id}/items`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiImageLists internal constructor(private val api: ApiClient, private val gone: GoneContent) : ImageLists {
+class ApiImageLists internal constructor(private val api: ApiClient, private val changes: ContentChanges) : ImageLists {
 
-    override suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> =
-        api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
+    override suspend fun page(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> {
+        val mark = changes.mark()
+        return api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
             page(server.baseUrl, grid, cursor, size, api.json)
-        }.also { result -> if (result is ListPageResult.Loaded) gone.onListed(result.items.map { it.id }) }
+        }.also { result -> if (result is ListPageResult.Loaded) changes.onListed(result.items, grid, mark) }
+    }
 }
 
 internal suspend fun HttpClient.page(

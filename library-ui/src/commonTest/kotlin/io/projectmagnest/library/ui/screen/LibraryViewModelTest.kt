@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.coretesting.runMainTest
 import io.projectmagnest.libcommon.paging.PagingConfig
@@ -202,7 +203,7 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun `far down the list keeps its place and is loaded again further up`() = runMainTest {
+    fun `far down the list is loaded again as far as the user is and replaced in one go`() = runMainTest {
         val vm = vm()
         interactor.answer(0..9, next = "c")
         vm.onLastVisibleIndex(9)
@@ -210,11 +211,12 @@ class LibraryViewModelTest {
         vm.onLastVisibleIndex(15)
 
         interactor.reach()
-        assertEquals(2, interactor.loads.size)
+        interactor.answer(1..10, next = "c2")
         assertEquals((0..19).toList(), vm.shown)
+        interactor.answer(11..20, next = "d2")
 
-        vm.onLastVisibleIndex(5)
-        assertEquals(listOf(null, "c", null), interactor.loads.map { it.first })
+        assertEquals((1..20).toList(), vm.shown)
+        assertEquals(listOf(null, "c", null, "c2"), interactor.loads.map { it.first })
     }
 
     @Test
@@ -240,7 +242,7 @@ class LibraryViewModelTest {
         val vm = vm()
         interactor.answer(0..2, next = null)
 
-        interactor.gone.value = setOf("i1")
+        interactor.changes.value = ChangedContent(gone = setOf("i1"))
 
         assertEquals(listOf(0, 2), vm.shown)
     }
@@ -262,11 +264,28 @@ class LibraryViewModelTest {
     @Test
     fun `opening an image hands over what the grid shows`() = runMainTest {
         interactor.keptImages.value = (1..4).map(::image)
-        interactor.gone.value = setOf("i2")
+        interactor.changes.value = ChangedContent(gone = setOf("i2"))
         val vm = vm()
 
         vm.onOpen()
 
         assertEquals(listOf(1, 3, 4).map(::image), interactor.opened)
+    }
+
+    /** MOB-LIB-4. */
+    @Test
+    fun `a selection survives loading more and ends when its images are in the trash`() = runMainTest {
+        val vm = vm()
+        interactor.answer(0..9, next = "c")
+        vm.selection.onToggled("i1")
+        vm.selection.onSelected(setOf("i1", "i2"))
+        vm.onLastVisibleIndex(9)
+        interactor.answer(10..19, next = null)
+        assertEquals(setOf("i1", "i2"), vm.selection.state.value.ids)
+
+        vm.selection.onMoveToTrash()
+        assertEquals(listOf("i1", "i2"), interactor.trashed.single().first)
+        interactor.trashed.single().second.complete(setOf("i1", "i2"))
+        assertFalse(vm.selection.state.value.isActive)
     }
 }

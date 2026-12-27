@@ -1,5 +1,8 @@
 package io.projectmagnest.collections.ui.collection
 
+import kotlin.test.assertFalse
+import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.collections.ui.screen.FakeCollectionsInteractor
@@ -53,7 +56,10 @@ class CollectionViewModelTest {
         val vm = vm(SavedStateHandle())
         interactor.answerImages(0..1)
 
-        assertEquals(CollectionUxState(null, CollectionHeader("", 2, null), vm.body), vm.uiState.value)
+        assertEquals(
+            CollectionUxState(null, CollectionHeader("", 2, null), vm.body, CollectionMenu(canChange = false, isCollection = false)),
+            vm.uiState.value,
+        )
         assertEquals(listOf<String?>(null), interactor.imageLoads.map { it.first })
     }
 
@@ -72,7 +78,7 @@ class CollectionViewModelTest {
         val vm = vm()
         interactor.answerImages(0..2)
 
-        interactor.gone.value = setOf("c1")
+        interactor.changes.value = ChangedContent(gone = setOf("c1"))
 
         assertEquals(CollectionBody.Gone, vm.body)
     }
@@ -121,10 +127,24 @@ class CollectionViewModelTest {
         interactor.keptEntries.value = listOf(collection(1))
         val vm = vm()
         interactor.answerImages(0..3)
-        interactor.gone.value = setOf("i2")
+        interactor.changes.value = ChangedContent(gone = setOf("i2"))
 
         vm.onOpen()
 
         assertEquals(Triple("c1", "Name 1", listOf(0, 1, 3).map(::image)), interactor.opened)
+    }
+
+    /** MOB-LIB-4. */
+    @Test
+    fun `selected images can be taken out of the open collection`() = runMainTest {
+        interactor.entries["c1"] = CollectionEntryResult.Loaded(collection(1))
+        val vm = vm()
+        interactor.answerImages(0..2)
+        vm.selection.onSelected(setOf("i0", "i2"))
+
+        vm.selection.onTakeOut()
+
+        assertEquals(listOf(listOf("i0", "i2") to NamedCollection("c1", "Name 1")), interactor.takenOut)
+        assertFalse(vm.selection.state.value.isActive)
     }
 }

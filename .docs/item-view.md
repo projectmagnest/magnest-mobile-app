@@ -11,8 +11,10 @@ updated with the code.
 | Swiping | Goes through the grid the user came from: the library, a collection or Unsorted. The top bar says where, such as "12 of 48 · Mountains" |
 | A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
-| What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details: title, description, collections, size, format, whether it is the original or compressed, file size, day, source, and whether it is a screenshot |
+| What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details, and so does swiping up on the image: title, description, collections, size, format, whether it is the original or compressed, file size, what it was before compressing, day, source, and whether it is a screenshot |
+| Its texts can be changed | Title and description are fields in the details. A text is saved when the user goes on to something else, and "Saved" confirms it. Nothing that was typed is lost: closing the details with a text that cannot be saved asks first |
 | It can leave Magnest | "Share" hands the file as it is stored to another app. "Save to phone" puts it into Pictures › Magnest, as it is stored or as JPEG or PNG, named after its title. Neither asks for a permission |
+| It can be made smaller | "Compress this image" in the "…" menu turns an original into a smaller WebP with the user's settings on the server. It always asks first, because the original is deleted for good. For a large original the details suggest it; "Keep original" hides that suggestion for good |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
 | Back leads to the right place | The grid shows the image that was seen last |
 
@@ -25,7 +27,10 @@ updated with the code.
 | Images known ahead in both directions | 3 | `ItemViewModel` |
 | Largest zoom | 2 screen pixels per image pixel, at least 3 times what fits the screen | `zoomLimits` |
 | Double tap | 2.5 times, or until the image fills the screen | `zoomLimits` |
+| Longest title and description | 200 and 2000 characters; an emoji counts as one | `TextField` |
+| "Saved" is shown | 2 seconds | `TextsEditing` |
 | Copies for other apps | deleted after an hour, at the next share or start | `SharedCopies` |
+| Longest wait for compressing | 2 minutes, then the app looks 6 times, every 3 seconds | `ApiCompressionCalls`, `Compressor` |
 | Longest wait for a conversion | 2 minutes | `StoredImageLoader` |
 | Image files kept on the phone | 200 MB, the one unused for longest goes first | `DefaultStoredImages` |
 
@@ -57,8 +62,38 @@ updated with the code.
 | 24 | Saving fails, the phone is full, or Android closes the app | No half image in the gallery; leftovers go at the next start | by hand |
 | 25 | Without a connection | An image whose file is on the phone can be shared and saved as it is stored. Otherwise a message says why not | `DefaultImageExportTest` |
 | 26 | The same name again | The phone adds a number | by hand |
+| 27 | A text is too long | It stays, is marked and is not sent | `ItemTextsTest` |
+| 28 | Without a connection | The fields are grey. A text that was already begun stays and can be saved later with "Try again"; it is never sent by itself | `ItemTextsTest` |
+| 29 | The same text was changed on the web meanwhile | Both are shown: "Keep mine" or "Use the other". Nothing is saved before | `ItemTextsTest`, `DefaultImageEditorTest` |
+| 30 | Only the other text was changed on the web | Both changes are kept | `DefaultImageEditorTest` |
+| 31 | The connection is lost while saving | The app says that it does not know yet, and looks as soon as the server answers | `ItemTextsTest`, `DefaultImageEditorTest` |
+| 32 | The image was moved to the trash or deleted while a text was typed | It says so. From the trash: "Restore and save". Deleted: the text can still be copied | `ItemTextsTest` |
+| 33 | Rotation, or Android closed the app, with a text that is not saved | It is there again. Swiping the app away loses it | `ItemTextsTest` |
+| 34 | A tick in the list of collections | It changes at once and shows that it is being saved; if that fails, it jumps back and says why | `ItemCollectionsTest` |
+| 35 | "×" at a collection in the details | The image is taken out, with "Undo": it returns to its old place there | `ItemCollectionsTest` |
+| 36 | "New collection" in the list | It is created and gets the image. "Done" with a name in the field creates it first | `ItemCollectionsTest` |
+| 37 | Closing the list with a typed name | A question | `ItemCollectionsTest` |
+| 38 | The connection is lost while a tick is saved | The app says that it does not know yet; the collections are read again when the server answers | `ItemCollectionsTest` |
+| 39 | No connection | "Add" and "×" are grey | `ItemCollectionsTest` |
+| 40 | Swiping up on the image | The details open, also while the bars are hidden. An image that is zoomed in is moved instead. Swiping down does nothing | by hand |
+| 41 | "Move to trash" in the "…" menu or the details; a typed text is saved first | No question. The image stays until the server has confirmed it, then the next one is shown, at the end the one before; after the last one the grid | `ItemTrashTest` |
+| 42 | The message afterwards | "Moved to the trash. It was in 2 collections." with "Undo" for 8 seconds, also on other screens. "Undo" leads back to the image if the item view is still open | `ItemTrashTest`, `DefaultEditActionsTest` |
+| 43 | The answer is lost | The app says so, looks when the server answers, and then offers "Undo" or "Try again". It never moves the image later by itself | `DefaultEditActionsTest`, `DefaultImageEditorTest` |
+| 44 | No connection | "Move to trash" is grey, with a note | `ItemTrashTest` |
+| 45 | What the phone had kept of the image | Previews, file and its place in the kept lists are deleted; after "Undo" they are loaded again | `LibraryKeeperTest`, `DefaultStoredImagesTest`, `DefaultCollectionsInteractorTest` |
+| 46 | "Compress this image" | The question names the size, the quality and about how much space it frees, as the server estimates it. Without an estimate there is nothing to confirm | `CompressAskingTest`, `ItemCompressTest` |
+| 47 | Compressing | The image stays on screen with a small loader. The user can leave; a message on any screen says how it went | `ItemCompressTest`, `DefaultEditActionsTest` |
+| 48 | Afterwards | The details show the new size and what it was before. The phone has deleted the original and shares the new file | `ItemCompressTest`, `DefaultStoredImagesTest` |
+| 49 | "No space is freed yet" | The server keeps the original while another image uses it, and for 10 minutes after its upload | `CompressorTest` |
+| 50 | The result would not be smaller | The original is kept, a message says so, and the server does not suggest it again | `CompressorTest` |
+| 51 | It was compressed on the web meanwhile | "This image is already compressed." | `CompressorTest` |
+| 52 | A moving image, or one that is compressed | No menu entry | `ItemCompressTest` |
+| 53 | "Keep original" | The suggestion goes, the menu entry stays | `ItemCompressTest` |
+| 54 | The answer is lost while compressing | The app says so and looks when the server answers. It never sends it again by itself | `CompressorTest`, `DefaultEditActionsTest` |
+| 55 | No connection | Menu entry and buttons are grey | `ItemCompressTest` |
 
-Deliberately invisible — do not file as bugs: changing the details, moving to the trash, compressing, and tags do not exist yet.
+Deliberately invisible — do not file as bugs: tags do not exist yet. Without a connection the phone cannot know that an image was compressed
+on the web, and shows the original it has until the server answers.
 
 ## Part 3 — for developers
 
@@ -72,10 +107,20 @@ Deliberately invisible — do not file as bugs: changing the details, moving to 
 6. `ImageExport` shares and saves. It is not part of the screen: `ExportNotices` shows the result above every screen. `SharedCopies` keeps the
    copies for other apps in the cache folder, the only one the `FileProvider` opens. `MediaStoreGallery` writes "pending" entries, which no
    other app sees before they are complete.
+7. `TextsEditing` holds what was typed, with the text the user started from, in the `SavedStateHandle`. `ImageEditor` (`:content`) reads the image
+   right before saving and compares three ways, because the server has no versions; after a lost answer it reads again (PRJ-DATA-05, 06).
+8. `CollectionChoosing` puts the image into collections and takes it out. Only here a change is shown before the server confirmed it.
+9. `EditActions` moves the image to the trash and undoes it. The ViewModel follows its notice: to the next image, or back to the restored one.
+10. `CompressAsking` and `CompressDialog` (`:editing`) ask, `CompressActions` (`:content`) does it. `ContentChanges.outdatedFiles` makes
+    `StoredImages` delete the original, and the ViewModel forgets its file until the new details are there (PRJ-DATA-11).
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
+| Changing the texts | `ItemTextsTest`, `DefaultImageEditorTest`, `ApiEditCallsTest` |
+| Changing the collections | `ItemCollectionsTest`, `DefaultCollectionEditorTest` |
+| Moving to the trash | `ItemTrashTest`, `DefaultEditActionsTest` |
+| Compressing | `ItemCompressTest`, `CompressAskingTest`, `CompressorTest` |
 | Request and refusals | `ApiImageDetailsTest` |
 | Files kept on the phone | `DefaultStoredImagesTest`, `StoredImageLoaderTest` |
 | Sharing and saving | `DefaultImageExportTest`, `DownloadNameTest` |

@@ -10,7 +10,7 @@ openApiClient {
     description = layout.projectDirectory.file("openapi/magnest-api.yaml")
     packageName = "io.projectmagnest.apiclient"
     // By tag of the description. `Items` does not compile with this generator (a query parameter named `in`), see the network skill.
-    apis = listOf("AppToken", "Collections", "Images", "Library", "Server")
+    apis = listOf("AppToken", "Collections", "Images", "Library", "Server", "Trash")
 }
 
 kotlin {

@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":library-ui-api"))
             implementation(project(":library"))
+            implementation(project(":editing")) // selecting images
             implementation(project(":images")) // the previews
         }
     }

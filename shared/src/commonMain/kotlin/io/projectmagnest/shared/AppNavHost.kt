@@ -1,5 +1,7 @@
 package io.projectmagnest.shared
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.asPaddingValues
 import io.projectmagnest.item.ui.api.ItemRoutes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -9,7 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import org.jetbrains.compose.resources.stringResource
+import io.projectmagnest.editing.EditMessages
 import io.projectmagnest.featureapi.FeaturesHolder
 import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.library.ui.api.LibraryRoutes
@@ -66,6 +72,7 @@ private val FullWindowRoutes = setOf(ItemRoutes.VIEW)
  *   priority — so a host-level notice (session, connectivity) is added as an outer host around this one.
  * - **The bar with the main parts** ([MainPartsBar]) is the host's own: it leads from one feature to another.
  * - **Messages about the server and the session** ([HostBanner]) lie between the app bar and the content of the main parts.
+ * - **How a change went, with "Undo"** ([EditMessages]), lies above the content and leaves the bar with the main parts free.
  * - **Optional modules extend the host without the host knowing them**: [hostExtensions] (a set
  *   from the graph, empty on a Core-only install) are nested around the screen banner host, lowest `order`
  *   outermost. See [HostExtension].
@@ -82,6 +89,7 @@ private val FullWindowRoutes = setOf(ItemRoutes.VIEW)
 internal fun AppNavHost(
     hostExtensions: Set<HostExtension>,
     banner: HostBanner,
+    editMessages: EditMessages,
     entryRequests: EntryRequests,
     startRoute: String,
     modifier: Modifier = Modifier,
@@ -137,32 +145,42 @@ internal fun AppNavHost(
                         .weight(1f)
                         // Above the bar with the main parts nothing is left to pad: the bar keeps clear of the system's.
                         .let { if (statusBarController.isFullBleed || isMainPart || fillsWindow) it else it.navigationBarsPadding() }
+                        .let { if (isMainPart) it.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else it }
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
-                    NavHost(
-                        navController = navController,
-                        startDestination = startRoute,
+                    val systemBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val isBehindSystemBar = statusBarController.isFullBleed || fillsWindow
+                    editMessages.Host(
+                        onOpenImage = { navController.navigate(ItemRoutes.single(it)) { launchSingleTop = true } },
                         modifier = contentModifier,
-                        enterTransition = {
-                            when {
-                                isLaunch() -> EnterTransition.None
-                                isBetweenParts() -> AppTransitions.partEnter
-                                else -> AppTransitions.enter(this)
-                            }
-                        },
-                        exitTransition = {
-                            when {
-                                isLaunch() -> ExitTransition.None
-                                isBetweenParts() -> AppTransitions.partExit
-                                else -> AppTransitions.exit(this)
-                            }
-                        },
-                        popEnterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.popEnter(this) },
-                        popExitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.popExit(this) },
-                        predictivePopEnterTransition = AppTransitions.predictivePopEnter,
-                        predictivePopExitTransition = AppTransitions.predictivePopExit,
+                        bottomPadding = if (isBehindSystemBar) systemBar else 0.dp,
+                        isHeld = statusBarController.isFullBleed,
                     ) {
-                        FeaturesHolder.features().forEach { feature ->
-                            feature.registerGraph(navGraphBuilder = this, navController = navController)
+                        NavHost(
+                            navController = navController,
+                            startDestination = startRoute,
+                            modifier = Modifier.fillMaxSize(),
+                            enterTransition = {
+                                when {
+                                    isLaunch() -> EnterTransition.None
+                                    isBetweenParts() -> AppTransitions.partEnter
+                                    else -> AppTransitions.enter(this)
+                                }
+                            },
+                            exitTransition = {
+                                when {
+                                    isLaunch() -> ExitTransition.None
+                                    isBetweenParts() -> AppTransitions.partExit
+                                    else -> AppTransitions.exit(this)
+                                }
+                            },
+                            popEnterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.popEnter(this) },
+                            popExitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.popExit(this) },
+                            predictivePopEnterTransition = AppTransitions.predictivePopEnter,
+                            predictivePopExitTransition = AppTransitions.predictivePopExit,
+                        ) {
+                            FeaturesHolder.features().forEach { feature ->
+                                feature.registerGraph(navGraphBuilder = this, navController = navController)
+                            }
                         }
                     }
                     if (isMainPart) MainPartsBar(navController)

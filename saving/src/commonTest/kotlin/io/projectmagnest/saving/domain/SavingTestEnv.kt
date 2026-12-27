@@ -6,7 +6,11 @@ import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.files.local.LocalFiles
 import io.projectmagnest.network.server.Server
-import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.content.CollectionEditor
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.NameProblem
+import io.projectmagnest.content.SaveCollectionResult
+import kotlin.time.Instant
 import io.projectmagnest.saving.domain.choices.SaveChoicesService
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveRules
@@ -49,14 +53,25 @@ internal class FakeLocalFiles : LocalFiles {
 internal class FakeChoicesService : SaveChoicesService {
     var collections: List<SaveCollection>? = listOf(Mountains, Skies)
     var rules: SaveRules? = Rules
-    var created: NewCollectionResult = NewCollectionResult.Unavailable
-    val names = mutableListOf<String>()
     override suspend fun collections() = collections
     override suspend fun rules() = rules
-    override suspend fun create(name: String): NewCollectionResult {
-        names += name
+}
+
+internal class FakeCollectionEditor : CollectionEditor {
+    var created: SaveCollectionResult = SaveCollectionResult.BadName(NameProblem.TAKEN)
+    val names = mutableListOf<String>()
+    override suspend fun createCollection(texts: CollectionTexts): SaveCollectionResult {
+        names += texts.name
         return created
     }
+    override suspend fun collectionNames() = error("not used")
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
 }
 
 /** Hands over the folder "d", as long as it was not discarded. */

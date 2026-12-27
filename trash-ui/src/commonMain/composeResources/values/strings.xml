@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="trash_title">Trash</string>
+    <string name="trash_empty">Empty</string>
+    <string name="trash_empty_description">Empty trash</string>
+    <string name="trash_emptying">Emptying the trash…</string>
+    <plurals name="trash_kept">
+        <item quantity="one">Images and collections stay here for %1$d day, then they are deleted forever.</item>
+        <item quantity="other">Images and collections stay here for %1$d days, then they are deleted forever.</item>
+    </plurals>
+    <string name="trash_images">Images</string>
+    <string name="trash_collections">Collections</string>
+    <plurals name="trash_image_count">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <plurals name="trash_collection_count">
+        <item quantity="one">%1$d collection</item>
+        <item quantity="other">%1$d collections</item>
+    </plurals>
+    <string name="trash_images_and_collections">%1$s and %2$s</string>
+    <plurals name="trash_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="trash_deleted_at">Deleted on %1$s</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete">Delete forever</string>
+    <string name="trash_cancel">Cancel</string>
+    <plurals name="trash_delete_images_title">
+        <item quantity="one">Delete this image forever?</item>
+        <item quantity="other">Delete %1$d images forever?</item>
+    </plurals>
+    <plurals name="trash_delete_images_text">
+        <item quantity="one">It cannot be restored. Copies that others saved stay.</item>
+        <item quantity="other">They cannot be restored. Copies that others saved stay.</item>
+    </plurals>
+    <string name="trash_delete_collection_title">Delete “%1$s” forever?</string>
+    <string name="trash_delete_collection_text">The collection cannot be restored. Its images stay in your library.</string>
+    <string name="trash_empty_title">Empty the trash?</string>
+    <string name="trash_empty_text">To be deleted forever: %1$s. This cannot be undone.</string>
+    <string name="trash_nothing_title">The trash is empty</string>
+    <string name="trash_nothing_text">Images and collections you delete wait here, so that you can change your mind.</string>
+    <string name="trash_no_images">No images in the trash.</string>
+    <string name="trash_no_collections">No collections in the trash.</string>
+    <string name="trash_failure_title">The trash could not be loaded</string>
+    <string name="trash_failure_message">Looking into the trash needs your server, and it does not answer.</string>
+    <string name="trash_not_allowed">This phone may not look into your trash. Sign out in Settings and sign in again to allow it.</string>
+    <string name="trash_retry">Try again</string>
+    <string name="trash_refresh_failed">The trash could not be refreshed</string>
+    <string name="trash_loading_more">Loading more…</string>
+    <string name="trash_load_more_failed">More could not be loaded.</string>
+    <string name="trash_untitled">Image without a title</string>
+    <string name="trash_offline">Restoring and deleting need your server.</string>
+    <string name="trash_image_title">Image in the trash</string>
+    <string name="trash_image_gone_title">Not in the trash any more</string>
+    <string name="trash_image_gone_text">This image was restored or deleted in the meantime.</string>
+    <string name="trash_image_back">Back to the trash</string>
+    <string name="trash_image_failure_title">The image could not be loaded</string>
+    <string name="trash_moved_at">Moved to the trash</string>
+    <string name="trash_purge_at">Deleted for good</string>
+    <string name="trash_was_in">Was in</string>
+    <string name="trash_was_in_none">No collection</string>
+    <string name="trash_image_tap">Shows the image</string>
+</resources>

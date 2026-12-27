@@ -3,6 +3,8 @@
 <resources>
     <string name="library_title">Library</string>
     <string name="library_add">Add images from this phone</string>
+    <string name="library_menu">More for the library</string>
+    <string name="library_trash">Trash</string>
     <string name="library_empty_title">Nothing here yet</string>
     <string name="library_empty_message">Add images with “+”, or from another app’s share menu.</string>
     <string name="library_failure_title">Your library could not be loaded</string>

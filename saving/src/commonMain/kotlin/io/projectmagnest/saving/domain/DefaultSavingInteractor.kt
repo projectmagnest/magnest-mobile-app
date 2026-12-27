@@ -18,7 +18,9 @@ import kotlinx.coroutines.withContext
 import io.projectmagnest.auth.AuthManager
 import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.owner
-import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.content.CollectionEditor
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.saving.domain.choices.RememberedChoices
 import io.projectmagnest.saving.domain.choices.SaveChoices
 import io.projectmagnest.saving.domain.choices.SaveChoicesService
@@ -42,6 +44,7 @@ class DefaultSavingInteractor internal constructor(
     private val drafts: Drafts,
     private val remembered: RememberedChoices,
     private val service: SaveChoicesService,
+    private val editor: CollectionEditor,
     private val queue: UploadQueue,
     private val notificationQuestion: NotificationQuestion,
     serverManager: ServerManager,
@@ -83,11 +86,12 @@ class DefaultSavingInteractor internal constructor(
         collections != null && newRules != null
     }
 
-    override suspend fun createCollection(name: String): NewCollectionResult {
+    override suspend fun createCollection(name: String): SaveCollectionResult {
         val owner = auth.authState.value.owner
-        val result = service.create(name.trim())
-        if (result is NewCollectionResult.Created && owner != null) {
-            remembered.update(owner) { copy(collections = listOf(result.collection) + collections) }
+        val result = editor.createCollection(CollectionTexts(name))
+        if (result is SaveCollectionResult.Saved && owner != null) {
+            val new = SaveCollection(result.collection.id, result.collection.name)
+            remembered.update(owner) { copy(collections = listOf(new) + collections) }
         }
         return result
     }

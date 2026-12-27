@@ -27,6 +27,13 @@ object HttpLogMasking {
         "code_verifier",
     )
 
+    /**
+     * JSON fields with what the user wrote or saved: titles, descriptions, names of collections, sources, and the user's own name. Nothing of
+     * them is shown. The title of a problem goes as well; its code says the same.
+     */
+    private val PRIVATE_FIELDS =
+        setOf("title", "description", "name", "fileName", "sourceUrl", "screenshotApp", "appName", "displayName", "username", "userName")
+
     /** Nobody signs in with these, but they say what the user saves: file names of other apps, and which app was on the screen. Nothing of them is shown. */
     private val PRIVATE_PARAMETERS = setOf("fileName", "screenshotApp")
 
@@ -42,8 +49,15 @@ object HttpLogMasking {
     private const val MIN_LENGTH_FOR_PREFIX = 12
     private const val MASK = "…(masked)"
 
+    /** A JSON text with escaped quotes in it. Without its last quote too: a log may cut a long body. */
+    private const val JSON_TEXT = "\"[^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+\"?"
+
     private val jsonField = Regex(
         "\"(" + SECRET_FIELDS.joinToString("|") { Regex.escape(it) } + ")\"(\\s*:\\s*)\"([^\"]*)\"",
+        RegexOption.IGNORE_CASE,
+    )
+    private val privateField = Regex(
+        "\"(" + PRIVATE_FIELDS.joinToString("|") { Regex.escape(it) } + ")\"(\\s*:\\s*)$JSON_TEXT",
         RegexOption.IGNORE_CASE,
     )
     private val secretParameter = parameter(SECRET_PARAMETERS)
@@ -62,6 +76,7 @@ object HttpLogMasking {
         .let { text ->
             jsonField.replace(text) { m -> "\"${m.groupValues[1]}\"${m.groupValues[2]}\"${maskValue(m.groupValues[3])}\"" }
         }
+        .let { text -> privateField.replace(text) { m -> "\"${m.groupValues[1]}\"${m.groupValues[2]}\"$MASK\"" } }
 
     private fun parameter(names: Set<String>) = Regex(
         "([?&\\s](?:" + names.joinToString("|") { Regex.escape(it) } + ")=)([^&\\s\"]+)",

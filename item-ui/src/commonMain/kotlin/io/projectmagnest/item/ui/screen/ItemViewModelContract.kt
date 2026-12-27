@@ -1,9 +1,13 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CompressQuestion
+import io.projectmagnest.content.CompressionDetails
+import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
 import kotlin.time.Instant
 import io.projectmagnest.content.ScreenshotOf
+import io.projectmagnest.content.TextField
 import io.projectmagnest.content.GridPlace
 import kotlinx.coroutines.flow.StateFlow
 
@@ -59,6 +63,7 @@ data class ItemAbout(
     val collections: List<String>? = null,
     val format: String? = null,
     val isCompressed: Boolean = false,
+    val compression: CompressionDetails? = null,
     val bytes: Long? = null,
     val sourceUrl: String? = null,
     val screenshot: ScreenshotOf? = null,
@@ -71,6 +76,108 @@ data class ItemAbout(
  * @param formats those that make sense: not the one the file has already, and a moving image only as it is.
  */
 data class ItemSaveChoice(val name: String, val formats: List<SaveFormat>, val selected: SaveFormat)
+
+/**
+ * A text the user can change.
+ *
+ * @param isSaved confirmed for a moment.
+ * @param theirs the text somebody else saved meanwhile, when the user has to choose.
+ */
+data class ItemText(val text: String, val isTooLong: Boolean = false, val isSaved: Boolean = false, val theirs: String? = null)
+
+/** @param isEnabled the server is reached, and what it has is known. A text that is not saved yet can always be changed. */
+data class ItemTexts(
+    val title: ItemText,
+    val description: ItemText,
+    val isEnabled: Boolean,
+    val isSaving: Boolean = false,
+    val problem: TextsProblem? = null,
+)
+
+/** The user closed the details and their texts are not saved yet. */
+sealed interface ItemLeaving {
+    data object Saving : ItemLeaving
+
+    /** Keep editing, or give the texts up? */
+    data class Question(val problem: TextsProblem) : ItemLeaving
+}
+
+/** @param isBusy it is being put in or taken out. */
+data class CollectionChip(val id: String, val name: String, val isBusy: Boolean = false)
+
+/**
+ * The collections of the image, to be changed.
+ *
+ * @param isOpening the list of all collections is on its way.
+ * @param removedFrom the collection it was just taken out of, as long as "Undo" is offered.
+ */
+data class ItemCollections(
+    val chips: List<CollectionChip>,
+    val isEnabled: Boolean,
+    val isOpening: Boolean = false,
+    val problem: CollectionProblem? = null,
+    val removedFrom: RemovedFrom? = null,
+)
+
+/** @param number tells one removal from the next. */
+data class RemovedFrom(val number: Long, val name: String)
+
+/** The open list of all collections. It opens when they are loaded: a sheet that grows afterwards stays half off the screen. @param picker `null` when [hasFailed]. */
+data class ItemChooser(
+    val picker: CollectionPicker? = null,
+    val hasFailed: Boolean = false,
+    val isEnabled: Boolean = true,
+    val problem: CollectionProblem? = null,
+    val isLeaving: Boolean = false,
+)
+
+/** What can be done about the collections of the image. */
+interface ItemCollectionIntents {
+    fun onRemovedFrom(collectionId: String)
+    fun onRemovalUndone()
+    fun onRemovalNoticeSeen(number: Long)
+    fun onChooserOpened()
+    fun onChooserRetry()
+    fun onCollectionSearch(text: String)
+    fun onCollectionPicked(id: String?)
+    fun onNewCollection()
+    fun onNewCollectionNameChange(name: String)
+    fun onNewCollectionNameDone()
+    fun onNewCollectionDismissed()
+    fun onChooserDone()
+    fun onChooserDismissed()
+    fun onChooserKept()
+    fun onChooserDiscarded()
+}
+
+/**
+ * Compressing the image (CORE-COMP-2, 3).
+ *
+ * @param canCompress it is an original that does not move.
+ * @param isSuggested a quiet line in the details.
+ * @param isRunning it can take minutes, and goes on when the user leaves.
+ * @param isKeeping "Keep original" is on its way.
+ * @param hasKeepFailed "Keep original" did not work.
+ * @param question the open question.
+ */
+data class ItemCompressing(
+    val canCompress: Boolean = false,
+    val isSuggested: Boolean = false,
+    val isRunning: Boolean = false,
+    val isKeeping: Boolean = false,
+    val hasKeepFailed: Boolean = false,
+    val question: CompressQuestion? = null,
+)
+
+/** What can be done about it. */
+interface ItemCompressIntents {
+    /** Asks first. */
+    fun onCompress()
+    fun onCompressRetry()
+    fun onCompressConfirmed()
+    fun onCompressDismissed()
+    fun onKeepOriginal()
+}
 
 /** Why the details may be incomplete or old. */
 enum class ItemHint {
@@ -85,6 +192,12 @@ enum class ItemHint {
  * @param place "12 of 48", as far as it is known.
  * @param about the current image; `null` when nothing is known of it, or it is gone.
  * @param areDetailsOpen the sheet with everything about the image.
+ * @param texts what can be changed; `null` while the server has not said what it is.
+ * @param canChange `false` without a connection.
+ * @param jumps grows when [currentId] is another image although the user did not swipe there.
+ * @param isClosed no image is left to show.
+ * @param collections what the image is in, to be changed; `null` like [texts].
+ * @param chooser every collection to tick, in the place of the details.
  * @param saveChoice the open sheet "Save to phone".
  * @param isPreparingShare the file is on its way to the phone.
  * @param toShare ready for the phone's share menu, see [ItemViewModelContract.onShareOpened].
@@ -99,8 +212,17 @@ data class ItemUxState(
     val about: ItemAbout? = null,
     val hint: ItemHint? = null,
     val areDetailsOpen: Boolean = false,
+    val texts: ItemTexts? = null,
+    val leaving: ItemLeaving? = null,
+    val collections: ItemCollections? = null,
+    val chooser: ItemChooser? = null,
     val saveChoice: ItemSaveChoice? = null,
     val isPreparingShare: Boolean = false,
+    val isMovingToTrash: Boolean = false,
+    val canChange: Boolean = false,
+    val compressing: ItemCompressing = ItemCompressing(),
+    val jumps: Int = 0,
+    val isClosed: Boolean = false,
     val toShare: SharedImage? = null,
     val areBarsShown: Boolean = true,
     val contactTimes: Int = 0,
@@ -108,7 +230,7 @@ data class ItemUxState(
     val currentIndex: Int get() = pages.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
 }
 
-interface ItemViewModelContract {
+interface ItemViewModelContract : ItemCollectionIntents, ItemCompressIntents {
     val uiState: StateFlow<ItemUxState>
 
     /** The user swiped to this image. */
@@ -119,6 +241,22 @@ interface ItemViewModelContract {
     fun onDetailWanted(id: String)
     fun onDetailsOpened()
     fun onDetailsClosed()
+
+    fun onTextChanged(field: TextField, text: String)
+
+    /** The user went on to something else: the text is saved. */
+    fun onTextLeft()
+    fun onTextsRetry()
+    fun onConflictSolved(field: TextField, keepMine: Boolean)
+    fun onRestoreAndSave()
+    fun onKeepEditing()
+    fun onTextsDiscarded()
+
+    /** At once; the next image takes its place. */
+    fun onMoveToTrash()
+
+    /** The same from the open details: they close, and a text that was typed is saved before. */
+    fun onMoveToTrashFromDetails()
     fun onShare()
 
     /** The share menu was opened: once is enough. */

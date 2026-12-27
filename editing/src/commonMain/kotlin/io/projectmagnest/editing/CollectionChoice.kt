@@ -1,0 +1,56 @@
+package io.projectmagnest.editing
+
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.NameProblem
+import io.projectmagnest.content.SaveCollectionResult
+
+/**
+ * One line in the list of collections to choose from.
+ *
+ * @param id `null` for Unsorted, which has no [name] of its own.
+ * @param isBusy the choice is being saved.
+ */
+data class CollectionRow(val id: String?, val name: String?, val isSelected: Boolean, val isBusy: Boolean = false)
+
+/** The field for a new collection. */
+data class NewCollectionField(val name: String, val problem: NewCollectionProblem? = null, val isCreating: Boolean = false)
+
+sealed interface NewCollectionProblem {
+    data class Name(val problem: NameProblem) : NewCollectionProblem
+
+    /** The server did not create it. */
+    data object NoAnswer : NewCollectionProblem
+
+    /** The answer was lost. Trying again finds the collection if it was created. */
+    data object Unknown : NewCollectionProblem
+    data object NotAllowed : NewCollectionProblem
+}
+
+/** `null` when the collection was created. */
+fun SaveCollectionResult.toNewCollectionProblem(): NewCollectionProblem? = when (this) {
+    is SaveCollectionResult.Saved -> null
+    is SaveCollectionResult.BadName -> NewCollectionProblem.Name(problem)
+    is SaveCollectionResult.Failed -> when {
+        !reason.isKnown -> NewCollectionProblem.Unknown
+        reason.failure == ListFailure.NotAllowed -> NewCollectionProblem.NotAllowed
+        else -> NewCollectionProblem.NoAnswer
+    }
+    is SaveCollectionResult.Conflict, SaveCollectionResult.Gone -> NewCollectionProblem.NoAnswer
+}
+
+/**
+ * @param search `null`: there are few enough to see them all.
+ * @param newCollection `null`: the user has not asked for one.
+ * @param canCreate a new one needs the server.
+ */
+data class CollectionPicker(
+    val rows: List<CollectionRow> = listOf(CollectionRow(null, null, isSelected = true)),
+    val search: String? = null,
+    val newCollection: NewCollectionField? = null,
+    val canCreate: Boolean = true,
+) {
+    companion object {
+        /** Above this many the list gets a search field (EXT-IMG-2). */
+        const val SEARCH_ABOVE = 10
+    }
+}

@@ -8,6 +8,9 @@ interface KeptImages {
     /** Loads what is not on the phone yet. Gives up quietly when the server is out of reach. */
     suspend fun keep(urls: List<String>)
 
+    /** Removes these from the phone. */
+    suspend fun remove(urls: List<String>)
+
     /** Removes every image from the phone. */
     suspend fun clear()
 }

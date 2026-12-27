@@ -9,13 +9,16 @@ package io.projectmagnest.libcommon.paging
  * @param pageSize how many items one request asks for.
  * @param prefetchDistance how close to the end of the loaded list the user must scroll before the next page is
  *   requested, in items. `10` means "start loading when the 10th-from-last row becomes visible".
+ * @param reloadPageSize how many items one request asks for when a long list is loaded again in place: the most the server gives.
  */
 data class PagingConfig(
     val pageSize: Int = DEFAULT_PAGE_SIZE,
     val prefetchDistance: Int = DEFAULT_PREFETCH_DISTANCE,
+    val reloadPageSize: Int = pageSize,
 ) {
     init {
         require(pageSize > 0) { "pageSize must be positive, was $pageSize" }
+        require(reloadPageSize >= pageSize) { "reloadPageSize must not be below pageSize, was $reloadPageSize" }
         require(prefetchDistance >= 0) { "prefetchDistance must not be negative, was $prefetchDistance" }
     }
 

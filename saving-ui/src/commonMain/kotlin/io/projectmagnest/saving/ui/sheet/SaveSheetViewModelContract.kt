@@ -4,8 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 import io.projectmagnest.saving.ui.SaveInto
 import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.Screenshot
-import io.projectmagnest.saving.domain.choices.CollectionName
-import io.projectmagnest.saving.domain.choices.NameProblem
+import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.saving.domain.draft.Refusal
 import io.projectmagnest.saving.ui.crop.CropIntents
 import io.projectmagnest.saving.ui.crop.CropPage
@@ -50,36 +49,6 @@ sealed interface SheetImage {
 
     /** @param path `null` when there is nothing to show. */
     data class Refused(val problem: ImageProblem, val path: String? = null) : SheetImage
-}
-
-/** @param id `null` for Unsorted, which has no name of its own. */
-data class CollectionRow(val id: String?, val name: String?, val isSelected: Boolean)
-
-/** The field for a new collection. */
-data class NewCollectionField(val name: String, val problem: NewCollectionProblem? = null)
-
-sealed interface NewCollectionProblem {
-    data class Name(val problem: NameProblem) : NewCollectionProblem
-
-    /** The server did not answer. */
-    data object NoAnswer : NewCollectionProblem
-}
-
-/**
- * @param search `null`: there are few enough to see them all.
- * @param newCollection `null`: the user has not asked for one.
- * @param canCreate a new one needs the server.
- */
-data class CollectionPicker(
-    val rows: List<CollectionRow> = listOf(CollectionRow(null, null, isSelected = true)),
-    val search: String? = null,
-    val newCollection: NewCollectionField? = null,
-    val canCreate: Boolean = true,
-) {
-    companion object {
-        /** Above this many the list gets a search field (EXT-IMG-2). */
-        const val SEARCH_ABOVE = 10
-    }
 }
 
 /** @param maxSide in pixels, with [compression] in percent; `null` until the server has told them. */
@@ -154,7 +123,6 @@ interface SaveSheetViewModelContract : CropIntents {
     fun onCollectionPicked(id: String?)
     fun onNewCollection()
 
-    /** At most [CollectionName.MAX_LENGTH] characters are taken. */
     fun onNewCollectionNameChange(name: String)
     fun onNewCollectionDismissed()
     fun onQualityPicked(quality: SaveQuality)

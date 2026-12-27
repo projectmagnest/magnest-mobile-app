@@ -11,18 +11,22 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-/** A trailing icon action in the app bar. With a [label], such as a number, it is a mark that stands out. */
+/** A trailing icon action in the app bar. With a [label], such as a number, it is a mark that stands out. @param isEnabled `false` greys it out. @param isDestructive the [label] alone, in the colour of errors. */
 @Immutable
 data class StatusBarAction(
     val icon: ImageVector,
     val contentDescription: String?,
     val label: String? = null,
+    val isEnabled: Boolean = true,
+    val isDestructive: Boolean = false,
     val onClick: () -> Unit,
 )
 
 /**
  * What the current screen wants the host's app bar to show. `null` (see [SetAppStatusBar]) hides the bar; a screen that
  * also draws behind the system bars, such as a launch screen, uses [SetFullBleed] instead.
+ *
+ * @param close ends what the screen is doing at the moment, such as selecting; it takes the place of the way back.
  *
  * Build it inside `remember(...)` keyed on its inputs, so the bar is not re-applied on every recomposition.
  */
@@ -32,6 +36,7 @@ data class AppStatusBarConfig(
     val subtitle: String? = null,
     val onBack: (() -> Unit)? = null,
     val actions: List<StatusBarAction> = emptyList(),
+    val close: StatusBarAction? = null,
 )
 
 /**

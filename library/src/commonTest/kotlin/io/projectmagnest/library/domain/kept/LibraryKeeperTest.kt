@@ -6,7 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
 import io.projectmagnest.library.domain.Alex
@@ -31,7 +31,7 @@ class LibraryKeeperTest {
     private val auth = FakeAuth()
     private val lists = FakeImageLists(total = 1000)
     private val images = FakeKeptImages()
-    private val gone = GoneContent()
+    private val changes = ContentChanges()
     private val kept = KeptLibrary(FakeLocalFiles(), Json)
 
     private fun TestScope.keeper() = LibraryKeeper(
@@ -39,7 +39,7 @@ class LibraryKeeperTest {
         lists,
         kept,
         images,
-        gone,
+        changes,
         FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers()),
         backgroundScope,
     ).also {
@@ -82,10 +82,32 @@ class LibraryKeeperTest {
         kept.write(Alex, List(3, ::image))
         keeper()
 
-        gone.report("i1")
+        changes.onGone("i1")
         runCurrent()
 
         assertEquals(listOf(image(0), image(2)), keptBy(Alex))
+    }
+
+    /** MOB-LIB-12. */
+    @Test
+    fun `an image in the trash leaves the phone with its previews and an older answer does not bring it back`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        kept.write(Alex, List(3, ::image))
+        val keeper = keeper()
+        lists.total = 3
+        changes.onRemoved(listOf("i1"))
+        runCurrent()
+        assertEquals(listOf("small", "medium").map { "http://192.168.1.20/api/v1/items/i1/preview/$it" }, images.removed)
+
+        keeper.renew()
+        runCurrent()
+        assertEquals(listOf(image(0), image(2)), keptBy(Alex))
+        assertEquals(2, images.kept.size)
+
+        changes.onRestored(listOf("i1"))
+        keeper.renew()
+        runCurrent()
+        assertEquals(List(3, ::image), keptBy(Alex))
     }
 
     @Test

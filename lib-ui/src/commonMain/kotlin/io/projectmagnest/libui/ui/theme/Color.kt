@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.luminance
 private object Palette {
     val Brand = hexColor("#2BC4D4") // primary
     val OnBrand = hexColor("#04232A") // on-primary
+    val BrandOnLight = hexColor("#0E7C88") // primary on a light surface
     val Error = hexColor("#FF7A7A") // danger
     val Success = hexColor("#3DD68C") // success
     val Warning = hexColor("#F5B544") // warning
@@ -116,6 +117,9 @@ data class MagnestColors(
     /** Behind an image that fills the screen, and the bars over it. The same in both colour sets: nothing competes with the image. */
     val imageBackdrop: Color,
     val onImageBackdrop: Color,
+    val inverseSurface: Color,
+    val onInverseSurface: Color,
+    val inversePrimary: Color,
     val isLight: Boolean,
 )
 
@@ -203,6 +207,10 @@ private fun statusColors(dark: Boolean): MagnestColors {
         scrim = placeholder,
         imageBackdrop = Palette.Black,
         onImageBackdrop = Palette.NightInk,
+        // Something that must stand out from everything else, such as the message with "Undo".
+        inverseSurface = Palette.NightInk,
+        onInverseSurface = Palette.NightSurface,
+        inversePrimary = Palette.BrandOnLight,
         isLight = !dark,
     )
 }

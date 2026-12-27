@@ -1,5 +1,9 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.content.CompressActions
+import io.projectmagnest.content.EditActions
+import io.projectmagnest.content.CollectionEditor
+import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.item.domain.export.ImageExport
 import kotlinx.coroutines.flow.first
 import io.projectmagnest.content.ListFailure
@@ -11,8 +15,9 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import io.projectmagnest.content.ContentSession
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageDetailsSource
+import io.projectmagnest.content.ImageEditor
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.mediumPreviewUrl
@@ -27,12 +32,22 @@ class DefaultItemInteractor internal constructor(
     private val opened: OpenedGridHolder,
     private val storedImages: StoredImages,
     private val files: FileUrlResolver,
-    private val goneContent: GoneContent,
+    private val contentChanges: ContentChanges,
     private val session: ContentSession,
     private val export: ImageExport,
-) : ItemInteractor, ContentSession by session, ImageExport by export {
+    private val editor: ImageEditor,
+    private val collectionEditor: CollectionEditor,
+    actions: EditActions,
+    compressing: CompressActions,
+) : ItemInteractor,
+    ContentSession by session,
+    ImageExport by export,
+    ImageEditor by editor,
+    CollectionEditor by collectionEditor,
+    EditActions by actions,
+    CompressActions by compressing {
 
-    override val gone: StateFlow<Set<String>> = goneContent.ids
+    override val changes: StateFlow<ChangedContent> = contentChanges.state
 
     override fun takeOpened(grid: ImageGrid, imageId: String) = opened.take(grid, imageId)
 
@@ -41,7 +56,7 @@ class DefaultItemInteractor internal constructor(
     override suspend fun stored(imageId: String, file: StoredFile?): StoredImageResult {
         val owner = session.source.first()?.owner ?: return StoredImageResult.Failed(ListFailure.Unavailable)
         val result = storedImages.get(owner, imageId, file)
-        if (result == StoredImageResult.Failed(ListFailure.Gone)) goneContent.report(imageId)
+        if (result == StoredImageResult.Failed(ListFailure.Gone)) contentChanges.onGone(imageId)
         return result
     }
 

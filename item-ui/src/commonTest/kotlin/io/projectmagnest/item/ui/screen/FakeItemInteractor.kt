@@ -1,5 +1,17 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.RunningCompression
+import io.projectmagnest.content.CompressionSettings
+import io.projectmagnest.content.CompressionEstimate
+import io.projectmagnest.content.EstimateResult
+import io.projectmagnest.content.EditNotice
+import io.projectmagnest.content.ShownNotice
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.SaveCollectionResult
+import io.projectmagnest.content.RemoveImagesResult
+import io.projectmagnest.content.EditFailure
+import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
@@ -14,7 +26,9 @@ import io.projectmagnest.content.GridPlace
 import io.projectmagnest.content.ImageDetails
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.content.ImageTexts
 import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.SaveTextsResult
 import io.projectmagnest.content.OpenedGrid
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.content.ServerImage
@@ -30,7 +44,8 @@ internal class FakeItemInteractor : ItemInteractor {
 
     override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
     override val contact = MutableStateFlow(ServerContact(times = 1))
-    override val gone = MutableStateFlow(emptySet<String>())
+    override val canEdit = MutableStateFlow(true)
+    override val changes = MutableStateFlow(ChangedContent())
     var opened: OpenedGrid? = null
     var searches = 0
 
@@ -53,13 +68,13 @@ internal class FakeItemInteractor : ItemInteractor {
         failure?.let { return ImageDetailsResult.Failed(it) }
         val index = onServer.indexOf(imageId)
         if (index < 0 && imageId !in elsewhere) {
-            gone.update { it + imageId }
+            changes.update { it.copy(gone = it.gone + imageId) }
             return ImageDetailsResult.Failed(ListFailure.Gone)
         }
         val details = ImageDetails(
             images[imageId] ?: image(imageId),
             StoredFile("jpeg", 9),
-            collections = mapOf("c" to "Mountains"),
+            collections = memberships,
         ).let(change)
         if (index < 0 || grid == null) return ImageDetailsResult.Loaded(details)
         return ImageDetailsResult.Loaded(
@@ -70,6 +85,31 @@ internal class FakeItemInteractor : ItemInteractor {
             ),
         )
     }
+
+    /** The collections every image is in, their names by their ids. */
+    var memberships = mapOf("c" to "Mountains")
+    var names: List<NamedCollection>? = listOf(NamedCollection("c", "Mountains"), NamedCollection("s", "Night skies"))
+
+    /** Changes, answered by the test. */
+    val additions = mutableListOf<Triple<String, Map<String, Instant?>, CompletableDeferred<EditFailure?>>>()
+    val removals = mutableListOf<Pair<String, CompletableDeferred<RemoveImagesResult>>>()
+    val creations = mutableListOf<Pair<String, CompletableDeferred<SaveCollectionResult>>>()
+
+    var namesGate = CompletableDeferred(Unit)
+    override suspend fun collectionNames(): List<NamedCollection>? {
+        namesGate.await()
+        return names
+    }
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) =
+        CompletableDeferred<EditFailure?>().also { additions += Triple(id, images, it) }.await()
+    override suspend fun removeFromCollection(id: String, images: List<String>) =
+        CompletableDeferred<RemoveImagesResult>().also { removals += id to it }.await()
+    override suspend fun createCollection(texts: CollectionTexts) =
+        CompletableDeferred<SaveCollectionResult>().also { creations += texts.name to it }.await()
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
 
     var change: (ImageDetails) -> ImageDetails = { it }
 
@@ -82,6 +122,60 @@ internal class FakeItemInteractor : ItemInteractor {
         filesAsked += imageId to file
         val failure = storedFailure ?: ListFailure.Unavailable.takeIf { file == null }
         return failure?.let { StoredImageResult.Failed(it) } ?: StoredImageResult.Ready(Path("/stored/$imageId"))
+    }
+
+    /** What the server makes of texts, answered by the test. */
+    val saves = mutableListOf<Triple<ImageTexts, ImageTexts, CompletableDeferred<SaveTextsResult>>>()
+    val checks = mutableListOf<CompletableDeferred<SaveTextsResult>>()
+    val restored = mutableListOf<String>()
+
+    override suspend fun saveTexts(id: String, base: ImageTexts, mine: ImageTexts): SaveTextsResult =
+        CompletableDeferred<SaveTextsResult>().also { saves += Triple(base, mine, it) }.await()
+
+    override suspend fun checkTexts(id: String, mine: ImageTexts) = CompletableDeferred<SaveTextsResult>().also { checks += it }.await()
+
+    override suspend fun restore(ids: List<String>): EditFailure? = null.also { restored += ids }
+    override suspend fun trash(ids: List<String>) = error("not used")
+    override suspend fun isInTrash(id: String) = error("not used")
+
+    var estimate: EstimateResult = EstimateResult.Loaded(CompressionEstimate(1, 0, 0, 2_900_000, 0, CompressionSettings(1024, 95)))
+    override suspend fun estimateCompression(ids: List<String>) = estimate
+
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit) = error("not used")
+
+    /** Compressing and "Keep original", answered by the test. */
+    val compressed = mutableListOf<Pair<String, CompletableDeferred<Boolean>>>()
+    val keeps = mutableListOf<Pair<String, CompletableDeferred<EditFailure?>>>()
+    override suspend fun compressImage(id: String) = CompletableDeferred<Boolean>().also { compressed += id to it }.await()
+    override suspend fun keepOriginal(id: String) = CompletableDeferred<EditFailure?>().also { keeps += id to it }.await()
+
+    /** Images on their way to the trash with the number of their collections, answered by the test. */
+    val trashed = mutableListOf<Triple<List<String>, Int, CompletableDeferred<Set<String>>>>()
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) =
+        CompletableDeferred<Set<String>>().also { trashed += Triple(ids, requireNotNull(inCollections), it) }.await()
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun countInCollections(ids: List<String>) = error("not used")
+    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
+
+    /** The server did it, and every screen learns of it before the answer is there. */
+    fun trashNow(id: String) {
+        val inCollections = trashed.last().second
+        onServer = onServer - id
+        changes.update { it.copy(gone = it.gone + id) }
+        editNotice.value = ShownNotice(trashed.size * 2L, EditNotice.ImagesTrashed(listOf(id), inCollections))
+        trashed.last().third.complete(setOf(id))
+    }
+
+    fun undo(id: String, before: String?) {
+        onServer = if (before == null) onServer + id else onServer.flatMap { if (it == before) listOf(id, it) else listOf(it) }
+        changes.update { it.copy(gone = it.gone - id) }
+        editNotice.value = ShownNotice(trashed.size * 2L + 1, EditNotice.ImagesRestored(listOf(id)))
     }
 
     override val notice = MutableStateFlow<ExportNotice?>(null)

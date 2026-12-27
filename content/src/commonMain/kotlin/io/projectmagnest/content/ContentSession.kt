@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 data class ContentSource(val owner: SessionOwner, val address: String)
 
 /**
- * @param times how often the server was reached since the app started. Every new time, what is on screen may be out of date.
+ * @param times how often the server was reached since the app started. Every new time, and after every change made on this phone, what is on screen may be out of date.
  * @param isLost no address works. The host tells the user, the screen does not.
  */
 data class ServerContact(val times: Int = 0, val isLost: Boolean = false)
@@ -20,6 +20,12 @@ interface ContentSession {
 
     /** Emits the current state first. */
     val contact: Flow<ServerContact>
+
+    /**
+     * Whether something can be changed right now: the server is reached and the session is alive. Otherwise such actions are greyed out; they
+     * are never kept for later (MOB-CONN-8).
+     */
+    val canEdit: Flow<Boolean>
 
     /** The user asks for the server: does not wait for the next quiet try. Does nothing while it is reached. */
     fun findServer()

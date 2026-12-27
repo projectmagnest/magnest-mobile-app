@@ -185,6 +185,7 @@ own line when installed.
 - [kernel.md](references/kernel.md) — Reporter, Scopes, AppForegroundWatch, dispatcher and clock seams, stores (component: architecture)
 - [presentation.md](references/presentation.md) — ViewModel contract, lifecycle-gated work, notices, routes and results, permissions (component: architecture)
 - [data-and-errors.md](references/data-and-errors.md) — domain shape, sealed results and rungs, DTOs, validators, caches, writes (component: architecture)
+- [content.md](references/content.md) — `:content`: reading lists, `ContentChanges`, how a change reaches every screen, lost answers, texts changed on both sides (project)
 - [testing.md](references/testing.md) — the shared test kit, core-testing, fakes, what to test per layer, naming (component: architecture)
 - [network.md](references/network.md) — ApiClient.call, the server address and switching it, ServerHeader / ApiObserver / ServerCache seams, envelope + error helpers, HTTP logging (component: network)
 - [auth-session.md](references/auth-session.md) — AuthManager.signIn (the sign-in seam), one token per server, token storage, when a 401 ends the session, session host extension (component: auth-session)

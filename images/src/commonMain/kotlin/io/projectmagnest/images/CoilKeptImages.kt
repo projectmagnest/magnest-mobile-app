@@ -44,6 +44,13 @@ class CoilKeptImages internal constructor(
         }
     }
 
+    override suspend fun remove(urls: List<String>) = withContext(dispatchers.io) {
+        val keys = urls.mapTo(HashSet(), ::keyOf)
+        keys.forEach { loader().diskCache?.remove(it) }
+        loader().memoryCache?.let { memory -> memory.keys.filter { it.key in keys }.forEach(memory::remove) }
+        Unit
+    }
+
     override suspend fun clear() = withContext(dispatchers.io) {
         loader().memoryCache?.clear()
         loader().diskCache?.clear()
@@ -51,10 +58,9 @@ class CoilKeptImages internal constructor(
     }
 
     /** Opening it also marks it as used, so the images of the current library are the last ones to be removed. */
-    private fun isKept(url: String): Boolean {
-        val key = servers.current.value?.let { imageKey(it, url) } ?: url
-        return loader().diskCache?.openSnapshot(key)?.use { true } ?: false
-    }
+    private fun isKept(url: String): Boolean = loader().diskCache?.openSnapshot(keyOf(url))?.use { true } ?: false
+
+    private fun keyOf(url: String) = servers.current.value?.let { imageKey(it, url) } ?: url
 
     /** To the disk only: nothing is decoded. */
     @OptIn(ExperimentalCoilApi::class)

@@ -1,5 +1,6 @@
 package io.projectmagnest.library.domain.kept
 
+import io.projectmagnest.content.mediumPreviewUrl
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -26,7 +27,7 @@ import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.library.domain.di.LibraryScope
 import io.projectmagnest.auth.owner
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.smallPreviewUrl
@@ -45,7 +46,7 @@ class LibraryKeeper internal constructor(
     private val lists: ImageLists,
     private val kept: KeptLibrary,
     private val images: KeptImages,
-    private val gone: GoneContent,
+    private val changes: ContentChanges,
     private val files: FileUrlResolver,
     @param:LibraryScope private val scope: CoroutineScope,
 ) : StartupTask {
@@ -71,7 +72,12 @@ class LibraryKeeper internal constructor(
     }
 
     private suspend fun follow(owner: SessionOwner): Unit = coroutineScope {
-        launch { gone.ids.collect { if (it.isNotEmpty()) kept.remove(owner, it) } }
+        launch {
+            changes.leaving.collect { gone ->
+                kept.remove(owner, gone)
+                images.remove(gone.flatMap { listOfNotNull(files.smallPreviewUrl(it), files.mediumPreviewUrl(it)) })
+            }
+        }
         renewals.collectLatest { if (it > 0) renewFor(owner) }
     }
 
@@ -88,7 +94,7 @@ class LibraryKeeper internal constructor(
             if (cursor == null && kept.isEmpty(owner)) kept.write(owner, newest.toList())
             cursor = page.next?.takeIf { it != cursor && page.items.isNotEmpty() }
         } while (cursor != null && newest.size < MAX_IMAGES)
-        val complete = newest.distinctBy { it.id }.take(MAX_IMAGES)
+        val complete = newest.distinctBy { it.id }.filter { it.id !in changes.state.value.gone }.take(MAX_IMAGES)
         kept.write(owner, complete)
         images.keep(complete.mapNotNull { files.smallPreviewUrl(it.id) })
     }

@@ -36,6 +36,8 @@ import kotlinx.coroutines.launch
  *     failure like any other, so a server that rejects every cursor gets no endless loop of requests.
  *  8. *A replaced list looks at the scroll position again.* The UI reports a position only when it changes, so after a reload under
  *     an unmoved list nobody else would ask for the page the user is already waiting for.
+ *  9. *A reload in place loads as far as the user has scrolled.* [reloadInPlace] asks for page after page and replaces the rows in one
+ *     go, so the list never becomes shorter under the user's finger. If any page fails, the old rows stay (rule 4).
  *
  * **Threading.** Every public method must be called from [scope]'s dispatcher (`viewModelScope` ⇒
  * `Dispatchers.Main.immediate`). All mutable bookkeeping is confined to it, which is why there is no lock here.
@@ -92,6 +94,16 @@ class Pager<K : Any, P : Any, T : Any, F : Any>(
         startRefresh(keepRows = true)
     }
 
+    /**
+     * Re-loads the current key until at least [rows] rows are there, and only then replaces the list (rule 9). For a list that changed
+     * while the user is in the middle of it. No-op before the first key.
+     */
+    fun reloadInPlace(rows: Int) {
+        if (key == null) return
+        restarted = false
+        startRefresh(keepRows = true, rows = rows)
+    }
+
     /** The user has seen or closed the notice about a failed reload. Does nothing while there are no rows: then it is the body. */
     fun dismissReloadFailure() {
         if (mState.value.reloadFailure != null) mState.value = mState.value.copy(refreshFailure = null)
@@ -131,7 +143,7 @@ class Pager<K : Any, P : Any, T : Any, F : Any>(
         }
     }
 
-    private fun startRefresh(keepRows: Boolean) {
+    private fun startRefresh(keepRows: Boolean, rows: Int = 0) {
         val currentKey = key ?: return
         val stamp = ++generation
         job?.cancel()
@@ -145,7 +157,15 @@ class Pager<K : Any, P : Any, T : Any, F : Any>(
             next = null
             PagingState(isRefreshing = true)
         }
-        job = scope.launch { load(currentKey, position = null, stamp = stamp, isAppend = false) }
+        job = scope.launch {
+            if (rows >
+                config.pageSize
+            ) {
+                loadRows(currentKey, rows, stamp)
+            } else {
+                load(currentKey, position = null, stamp = stamp, isAppend = false)
+            }
+        }
     }
 
     private fun startAppend() {
@@ -172,6 +192,30 @@ class Pager<K : Any, P : Any, T : Any, F : Any>(
                     startRefresh(keepRows = true)
                 } else {
                     applyFailure(outcome.failure, isAppend)
+                }
+            }
+        }
+    }
+
+    private suspend fun loadRows(currentKey: K, rows: Int, stamp: Int) {
+        var items = emptyList<T>()
+        var position: P? = null
+        var totalCount: Int? = null
+        while (true) {
+            val outcome = source.load(currentKey, position, config.reloadPageSize)
+            if (stamp != generation) return
+            when (outcome) {
+                is PageLoadOutcome.Failed -> return applyFailure(outcome.failure, isAppend = false)
+                is PageLoadOutcome.PositionRejected -> return applyFailure(outcome.failure, isAppend = false)
+                is PageLoadOutcome.Loaded -> {
+                    val page = outcome.page
+                    items = items + deduplicate(items, page.items)
+                    totalCount = page.totalCount ?: totalCount
+                    val isLast = page.next == null || page.next == position || page.items.isEmpty()
+                    if (isLast || items.size >= rows) {
+                        return applyPage(page.copy(items = items, totalCount = totalCount), position, isAppend = false)
+                    }
+                    position = page.next
                 }
             }
         }

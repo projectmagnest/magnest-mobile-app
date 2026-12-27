@@ -40,6 +40,10 @@ internal class FakeKeptImages : KeptImages {
     override suspend fun keep(urls: List<String>) {
         kept = urls
     }
+    val removed = mutableListOf<String>()
+    override suspend fun remove(urls: List<String>) {
+        removed += urls
+    }
     override suspend fun clear() {
         cleared++
     }

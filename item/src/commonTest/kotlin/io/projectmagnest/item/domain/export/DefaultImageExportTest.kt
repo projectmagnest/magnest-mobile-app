@@ -5,7 +5,7 @@ import io.projectmagnest.auth.AuthState
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ImageConversion
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ServerContact
@@ -46,7 +46,7 @@ class DefaultImageExportTest {
     private val alex = SessionOwner("s1", "alex")
     private val auth = FakeAuth(AuthState.Authenticated("s1", "alex"))
     private val session = FakeSession(ContentSource(alex, "http://home/"))
-    private val gone = GoneContent()
+    private val changes = ContentChanges()
     private val gallery = FakeGallery()
     private val stored = FakeStored(root)
     private val image = ExportImage("a", "First light", StoredFile("jpeg", 3))
@@ -62,6 +62,7 @@ class DefaultImageExportTest {
     private class FakeSession(source: ContentSource?) : ContentSession {
         override val source = MutableStateFlow(source)
         override val contact = MutableStateFlow(ServerContact(times = 1))
+        override val canEdit = MutableStateFlow(true)
         override fun findServer() = Unit
     }
 
@@ -105,7 +106,7 @@ class DefaultImageExportTest {
     ).apply { now = { time } }
 
     private fun TestScope.export(copies: SharedCopies = copies()) =
-        DefaultImageExport(stored, copies, gallery, session, gone, TestDispatcherProvider(StandardTestDispatcher(testScheduler)), this)
+        DefaultImageExport(stored, copies, gallery, session, changes, TestDispatcherProvider(StandardTestDispatcher(testScheduler)), this)
 
     private fun shared() = Path(root, "shared-images").let { if (SystemFileSystem.exists(it)) SystemFileSystem.list(it).size else 0 }
 
@@ -190,7 +191,7 @@ class DefaultImageExportTest {
         assertEquals(ExportNotice.NotSaved(ExportFailure.NotAllowed), saved(ListFailure.NotAllowed))
         assertEquals(ExportNotice.NotSaved(ExportFailure.SignedOut), saved(ListFailure.SessionExpired))
         assertEquals(ExportNotice.NotSaved(ExportFailure.Gone), saved(ListFailure.Gone))
-        assertEquals(setOf("a"), gone.ids.value)
+        assertEquals(setOf("a"), changes.state.value.gone)
         gallery.works = false
         assertEquals(ExportNotice.NotSaved(ExportFailure.Phone), saved(null))
 

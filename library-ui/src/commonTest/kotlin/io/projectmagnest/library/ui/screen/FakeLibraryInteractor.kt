@@ -1,5 +1,10 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.RunningCompression
+import io.projectmagnest.content.ShownNotice
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.projectmagnest.content.ServerImage
@@ -23,8 +28,9 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     val loads = mutableListOf<Pair<String?, CompletableDeferred<ListPageResult<ServerImage>>>>()
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
+    override val canEdit = MutableStateFlow(true)
     override val openUploads = MutableStateFlow(0)
-    override val gone = MutableStateFlow(emptySet<String>())
+    override val changes = MutableStateFlow(ChangedContent())
     var searches = 0
     override fun findServer() {
         searches++
@@ -56,4 +62,28 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     fun answer(result: ListPageResult<ServerImage>) = loads.last().second.complete(result)
 
     fun answer(numbers: IntRange, next: String?) = answer(ListPageResult.Loaded(numbers.map(::image), next))
+
+    /** Images on their way to the trash, answered by the test. */
+    val trashed = mutableListOf<Pair<List<String>, CompletableDeferred<Set<String>>>>()
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) =
+        CompletableDeferred<Set<String>>().also { trashed += ids to it }.await()
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun collectionNames() = error("not used")
+    override suspend fun createCollection(texts: CollectionTexts) = error("not used")
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun estimateCompression(ids: List<String>) = error("not used")
+    override suspend fun compressImage(id: String) = error("not used")
+    override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit) = error("not used")
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
 }

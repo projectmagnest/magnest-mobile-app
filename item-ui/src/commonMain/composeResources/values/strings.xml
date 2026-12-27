@@ -23,6 +23,24 @@
     <string name="item_show_details">Show the details</string>
     <string name="item_title">Title</string>
     <string name="item_description">Description</string>
+    <string name="item_title_hint">Add a title</string>
+    <string name="item_description_hint">Add a description</string>
+    <string name="item_text_saved">Saved</string>
+    <string name="item_title_too_long">A title has at most 200 characters.</string>
+    <string name="item_description_too_long">A description has at most 2000 characters.</string>
+    <!-- Why the title or the description is not saved -->
+    <string name="item_texts_too_long">The text is too long, so it is not saved.</string>
+    <string name="item_texts_no_connection">Not saved: your server does not answer.</string>
+    <string name="item_texts_unknown">The connection was lost while saving. The app checks whether it was saved as soon as your server answers.</string>
+    <string name="item_texts_not_allowed">Not saved: your server does not allow this phone to change images. Disconnect it in Settings and connect it again.</string>
+    <string name="item_texts_signed_out">Not saved: sign in to your server again first.</string>
+    <string name="item_texts_conflict">Not saved: this was changed somewhere else in the meantime.</string>
+    <string name="item_texts_in_trash">Not saved: this image was moved to the trash in the meantime.</string>
+    <string name="item_texts_gone">Not saved: this image was deleted in the meantime. You can still copy your text.</string>
+    <string name="item_texts_failed">Not saved. Try again.</string>
+    <!-- Below the user's own text; followed by the text from elsewhere -->
+    <string name="item_texts_restore">Restore and save</string>
+    <string name="item_texts_saving">Saving your changes…</string>
     <string name="item_collections">Collections</string>
     <string name="item_size">Size</string>
     <string name="item_pixels">%1$d × %2$d px</string>
@@ -36,7 +54,7 @@
     <string name="item_screenshot">Screenshot</string>
     <!-- %1$s is the name of an app -->
     <string name="item_screenshot_of">Screenshot from %1$s</string>
-    <string name="item_details_no_connection">No connection to your server. You see what this phone knows about the image.</string>
+    <string name="item_details_no_connection">No connection to your server. You can look at everything here, and change it once the server answers.</string>
     <string name="item_share">Share</string>
     <!-- Read out: the button with three dots -->
     <string name="item_more">More</string>
@@ -59,4 +77,28 @@
     <string name="item_export_gone">It is no longer in your library.</string>
     <string name="item_export_phone">Your phone could not store it. It may be full.</string>
     <string name="item_retry">Try again</string>
+    <string name="item_collections_add">Add</string>
+    <string name="item_collections_remove">Remove from %1$s</string>
+    <string name="item_collections_removed">Removed from “%1$s”.</string>
+    <string name="item_collections_undo">Undo</string>
+    <string name="item_collections_at_once">Every change is saved at once.</string>
+    <string name="item_collections_done">Done</string>
+    <string name="item_collections_not_loaded">Your collections could not be loaded.</string>
+    <string name="item_collections_leaving">The new collection is not created yet.</string>
+    <string name="item_collections_no_connection">Not changed: your server does not answer.</string>
+    <string name="item_collections_unknown">The connection was lost while saving. You see how it went as soon as your server answers.</string>
+    <string name="item_collections_not_allowed">Not changed: your server does not allow this phone to change images. Disconnect it in Settings and connect it again.</string>
+    <string name="item_collections_signed_out">Not changed: sign in to your server again first.</string>
+    <string name="item_collections_gone">Not changed: the image or the collection was deleted in the meantime.</string>
+    <string name="item_collections_failed">Not changed. Try again.</string>
+    <string name="item_move_to_trash">Move to trash</string>
+    <string name="item_menu_offline">Changes need your server.</string>
+    <string name="item_compress">Compress this image</string>
+    <string name="item_compress_short">Compress</string>
+    <string name="item_keep_original">Keep original</string>
+    <string name="item_compress_suggestion">Original, %1$s. Compress to save space.</string>
+    <string name="item_keep_original_failed">That did not work. Try again.</string>
+    <string name="item_compressed_to">Compressed to</string>
+    <string name="item_compressed_settings">%1$d px, %2$d%</string>
+    <string name="item_before_compressing">Before compressing</string>
 </resources>

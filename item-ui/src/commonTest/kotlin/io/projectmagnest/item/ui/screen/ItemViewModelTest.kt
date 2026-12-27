@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.ChangedContent
 import kotlinx.io.files.Path
 import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
@@ -290,7 +291,7 @@ class ItemViewModelTest {
         val vm = ItemViewModel(saved, interactor)
         assertEquals(true, vm.uiState.value.areDetailsOpen)
 
-        interactor.gone.value = setOf("i2")
+        interactor.changes.value = ChangedContent(gone = setOf("i2"))
         assertEquals(false, vm.uiState.value.areDetailsOpen)
         assertNull(vm.uiState.value.about)
     }

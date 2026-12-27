@@ -14,6 +14,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":saving-ui-api"))
             implementation(project(":saving"))
+            implementation(project(":editing")) // choosing a collection
             implementation(project(":images")) // the pictures in the sheet
         }
     }

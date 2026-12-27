@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.auth.AuthState
+import io.projectmagnest.content.ContentChanges
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -31,6 +33,7 @@ class DefaultContentSession internal constructor(
     auth: AuthManager,
     private val uploads: UploadQueue,
     private val foreground: AppForegroundWatch,
+    changes: ContentChanges,
 ) : ContentSession {
 
     override val source: Flow<ContentSource?> = combine(auth.authState, servers.current) { session, server ->
@@ -57,12 +60,15 @@ class DefaultContentSession internal constructor(
     /** The app is in front of the user again: another device may have saved something. */
     private val returns: Flow<Unit> = foreground.isForeground.drop(1).filter { it }.map { }
 
+    /** This phone changed something. */
+    private val edits: Flow<Unit> = changes.state.map { it.times }.distinctUntilChanged().drop(1).map { }
+
     override val contact: Flow<ServerContact> = flow {
         var last = ServerContact()
         merge(
             server.connection,
             // `null`: the same server, but worth another look.
-            merge(arrivals, returns).map { null },
+            merge(arrivals, returns, edits).map { null },
         ).collect { connection ->
             last = when (connection) {
                 is ServerConnection.Connected -> ServerContact(last.times + 1)
@@ -73,6 +79,11 @@ class DefaultContentSession internal constructor(
             emit(last)
         }
     }.distinctUntilChanged()
+
+    override val canEdit: Flow<Boolean> =
+        combine(auth.authState, contact) { session, contact ->
+            session is AuthState.Authenticated && contact.times > 0 && !contact.isLost
+        }.distinctUntilChanged()
 
     override fun findServer() {
         if (server.connection.value is ServerConnection.Unreachable) server.tryAgain()

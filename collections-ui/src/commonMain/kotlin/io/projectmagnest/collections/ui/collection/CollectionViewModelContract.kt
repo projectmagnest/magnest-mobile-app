@@ -1,7 +1,10 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.images.ui.ImageTile
 import io.projectmagnest.libcommon.paging.PagingState
+import io.projectmagnest.collections.ui.form.CollectionForm
+import io.projectmagnest.collections.ui.form.CollectionFormIntents
 import kotlinx.coroutines.flow.StateFlow
 
 /** What is known about the collection itself. For Unsorted only the number counts. */
@@ -36,17 +39,42 @@ sealed interface CollectionBody {
 /**
  * @param id `null` for Unsorted.
  * @param header `null` until something is known, from the phone or the server.
+ * @param menu what can be done here; `null` while there is nothing to do it with.
+ * @param form for its name and description, while it is open.
+ * @param isTrashed this phone just moved it to the trash: the screen closes.
  */
-data class CollectionUxState(val id: String?, val header: CollectionHeader? = null, val body: CollectionBody = CollectionBody.Loading)
+data class CollectionUxState(
+    val id: String?,
+    val header: CollectionHeader? = null,
+    val body: CollectionBody = CollectionBody.Loading,
+    val menu: CollectionMenu? = null,
+    val form: CollectionForm? = null,
+    val isTrashed: Boolean = false,
+)
 
-interface CollectionViewModelContract {
+/**
+ * @param canChange `false`: the server is not reached.
+ * @param canSelect there are images.
+ * @param isCollection `false` for Unsorted, which can neither be changed nor deleted.
+ */
+data class CollectionMenu(val canChange: Boolean, val canSelect: Boolean = true, val isCollection: Boolean = true)
+
+interface CollectionViewModelContract : CollectionFormIntents {
     val uiState: StateFlow<CollectionUxState>
+
+    /** Selecting several images, and what can be done with them. */
+    val selection: SelectionContract
 
     fun onRefresh()
 
     /** From the full failure, the footer and the message about a failed refresh. */
     fun onRetry()
     fun onNoticeDismissed()
+
+    fun onEdit()
+
+    /** At once, and it can be taken back: the app says so on every screen. */
+    fun onMoveToTrash()
 
     /** The user opens one of the images: called before the navigation. */
     fun onOpen()

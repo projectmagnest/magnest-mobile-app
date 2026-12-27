@@ -1,5 +1,7 @@
 package io.projectmagnest.libui.ui.compose.statusbar
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,7 +76,9 @@ fun AppStatusBar(
             horizontalArrangement = Arrangement.spacedBy(dimens.spaceTiny),
         ) {
             val onBack = config.onBack
-            if (onBack != null) {
+            if (config.close != null) {
+                BarIconButton(config.close.icon, config.close.contentDescription, config.close.onClick)
+            } else if (onBack != null) {
                 BarIconButton(MagnestIcons.ArrowBack, backContentDescription, onClick = onBack)
             } else {
                 Spacer(Modifier.width(dimens.spaceMedium))
@@ -98,8 +102,10 @@ fun AppStatusBar(
                 }
             }
             config.actions.forEach { action ->
-                if (action.label == null) {
-                    BarIconButton(action.icon, action.contentDescription, action.onClick)
+                if (action.isDestructive && action.label != null) {
+                    BarWord(action.label, action.isEnabled, action.contentDescription, action.onClick)
+                } else if (action.label == null) {
+                    BarIconButton(action.icon, action.contentDescription, action.onClick, action.isEnabled)
                 } else {
                     BarMark(action.icon, action.label, action.contentDescription, action.onClick)
                 }
@@ -115,22 +121,32 @@ fun AppStatusBar(
 /** Readable over a bright image, and the image can still be seen. */
 private const val OVER_IMAGE_ALPHA = 0.6f
 
+private const val DISABLED_ALPHA = 0.4f
+
 @Composable
-private fun BarIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit) {
+private fun BarIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit, isEnabled: Boolean = true) {
     val dimens = MagnestTheme.dimens
     Box(
         modifier = Modifier
             .size(dimens.touchTarget)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MagnestTheme.colors.onSurface,
+            tint = MagnestTheme.colors.onSurface.let { if (isEnabled) it else it.copy(alpha = DISABLED_ALPHA) },
             modifier = Modifier.size(dimens.iconSize),
         )
+    }
+}
+
+@Composable
+private fun BarWord(word: String, isEnabled: Boolean, contentDescription: String?, onClick: () -> Unit) {
+    val color = MagnestTheme.colors.errorText
+    TextButton(onClick, enabled = isEnabled, modifier = Modifier.semantics { contentDescription?.let { this.contentDescription = it } }) {
+        Text(word, style = MagnestTheme.typography.labelLarge, color = if (isEnabled) color else color.copy(alpha = DISABLED_ALPHA))
     }
 }
 

@@ -1,5 +1,22 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.editing.compressSelectedMenuItem
+import io.projectmagnest.images.ui.GridSelection
+import io.projectmagnest.editing.selectionStatusBar
+import io.projectmagnest.editing.selectImagesMenuItem
+import io.projectmagnest.editing.selectImageLabel
+import io.projectmagnest.editing.SelectionOverlay
+import io.projectmagnest.collectionsui.resources.collections_menu_offline
+import io.projectmagnest.collectionsui.resources.collections_menu_trash
+import io.projectmagnest.collectionsui.resources.collections_menu_edit
+import io.projectmagnest.collectionsui.resources.collections_menu
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
+import io.projectmagnest.libui.ui.compose.uikit.MagnestMenu
+import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
+import io.projectmagnest.collections.ui.form.CollectionFormSheet
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import io.projectmagnest.images.ui.GridReturn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * MOB-LIB-6: the images of one collection, or Unsorted.
  *
+ * @param onLeaving calls what it is given when the user goes to another screen.
  * @param rememberAddImages "+" with this place chosen, from the collection's id and name; `null` where it does not exist yet.
  */
 @Composable
@@ -64,6 +82,7 @@ fun CollectionScreen(
     rememberAddImages: @Composable (id: String?, name: String?) -> (() -> Unit)?,
     onOpenImage: (id: String) -> Unit,
     gridReturn: GridReturn,
+    onLeaving: @Composable (onLeft: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CollectionViewModel = metroViewModel(),
 ) {
@@ -73,7 +92,18 @@ fun CollectionScreen(
 
     val title = if (uiState.id == null) stringResource(Res.string.collections_unsorted) else header?.name.orEmpty()
     val currentOnBack by rememberUpdatedState(onBack)
-    SetAppStatusBar(remember(title) { AppStatusBarConfig(title, onBack = { currentOnBack() }) })
+    val more = stringResource(Res.string.collections_menu)
+    var isMenuOpen by remember { mutableStateOf(false) }
+    val hasMenu = uiState.menu != null
+    val selection by viewModel.selection.state.collectAsStateWithLifecycle()
+    onLeaving(viewModel.selection::onEnded)
+    SelectionOverlay(selection, viewModel.selection)
+    val ownBar = remember(title, more, hasMenu) {
+        val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
+        AppStatusBarConfig(title, onBack = { currentOnBack() }, actions = if (hasMenu) listOf(menu) else emptyList())
+    }
+    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = uiState.id != null) { isMenuOpen = true } ?: ownBar)
+    LaunchedEffect(uiState.isTrashed) { if (uiState.isTrashed) currentOnBack() }
     SetAppSnackbar(
         data = if ((body as? CollectionBody.Content)?.hasRefreshFailed == true) refreshFailedNotice() else null,
         onRetry = viewModel::onRetry,
@@ -89,10 +119,26 @@ fun CollectionScreen(
         }
     }
     Box(modifier.fillMaxSize()) {
-        CollectionContent(uiState, viewModel::onRefresh, viewModel::onRetry, viewModel::onLastVisibleIndex, onBack, open, gridReturn)
+        val gridSelection = GridSelection(
+            selection.ids,
+            selection.isActive,
+            selectImageLabel(),
+            viewModel.selection::onToggled,
+            viewModel.selection::onSelected,
+        )
+        CollectionContent(
+            uiState,
+            viewModel::onRefresh,
+            viewModel::onRetry,
+            viewModel::onLastVisibleIndex,
+            onBack,
+            open,
+            gridReturn,
+            gridSelection,
+        )
         val onAddImages = rememberAddImages(uiState.id, header?.name)
         // The sheet needs the name. Also without a connection: the images wait in the upload queue.
-        if (onAddImages != null && body != CollectionBody.Gone && (uiState.id == null || header != null)) {
+        if (onAddImages != null && !selection.isActive && body != CollectionBody.Gone && (uiState.id == null || header != null)) {
             MagnestFloatingButton(
                 icon = MagnestIcons.Plus,
                 contentDescription = stringResource(Res.string.collections_add),
@@ -100,8 +146,47 @@ fun CollectionScreen(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(MagnestTheme.dimens.screenEdge),
             )
         }
+        uiState.menu?.let { menu ->
+            Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
+                if (selection.isActive) {
+                    val items = listOf(compressSelectedMenuItem(selection, viewModel.selection))
+                    MagnestMenu(isMenuOpen, items, onDismiss = { isMenuOpen = false })
+                } else {
+                    Menu(menu, isMenuOpen, viewModel::onEdit, viewModel.selection::onStarted, viewModel::onMoveToTrash) {
+                        isMenuOpen = false
+                    }
+                }
+            }
+        }
     }
+    uiState.form?.let { CollectionFormSheet(it, viewModel) }
 }
+
+@Composable
+private fun Menu(
+    menu: CollectionMenu,
+    isOpen: Boolean,
+    onEdit: () -> Unit,
+    onSelect: () -> Unit,
+    onTrash: () -> Unit,
+    onDismiss: () -> Unit,
+) = MagnestMenu(
+    isOpen = isOpen,
+    items = listOfNotNull(
+        MagnestMenuItem(stringResource(Res.string.collections_menu_edit), MagnestIcons.Edit, isEnabled = menu.canChange, onClick = onEdit)
+            .takeIf { menu.isCollection },
+        selectImagesMenuItem(menu.canSelect, onSelect),
+        MagnestMenuItem(
+            stringResource(Res.string.collections_menu_trash),
+            MagnestIcons.Trash,
+            isDestructive = true,
+            isEnabled = menu.canChange,
+            onClick = onTrash,
+        ).takeIf { menu.isCollection },
+    ),
+    onDismiss = onDismiss,
+    note = if (menu.canChange || !menu.isCollection) null else stringResource(Res.string.collections_menu_offline),
+)
 
 @Composable
 private fun CollectionContent(
@@ -112,6 +197,7 @@ private fun CollectionContent(
     onBack: () -> Unit,
     onOpen: (id: String) -> Unit,
     gridReturn: GridReturn,
+    selection: GridSelection? = null,
 ) {
     val header = uiState.header
     when (val body = uiState.body) {
@@ -157,6 +243,7 @@ private fun CollectionContent(
                 onOpen = onOpen,
                 gridReturn = gridReturn,
                 header = header?.let { { HeaderText(it) } },
+                selection = selection,
             )
         }
     }

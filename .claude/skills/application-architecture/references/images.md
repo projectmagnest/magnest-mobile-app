@@ -66,7 +66,7 @@ URLs, whose text changes with every answer.
 
 **PRJ-IMG-01** — The disk cache lies in the `NoBackupFolder` (`:files`), at most 250 MB, the least recently used first. A domain that wants
 images to stay on the phone hands their URLs to `KeptImages.keep` (`:files`, implemented by `CoilKeptImages`); it loads only what is missing.
-`KeptImages.clear` empties both caches and is called when the owner of the content changes. *Why:* one copy per image, whoever asked first;
+`KeptImages.remove` deletes single ones (PRJ-DATA-08), `KeptImages.clear` empties both caches and is called when the owner of the content changes. *Why:* one copy per image, whoever asked first;
 the system may empty its own cache folder, and a backup would carry the images to other places.
 <!-- origin: project -->
 

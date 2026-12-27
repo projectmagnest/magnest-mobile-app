@@ -83,17 +83,7 @@
     <string name="saving_collection_choose">Choose a collection</string>
     <string name="saving_collection_choose_all">Choose a collection for all %1$d</string>
     <string name="saving_collection_unsorted">Unsorted</string>
-    <string name="saving_collection_search">Search collections</string>
-    <string name="saving_collection_none_found">No collection with this name</string>
-    <string name="saving_collection_new">New collection</string>
-    <string name="saving_collection_new_name">Name of the new collection</string>
-    <string name="saving_collection_new_dismiss">Do not create a collection</string>
     <string name="saving_collection_new_later">New collections can be created once your server answers.</string>
-    <string name="saving_collection_name_empty">Enter a name.</string>
-    <string name="saving_collection_name_too_long">Use at most 100 characters.</string>
-    <string name="saving_collection_name_taken">You already have a collection with this name.</string>
-    <string name="saving_collection_name_reserved">This name cannot be used.</string>
-    <string name="saving_collection_no_answer">Your server did not answer. Try again, or pick another collection.</string>
 
     <string name="saving_quality_original">Original</string>
     <string name="saving_quality_compressed">Compressed</string>

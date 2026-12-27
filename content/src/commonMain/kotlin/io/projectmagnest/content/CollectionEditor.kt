@@ -1,0 +1,67 @@
+package io.projectmagnest.content
+
+import kotlin.time.Instant
+
+/** @param isKnown `false`: the answer was lost and the server cannot be asked. It may have been done. */
+data class EditFailure(val failure: ListFailure, val isKnown: Boolean = true)
+
+sealed interface SaveCollectionResult {
+    /** @param collection as it is now. A text that was changed elsewhere meanwhile is in it, too. */
+    data class Saved(val collection: CollectionEntry.Collection) : SaveCollectionResult
+    data class BadName(val problem: NameProblem) : SaveCollectionResult
+
+    /** The same text was changed elsewhere since the user started. Nothing was saved. */
+    data class Conflict(val fields: Set<CollectionField>, val theirs: CollectionTexts) : SaveCollectionResult
+
+    /** In the trash or deleted: [CollectionEditor.restoreCollection] tells which. */
+    data object Gone : SaveCollectionResult
+    data class Failed(val reason: EditFailure) : SaveCollectionResult
+}
+
+sealed interface RestoreCollectionResult {
+    /** @param collection with a number behind its name if that was taken meanwhile. */
+    data class Restored(val collection: CollectionEntry.Collection) : RestoreCollectionResult
+    data class Failed(val reason: EditFailure) : RestoreCollectionResult
+}
+
+sealed interface RemoveImagesResult {
+    /** @param addedAt when each image had been added; for "Undo". An image that was not in the collection is missing. */
+    data class Removed(val addedAt: Map<String, Instant?>) : RemoveImagesResult
+    data class Failed(val reason: EditFailure) : RemoveImagesResult
+}
+
+sealed interface AddImagesResult {
+    /** @param missing images that were deleted meanwhile. All others are in the collection. */
+    data class Added(val missing: Set<String>) : AddImagesResult
+
+    /** @param reason `Gone`: the collection was deleted. Some of the images may be in it. */
+    data class Failed(val reason: EditFailure) : AddImagesResult
+}
+
+/**
+ * Changes collections and what is in them. Every screen learns of it through [ContentChanges]. What was begun is brought to its end, also
+ * when the caller is gone. A `null` where a failure is returned means that it is done.
+ */
+interface CollectionEditor {
+    /** Every collection of the user, the newest addition first. `null` without a usable answer. */
+    suspend fun collectionNames(): List<NamedCollection>?
+
+    suspend fun createCollection(texts: CollectionTexts): SaveCollectionResult
+
+    /** Saves what the user changed, and only that. @param base what they started from, as the server gave it. */
+    suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts): SaveCollectionResult
+
+    /** After an unknown outcome: what the server has now. Changes nothing. @param id `null` for one that was to be created. */
+    suspend fun checkCollection(id: String?, mine: CollectionTexts): SaveCollectionResult
+
+    /** The images stay in the library. */
+    suspend fun trashCollection(id: String): EditFailure?
+    suspend fun restoreCollection(id: String): RestoreCollectionResult
+
+    /** @param images with the time they had been added before, for "Undo"; otherwise `null`. */
+    suspend fun addToCollection(id: String, images: Map<String, Instant?>): EditFailure?
+
+    /** Like [addToCollection], for several: one that was deleted meanwhile does not hold up the others. */
+    suspend fun addImages(id: String, images: Map<String, Instant?>): AddImagesResult
+    suspend fun removeFromCollection(id: String, images: List<String>): RemoveImagesResult
+}

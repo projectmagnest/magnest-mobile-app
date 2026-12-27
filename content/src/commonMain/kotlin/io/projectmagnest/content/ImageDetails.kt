@@ -20,6 +20,9 @@ data class ScreenshotOf(val app: String?)
  * @param file what the server stores of it.
  * @param fileName the one it was uploaded with.
  * @param isCompressed the server stores a compressed file instead of the original.
+ * @param compression only for a compressed image.
+ * @param canCompress an original that does not move.
+ * @param isCompressingSuggested a large original the user has not decided about yet (CORE-COMP-2).
  * @param sourceUrl the page it was saved from.
  * @param screenshot `null` for every other image.
  * @param collections the user's collections it is in, their names by their ids.
@@ -31,6 +34,9 @@ data class ImageDetails(
     val file: StoredFile,
     val fileName: String? = null,
     val isCompressed: Boolean = false,
+    val compression: CompressionDetails? = null,
+    val canCompress: Boolean = false,
+    val isCompressingSuggested: Boolean = false,
     val description: String? = null,
     val sourceUrl: String? = null,
     val screenshot: ScreenshotOf? = null,

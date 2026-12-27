@@ -14,8 +14,9 @@ import io.projectmagnest.localimages.CropRect
 import io.projectmagnest.localimages.ImageFormat
 import io.projectmagnest.localimages.LocalImage
 import io.projectmagnest.localimages.Screenshot
-import io.projectmagnest.saving.domain.choices.NameProblem
-import io.projectmagnest.saving.domain.choices.NewCollectionResult
+import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.NameProblem
+import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.saving.domain.choices.RememberedChoices
 import io.projectmagnest.saving.domain.choices.SaveChoices
 import io.projectmagnest.saving.domain.choices.SaveCollection
@@ -38,6 +39,7 @@ class DefaultSavingInteractorTest {
     private val auth = FakeAuth()
     private val files = FakeLocalFiles()
     private val service = FakeChoicesService()
+    private val editor = FakeCollectionEditor()
     private val queue = FakeQueue()
     private val server = FakeServerManager()
     private val image = LocalImage(ImageFormat.PNG, 5, 4, 3, isAnimated = false)
@@ -45,7 +47,7 @@ class DefaultSavingInteractorTest {
     /** Every call is a restart of the app: only the files stay. */
     private fun TestScope.interactor(): DefaultSavingInteractor {
         val remembered = RememberedChoices(auth, files, Json { ignoreUnknownKeys = true }, backgroundScope).apply { start() }
-        return DefaultSavingInteractor(auth, FakeDrafts(), remembered, service, queue, NotificationQuestion(files), server)
+        return DefaultSavingInteractor(auth, FakeDrafts(), remembered, service, editor, queue, NotificationQuestion(files), server)
     }
 
     // region connected
@@ -154,11 +156,11 @@ class DefaultSavingInteractorTest {
         val interactor = interactor()
         interactor.refresh()
         val new = SaveCollection("n", "New")
-        service.created = NewCollectionResult.Created(new)
+        editor.created = SaveCollectionResult.Saved(CollectionEntry.Collection(new.id, new.name, null, 0, emptyList()))
 
         interactor.createCollection("  New ")
 
-        assertEquals(listOf("New"), service.names)
+        assertEquals(listOf("  New "), editor.names)
         assertEquals(listOf(new, Mountains, Skies), interactor.choices.first().collections)
     }
 
@@ -166,7 +168,7 @@ class DefaultSavingInteractorTest {
     fun `a name that is taken changes nothing`() = runTest {
         val interactor = interactor()
         interactor.refresh()
-        service.created = NewCollectionResult.Refused(NameProblem.TAKEN)
+        editor.created = SaveCollectionResult.BadName(NameProblem.TAKEN)
 
         interactor.createCollection("mountains")
 

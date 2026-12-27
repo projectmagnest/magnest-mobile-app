@@ -1,5 +1,12 @@
 package io.projectmagnest.images.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -70,6 +77,7 @@ data class FullImageFile(val path: String, val isAnimated: Boolean)
  * @param onClickLabel read out: what a tap does.
  * @param isCurrent `false` next to the one the user is looking at: it is shown whole again, and a moving image stands still.
  * @param onDetailWanted the user zoomed in further than the preview is sharp.
+ * @param onSwipedUp the finger went up over the whole image; one that is zoomed in is moved instead.
  * @param retryKey what could not be loaded is tried again when this changes.
  * @param overlay what to say about the state, above the image.
  */
@@ -85,6 +93,7 @@ fun MagnestFullImage(
     file: FullImageFile? = null,
     isCurrent: Boolean = true,
     onDetailWanted: () -> Unit = {},
+    onSwipedUp: () -> Unit = {},
     retryKey: Any? = null,
     overlay: @Composable BoxScope.(FullImageState) -> Unit = {},
 ) = BoxWithConstraints(modifier) {
@@ -109,9 +118,20 @@ fun MagnestFullImage(
         if (isCurrent) snapshotFlow { (zoom.zoomFraction ?: 0f) > ZOOMED && !isSharp }.collect { if (it) latestOnDetailWanted() }
     }
 
+    val isWhole by remember(zoom) { derivedStateOf { (zoom.zoomFraction ?: 0f) <= ZOOMED } }
+    val farEnough = with(LocalDensity.current) { SwipeDistance.toPx() }
+    var pulled by remember { mutableFloatStateOf(0f) }
     Box(
         Modifier
             .fillMaxSize()
+            // Around the zooming, which takes what it needs first. A finger that moved is no tap any more.
+            .draggable(
+                state = rememberDraggableState { pulled += it },
+                orientation = Orientation.Vertical,
+                enabled = isWhole && isCurrent,
+                onDragStarted = { pulled = 0f },
+                onDragStopped = { if (pulled <= -farEnough) onSwipedUp() },
+            )
             .semantics {
                 this.contentDescription = contentDescription
                 role = Role.Image
@@ -212,6 +232,8 @@ private const val MIN_MAX_ZOOM = 3f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val SHARP_ENOUGH = 1.25f
 private const val ZOOMED = 0.01f
+
+private val SwipeDistance = 48.dp
 
 /** At most 36 MB in memory. */
 private val ReducedSize = IntSize(3000, 3000)

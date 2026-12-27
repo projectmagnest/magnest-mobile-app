@@ -1,12 +1,20 @@
 package io.projectmagnest.collections.ui.screen
 
-import androidx.lifecycle.ViewModel
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.Assisted
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.SavedStateHandle
+import io.projectmagnest.content.CollectionField
+import io.projectmagnest.collections.ui.form.CollectionFormEditing
+import io.projectmagnest.collections.ui.form.CollectionForm
+import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.collections.domain.CollectionsInteractor
 import io.projectmagnest.collections.domain.di.CollectionsPaging
@@ -31,17 +39,29 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** The list of collections: what is kept on the phone at once, and the server's list as soon as its first page is here. */
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
+@AssistedInject
 class CollectionsViewModel(
+    @Assisted savedState: SavedStateHandle,
     private val interactor: CollectionsInteractor,
     @CollectionsPaging pagingConfig: PagingConfig,
 ) : BaseViewModel(),
     CollectionsViewModelContract {
 
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(CollectionsViewModel::class)
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): CollectionsViewModel = create(extras.createSavedStateHandle())
+        fun create(savedState: SavedStateHandle): CollectionsViewModel
+    }
+
     /** @param kept `null` until it was read. */
-    private data class State(val source: ContentSource? = null, val kept: List<CollectionEntry>? = null) : ViewModelState
+    private data class State(
+        val source: ContentSource? = null,
+        val kept: List<CollectionEntry>? = null,
+        val canEdit: Boolean = false,
+        val isOffline: Boolean = false,
+    ) : ViewModelState
 
     private val mState = MutableStateFlow(State())
 
@@ -53,15 +73,28 @@ class CollectionsViewModel(
         rowsBesides = { mState.value.kept.orEmpty().size },
     )
 
-    override val uiState: StateFlow<CollectionsUxState> = combine(mState, list.state, interactor.gone, ::toUxState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toUxState(mState.value, list.state.value, interactor.gone.value))
+    private val editing = CollectionFormEditing(viewModelScope, savedState, interactor, canEdit = { mState.value.canEdit })
+
+    override val uiState: StateFlow<CollectionsUxState> = combine(mState, list.state, interactor.changes, editing.form, ::toUxState)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            toUxState(mState.value, list.state.value, interactor.changes.value, editing.form.value),
+        )
 
     init {
-        viewModelScope.launch { interactor.contact.collect(list::onContact) }
+        viewModelScope.launch {
+            interactor.contact.collect {
+                list.onContact(it)
+                mState.upd { copy(isOffline = it.isLost) }
+                if (!it.isLost) editing.onServerReached()
+            }
+        }
+        viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
-                mState.upd { State(source = source) }
+                mState.upd { State(source = source, canEdit = canEdit, isOffline = isOffline) }
                 list.leave()
                 if (owner == null) return@collectLatest
                 interactor.kept(owner).collect { entries ->
@@ -83,18 +116,37 @@ class CollectionsViewModel(
         list.retry()
     }
 
+    override fun onFormChanged(field: CollectionField, text: String) = editing.onChanged(field, text)
+    override fun onFormSaved() = editing.save()
+    override fun onFormConflictSolved(field: CollectionField, keepMine: Boolean) = editing.onConflictSolved(field, keepMine)
+    override fun onFormRestoreAndSave() = editing.onRestoreAndSave()
+    override fun onFormClosed() = editing.onClose()
+    override fun onFormKept() = editing.onKeepEditing()
+    override fun onFormDiscarded() = editing.onDiscarded()
+
     override fun onNoticeDismissed() = list.dismissNotice()
 
     override fun onLastVisibleIndex(index: Int) = list.onLastVisibleIndex(index)
 
-    private fun toUxState(state: State, live: LiveListState<CollectionEntry, ListFailure>, gone: Set<String>): CollectionsUxState {
-        if (state.source == null || state.kept == null) return CollectionsUxState.Loading
+    override fun onNewCollection() {
+        if (mState.value.canEdit) editing.open()
+    }
+
+    private fun toUxState(
+        state: State,
+        live: LiveListState<CollectionEntry, ListFailure>,
+        changes: ChangedContent,
+        form: CollectionForm?,
+    ) = CollectionsUxState(body(state, live, changes), state.canEdit, form, state.isOffline)
+
+    private fun body(state: State, live: LiveListState<CollectionEntry, ListFailure>, changes: ChangedContent): CollectionsBody {
+        if (state.source == null || state.kept == null) return CollectionsBody.Loading
         val paging = live.paging
         // The server's first page is never empty: it starts with Unsorted.
-        val entries = paging.items.ifEmpty { state.kept }.filter { (it as? CollectionEntry.Collection)?.id !in gone }
+        val entries = paging.items.ifEmpty { state.kept }.filter { (it as? CollectionEntry.Collection)?.id !in changes.gone }
         return when {
-            entries.isNotEmpty() -> CollectionsUxState.Content(
-                cards = entries.map { it.toCard() },
+            entries.isNotEmpty() -> CollectionsBody.Content(
+                cards = entries.map { it.toCard(changes.gone) },
                 isEmpty = paging.endReached && entries.none { it is CollectionEntry.Collection },
                 paging = paging,
                 isRefreshing = live.isRefreshing,
@@ -102,16 +154,16 @@ class CollectionsViewModel(
                 contactTimes = live.contactTimes,
             )
             // The host leads away from an ended session.
-            paging.refreshFailure == ListFailure.SessionExpired || paging.refreshFailure == null -> CollectionsUxState.Loading
-            else -> CollectionsUxState.Failure(isAllowed = paging.refreshFailure != ListFailure.NotAllowed)
+            paging.refreshFailure == ListFailure.SessionExpired || paging.refreshFailure == null -> CollectionsBody.Loading
+            else -> CollectionsBody.Failure(isAllowed = paging.refreshFailure != ListFailure.NotAllowed)
         }
     }
 
-    private fun CollectionEntry.toCard() = CollectionCard(
+    private fun CollectionEntry.toCard(gone: Set<String>) = CollectionCard(
         id = (this as? CollectionEntry.Collection)?.id,
         name = (this as? CollectionEntry.Collection)?.name.orEmpty(),
         imageCount = imageCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-        previewUrls = newestImages.map(interactor::previewUrl),
+        previewUrls = (newestImages - gone).map(interactor::previewUrl),
     )
 
     private companion object {

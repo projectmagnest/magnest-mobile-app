@@ -19,15 +19,18 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | TopSnackBar / TopSnackbarHost / TopSnackbarData / TopSnackbarStyle | the banner, its host (host-chrome reference) and its data |
 | MagnestSegmentedControl | one of two or three short options, all visible |
 | MagnestRadioRow | one choice of a list; the rows go into a `selectableGroup()`; `description` below its text |
-| MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive` |
+| MagnestCheckRow | one of several choices to tick; `isBusy` while it is being saved |
+| MagnestChip (+ ChipRemoval) | a short name, with a way to take it away |
+| MagnestMenu | what can be done with one thing, anchored to it; an item that takes something away is `isDestructive`; what needs the server is not `isEnabled` without it, and `note` says why |
 | `fileSize(bytes)`, `day(instant)` (`libui.ui.text`) | "412 KB" and "3 December 2026", the same everywhere |
-| MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry |
+| MagnestFloatingButton | the one main action of a screen, above its list; the list leaves room below its last entry; it moves up by itself while a message is shown at the bottom |
 | MagnestSwitchRow | a setting that is on or off, with a note about what the current value means |
 | MagnestBottomSheet | modal sheet shown while a state flag is set; the menu of one entry in a list is `AppMenuSheetContent` in it, opened by `MagnestIcons.More` |
 | MagnestDialog | dialog driven by state; actions are kit buttons, with a `MagnestTextField` above them when it asks for one value |
 | MagnestBlockingMessageScreen (+ BlockingAction) | full-screen dead end / permission / failure body with actions |
 | MagnestEmptyMessage | a list without entries: title and one sentence; can be pulled down |
 | MagnestLoader, MagnestLoadingFrame | progress indicator; full-body loading state |
+| MagnestBottomMessage (+ MagnestBottomMessageHost, BottomMessageData) | what was just done, with one action such as "Undo"; at the bottom for 8 seconds, longer when the accessibility settings ask for it; placed by the host. A screen with a bar of its own at the bottom calls `KeepBottomMessagesAbove(height)` |
 | MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
 | MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only |
 | MagnestPullToRefresh | pull down to load what is new; its content must scroll, also an empty state |
@@ -45,6 +48,10 @@ one-word label is single-line and ellipsizes past the floor. `loading` swaps the
 disables input. *Why:* translations and small screens produce long labels; a button that grows or splits a
 word is the most visible layout bug on small devices.
 <!-- origin: arch-spec DS-14 -->
+
+> **Project override** — DS-14 — 2026-12-27
+> Rule: there is one more `variant`, QuietNegative: text only in `errorText`, for a destructive action that is not the main one of its screen.
+> Reason: the details of an image end with a quiet red "Move to trash" in the mockup (MOB-LIB-12).
 
 **DS-15** — Buttons side by side go in MagnestButtonRow (intrinsic-min height; each child
 `Modifier.weight(1f).fillMaxHeight()`); every row of buttons uses it. *Why:* when one label wraps, its
@@ -67,6 +74,11 @@ shows only when `isError`; a trailing icon has a content description and is clic
 `onTrailingIconClick` is given. *Why:* state held inside an input fights the ViewModel's single source of
 truth (UI-04).
 <!-- origin: arch-spec DS-16 -->
+
+> **Project override** — DS-16 — 2026-12-26
+> Rule: MagnestTextField shows what was typed at once and keeps it until the owner's `value` catches up (`TypedText`). The owner still has the
+> last word: a value that is no echo of the typing replaces the text, and after a second of quiet `value` counts.
+> Reason: a value that returns a moment late overwrote letters of fast typing (found on the emulator, MOB-LIB-6).
 
 ## 4. Banner data
 

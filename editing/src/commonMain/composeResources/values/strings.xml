@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the module's package so modules never collide. -->
+<resources>
+    <string name="editing_unsorted">Unsorted</string>
+    <string name="editing_search">Search collections</string>
+    <string name="editing_none_found">No collection with this name</string>
+    <string name="editing_none">You have no collections yet.</string>
+    <string name="editing_new">New collection</string>
+    <string name="editing_new_name">Name of the new collection</string>
+    <string name="editing_new_dismiss">Do not create a collection</string>
+    <string name="editing_name_empty">Enter a name.</string>
+    <string name="editing_name_too_long">Use at most 100 characters.</string>
+    <string name="editing_name_taken">You already have a collection with this name.</string>
+    <string name="editing_name_reserved">This name cannot be used.</string>
+    <string name="editing_new_no_answer">Your server did not answer. Try again, or pick another collection.</string>
+    <string name="editing_new_unknown">The connection was lost, so it is not known yet whether the collection was created. Try again when your server answers.</string>
+    <string name="editing_new_not_allowed">Your server does not allow this phone to change collections. Disconnect it in Settings and connect it again.</string>
+
+    <string name="editing_theirs">Saved somewhere else:</string>
+    <string name="editing_theirs_empty">It was removed there.</string>
+    <string name="editing_keep_mine">Keep mine</string>
+    <string name="editing_use_other">Use the other</string>
+
+    <string name="editing_leave_title">Leave without saving?</string>
+    <string name="editing_keep_editing">Keep editing</string>
+    <string name="editing_discard">Discard changes</string>
+
+    <string name="editing_undo">Undo</string>
+    <string name="editing_retry">Try again</string>
+    <string name="editing_collection_trashed">“%1$s” moved to the trash. Its images stay in your library.</string>
+    <string name="editing_collection_restored">“%1$s” is back.</string>
+    <string name="editing_collection_restored_as">Restored as “%1$s”, because the name was taken.</string>
+    <string name="editing_trash_failed">“%1$s” was not moved to the trash.</string>
+    <string name="editing_trash_unknown">The connection was lost. The app checks whether “%1$s” was moved to the trash as soon as your server answers.</string>
+    <string name="editing_restore_failed">“%1$s” was not restored.</string>
+    <string name="editing_restore_unknown">The connection was lost. The app checks whether “%1$s” was restored as soon as your server answers.</string>
+    <string name="editing_restore_gone">“%1$s” is no longer in the trash. It was deleted for good.</string>
+    <plurals name="editing_images_trashed">
+        <item quantity="one">Moved to the trash.</item>
+        <item quantity="other">%1$d images moved to the trash.</item>
+    </plurals>
+    <plurals name="editing_image_was_in">
+        <item quantity="one">It was in %1$d collection.</item>
+        <item quantity="other">It was in %1$d collections.</item>
+    </plurals>
+    <plurals name="editing_images_were_in">
+        <item quantity="one">%1$d of them was in a collection.</item>
+        <item quantity="other">%1$d of them were in collections.</item>
+    </plurals>
+    <string name="editing_images_partly_trashed">%1$d of %2$d images moved to the trash. The others were not.</string>
+    <plurals name="editing_images_restored">
+        <item quantity="one">The image is back.</item>
+        <item quantity="other">%1$d images are back.</item>
+    </plurals>
+    <plurals name="editing_images_added">
+        <item quantity="one">Added to “%2$s”.</item>
+        <item quantity="other">%1$d images added to “%2$s”.</item>
+    </plurals>
+    <plurals name="editing_images_added_to_many">
+        <item quantity="one">Added to %2$d collections.</item>
+        <item quantity="other">%1$d images added to %2$d collections.</item>
+    </plurals>
+    <string name="editing_images_partly_added">%1$d of %2$d images added. The others were not.</string>
+    <plurals name="editing_images_missing">
+        <item quantity="one">%1$d was deleted in the meantime.</item>
+        <item quantity="other">%1$d were deleted in the meantime.</item>
+    </plurals>
+    <plurals name="editing_images_taken_out">
+        <item quantity="one">Removed from “%2$s”.</item>
+        <item quantity="other">%1$d images removed from “%2$s”.</item>
+    </plurals>
+    <string name="editing_images_partly_taken_out">%1$d of %2$d images removed from “%3$s”. The others were not.</string>
+    <plurals name="editing_images_put_back">
+        <item quantity="one">The image is back in “%2$s”.</item>
+        <item quantity="other">%1$d images are back in “%2$s”.</item>
+    </plurals>
+    <plurals name="editing_images_trash_failed">
+        <item quantity="one">The image was not moved to the trash.</item>
+        <item quantity="other">%1$d images were not moved to the trash.</item>
+    </plurals>
+    <string name="editing_images_trash_unknown">The connection was lost. The app checks what was moved to the trash as soon as your server answers.</string>
+    <plurals name="editing_images_restore_failed">
+        <item quantity="one">The image was not restored.</item>
+        <item quantity="other">%1$d images were not restored.</item>
+    </plurals>
+    <string name="editing_images_restore_unknown">The connection was lost. The app checks what was restored as soon as your server answers.</string>
+    <plurals name="editing_images_add_failed">
+        <item quantity="one">The image was not added.</item>
+        <item quantity="other">%1$d images were not added.</item>
+    </plurals>
+    <string name="editing_images_add_unknown">The connection was lost. The app checks what was added as soon as your server answers.</string>
+    <plurals name="editing_images_take_out_failed">
+        <item quantity="one">The image was not removed.</item>
+        <item quantity="other">%1$d images were not removed.</item>
+    </plurals>
+    <string name="editing_images_take_out_unknown">The connection was lost. The app checks what was removed as soon as your server answers.</string>
+    <string name="editing_collection_gone">The collection was deleted in the meantime.</string>
+    <string name="editing_not_allowed">Your server does not allow this phone to change this. Disconnect it in Settings and connect it again.</string>
+    <string name="editing_signed_out">Sign in to your server again first.</string>
+    <string name="editing_select">Select</string>
+    <string name="editing_select_images">Select images</string>
+    <plurals name="editing_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="editing_select_end">End selecting</string>
+    <string name="editing_selected_add">Add to collections</string>
+    <string name="editing_selected_take_out">Remove from this collection</string>
+    <string name="editing_selected_trash">Move to trash</string>
+    <string name="editing_selected_offline">Changes need your server.</string>
+    <string name="editing_working_add">Adding…</string>
+    <string name="editing_working_take_out">Removing…</string>
+    <string name="editing_working_trash">Moving to the trash…</string>
+    <string name="editing_working_count">%1$s %2$d of %3$d</string>
+    <string name="editing_choose_title">Add to collections</string>
+    <plurals name="editing_choose_add">
+        <item quantity="one">Add to %1$d collection</item>
+        <item quantity="other">Add to %1$d collections</item>
+    </plurals>
+    <string name="editing_choose_none">Choose a collection</string>
+    <string name="editing_choose_not_loaded">Your collections could not be loaded.</string>
+    <string name="editing_choose_leaving">The new collection has not been created yet.</string>
+    <string name="editing_working_bring_back">Restoring…</string>
+    <string name="editing_working_delete">Deleting forever…</string>
+    <string name="editing_images_partly_restored">%1$d of %2$d images are back. The others were not restored.</string>
+    <string name="editing_image_back_in">Restored to %1$s.</string>
+    <string name="editing_image_back_in_unsorted">Restored to Unsorted.</string>
+    <string name="editing_open">Open</string>
+    <plurals name="editing_images_deleted">
+        <item quantity="one">Deleted forever.</item>
+        <item quantity="other">%1$d images deleted forever.</item>
+    </plurals>
+    <string name="editing_images_partly_deleted">%1$d of %2$d images deleted forever. The others are still in the trash.</string>
+    <string name="editing_collection_deleted">“%1$s” deleted forever. Its images stay in your library.</string>
+    <string name="editing_trash_emptied">The trash is empty.</string>
+    <plurals name="editing_images_delete_failed">
+        <item quantity="one">The image was not deleted.</item>
+        <item quantity="other">%1$d images were not deleted.</item>
+    </plurals>
+    <string name="editing_images_delete_unknown">The connection was lost. The app checks what was deleted as soon as your server answers.</string>
+    <string name="editing_delete_failed">“%1$s” was not deleted.</string>
+    <string name="editing_delete_unknown">The connection was lost. The app checks whether “%1$s” was deleted as soon as your server answers.</string>
+    <string name="editing_empty_failed">The trash could not be emptied completely.</string>
+    <string name="editing_empty_unknown">The connection was lost. The app checks whether the trash is empty as soon as your server answers.</string>
+    <string name="editing_delete_gone">“%1$s” is no longer in the trash.</string>
+    <string name="editing_cancel">Cancel</string>
+    <string name="editing_close">Close</string>
+    <string name="editing_try_again">Try again</string>
+    <string name="editing_compress">Compress</string>
+    <string name="editing_compress_title">Compress this image?</string>
+    <string name="editing_compress_nothing">Nothing to compress</string>
+    <string name="editing_compress_checking">The app asks your server how much space this frees.</string>
+    <string name="editing_compress_check_failed">The image could not be checked.</string>
+    <string name="editing_compress_convert">It is converted to WebP with your settings: up to %1$d px on the longest side, %2$d% quality.</string>
+    <string name="editing_compress_frees">This frees about %1$s.</string>
+    <string name="editing_compress_shared">The file is also used by another image, so no space is freed yet.</string>
+    <string name="editing_compress_deleted">The original is deleted for good. Nightly backups keep it for up to 7 nights.</string>
+    <string name="editing_compressed">Compressed.</string>
+    <string name="editing_compressed_freed">Compressed. %1$s freed.</string>
+    <string name="editing_compressed_shared">Compressed. No space is freed yet: the original file is still in use and is removed once nothing uses it.</string>
+    <string name="editing_compress_not_smaller">The compressed file would not be smaller, so the original is kept.</string>
+    <string name="editing_compress_animated">Animated images are not compressed.</string>
+    <string name="editing_compress_already">This image is already compressed.</string>
+    <string name="editing_compress_failed">Compressing did not work. The original is kept.</string>
+    <string name="editing_compress_gone">The image is not in your library any more.</string>
+    <string name="editing_compress_unknown">The connection was lost. The app checks whether the image was compressed as soon as your server answers.</string>
+    <string name="editing_selected_more">More</string>
+    <string name="editing_working_compress">Compressing…</string>
+    <plurals name="editing_compress_title_many">
+        <item quantity="one">Compress %1$d image?</item>
+        <item quantity="other">Compress %1$d images?</item>
+    </plurals>
+    <string name="editing_compress_nothing_many">The selected images are already compressed or animated.</string>
+    <string name="editing_compress_check_failed_many">The images could not be checked.</string>
+    <plurals name="editing_compress_originals">
+        <item quantity="one">%1$d of the %2$d selected images is an original.</item>
+        <item quantity="other">%1$d of the %2$d selected images are originals.</item>
+    </plurals>
+    <plurals name="editing_compress_convert_many">
+        <item quantity="one">It is converted to WebP with your settings: up to %1$d px on the longest side, %2$d% quality.</item>
+        <item quantity="other">They are converted to WebP with your settings: up to %1$d px on the longest side, %2$d% quality.</item>
+    </plurals>
+    <plurals name="editing_compress_skipped_compressed">
+        <item quantity="one">The other one is already compressed and is skipped.</item>
+        <item quantity="other">The other %1$d are already compressed and are skipped.</item>
+    </plurals>
+    <plurals name="editing_compress_skipped_animated">
+        <item quantity="one">The other one is animated and is skipped.</item>
+        <item quantity="other">The other %1$d are animated and are skipped.</item>
+    </plurals>
+    <plurals name="editing_compress_skipped">
+        <item quantity="one">The other one is skipped.</item>
+        <item quantity="other">The other %1$d are already compressed or animated and are skipped.</item>
+    </plurals>
+    <plurals name="editing_compress_shared_many">
+        <item quantity="one">%1$d file is also used by another image, so its space is not freed yet.</item>
+        <item quantity="other">%1$d files are also used by other images, so their space is not freed yet.</item>
+    </plurals>
+    <plurals name="editing_compress_deleted_many">
+        <item quantity="one">The original is deleted for good. Nightly backups keep it for up to 7 nights.</item>
+        <item quantity="other">The originals are deleted for good. Nightly backups keep them for up to 7 nights.</item>
+    </plurals>
+    <string name="editing_compressing">Compressing in the background.</string>
+    <plurals name="editing_compressing_many">
+        <item quantity="one">Compressing %1$d image in the background.</item>
+        <item quantity="other">Compressing %1$d images in the background.</item>
+    </plurals>
+    <string name="editing_compressing_partly">%1$d of %2$d images are being compressed in the background. The others did not reach your server.</string>
+    <string name="editing_compress_summary">%1$d compressed, %2$d skipped, %3$s freed.</string>
+    <string name="editing_compress_summary_failed">%1$d compressed, %2$d skipped, %3$d failed, %4$s freed.</string>
+    <string name="editing_compress_many_failed">Compressing did not start. The originals are kept.</string>
+    <string name="editing_compress_many_unknown">The connection was lost. The app checks whether the images are being compressed as soon as your server answers.</string>
+    <plurals name="editing_compress_progress">
+        <item quantity="one">Compressing: %1$d of %2$d image</item>
+        <item quantity="other">Compressing: %1$d of %2$d images</item>
+    </plurals>
+</resources>

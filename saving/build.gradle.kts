@@ -15,6 +15,7 @@ kotlin {
             // api: what an image is, where its copy lies, and the quality to save it in are part of this module's public surface.
             api(project(":local-images"))
             api(project(":upload-queue"))
+            api(project(":content")) // creating a collection
             implementation(project(":auth")) // whether there is anybody to save for
             implementation(project(":files")) // the folder outside of backups, and what is remembered
             implementation(project(":network"))

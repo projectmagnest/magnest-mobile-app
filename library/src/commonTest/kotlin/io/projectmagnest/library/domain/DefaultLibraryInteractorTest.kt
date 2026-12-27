@@ -1,9 +1,16 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.RunningCompression
+import io.projectmagnest.content.CompressActions
+import io.projectmagnest.content.EditActions
+import io.projectmagnest.content.CollectionEditor
+import io.projectmagnest.content.ShownNotice
+import io.projectmagnest.content.CollectionTexts
+import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
-import io.projectmagnest.content.GoneContent
+import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.files.FileUrlResolver
 import io.projectmagnest.files.FilesConfig
@@ -28,6 +35,7 @@ class DefaultLibraryInteractorTest {
     private val session = object : ContentSession {
         override val source = MutableStateFlow<ContentSource?>(null)
         override val contact = MutableStateFlow(ServerContact())
+        override val canEdit = MutableStateFlow(true)
         override fun findServer() = Unit
     }
 
@@ -35,9 +43,21 @@ class DefaultLibraryInteractorTest {
         val files = FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers())
         val kept = KeptLibrary(FakeLocalFiles(), Json)
         val lists = FakeImageLists(total = 60)
-        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), GoneContent(), files, backgroundScope)
+        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), ContentChanges(), files, backgroundScope)
         keeper.start()
-        return DefaultLibraryInteractor(lists, kept, keeper, files, OpenedGridHolder(), session, uploads, GoneContent())
+        return DefaultLibraryInteractor(
+            lists,
+            kept,
+            keeper,
+            files,
+            OpenedGridHolder(),
+            session,
+            uploads,
+            ContentChanges(),
+            NoEdits,
+            NoEdits,
+            NoEdits,
+        )
     }
 
     @Test
@@ -60,4 +80,28 @@ class DefaultLibraryInteractorTest {
 
         assertEquals(2, interactor().openUploads.first())
     }
+}
+
+/** Reading only. */
+private object NoEdits : CollectionEditor, EditActions, CompressActions {
+    override val running = MutableStateFlow<RunningCompression?>(null)
+    override suspend fun estimateCompression(ids: List<String>) = error("not used")
+    override suspend fun compressImage(id: String) = error("not used")
+    override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun collectionNames() = error("not used")
+    override suspend fun createCollection(texts: CollectionTexts) = error("not used")
+    override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
+    override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun restoreCollection(id: String) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override fun onNoticeAction(number: Long) = Unit
+    override fun onNoticeSeen(number: Long) = Unit
 }

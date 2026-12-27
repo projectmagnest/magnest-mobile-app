@@ -13,7 +13,7 @@ Contents: 1. Types · 2. Engine rules · 3. ViewModel wiring · 4. DI · 5. Test
 ## 1. Types
 
 ```kotlin
-data class PagingConfig(pageSize = 30, prefetchDistance = 10)              // require()-validated
+data class PagingConfig(pageSize = 30, prefetchDistance = 10, reloadPageSize = pageSize)   // require()-validated
 data class Page<out P, out T>(items: List<T>, next: P?, totalCount: Int? = null)          // next == null: last page
 fun <T> numberedPage(items, requested: Int, hasNext: Boolean, totalCount: Int? = null): Page<Int, T>
 sealed interface PageLoadOutcome<out P, out T, out F> { Loaded(page); Failed(failure: F); PositionRejected(failure: F) }
@@ -26,6 +26,7 @@ class Pager<K : Any, P : Any, T : Any, F : Any>(scope, config, source, itemKey: 
     val state: StateFlow<PagingState<T, F>>
     fun submitKey(newKey: K)            // equal key = no-op; otherwise refresh
     fun refresh()                       // re-load the current key, rows stay meanwhile; no-op before the first key
+    fun reloadInPlace(rows: Int)        // re-load at least so many rows, then replace the list in one go
     fun dismissReloadFailure()          // the notice about a failed reload was seen
     fun onLastVisibleIndex(index: Int)  // the only scroll input
     fun retry()                         // retries the failed append, otherwise the failed first page
@@ -53,6 +54,11 @@ here. So the server's and the user's id are part of the key. `firstPageFailure` 
 a notice with `refresh()`; `appendFailure` → rows stay, footer with retry, no further appends until `retry()`. *Why:* stale rows
 under a new key mislead, but a failed pull-to-refresh must not take a usable list away; an append that re-fires on every scroll nudge hammers a dead network.
 <!-- origin: arch-spec PAGE-04 -->
+
+**PRJ-PAGE-01** — A list that changed under the user is loaded again with `reloadInPlace(rows)`: page after page of `reloadPageSize`, replaced once all are
+there; a failure keeps the old rows and their next position. The staggered grid holds on to the first visible image, but may put images
+into the other column. *Why:* a first page alone would throw a user who is far down back to the top.
+<!-- origin: project -->
 
 **PAGE-05** — `F` is the feature's own sealed failure, mapped inside the `PageSource` lambda from the classified
 service result — never an HTTP type. *Why:* errors are classified once in the data layer.

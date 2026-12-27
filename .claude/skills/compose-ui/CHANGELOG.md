@@ -7,7 +7,18 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-27 — amend
+- DS-14: project override, variant `QuietNegative` (the quiet red "Move to trash" in the details, MOB-LIB-12)
+
 ## 2026-12-26 — amend, capture
+- uikit: icon `Compress` (MOB-LIB-11)
+- images-ui: `MagnestImageGrid(note)` with `TileNote`; host-chrome: `StatusBarAction.isDestructive` (MOB-LIB-12)
+- images-ui: `MagnestImageGrid(selection)`; uikit: `AppStatusBarConfig.close`, `MagnestFloatingButton` keeps clear of messages, icons `Check`, `CheckSquare`, `FolderMinus` (MOB-LIB-4)
+- uikit: `KeepBottomMessagesAbove`; `MagnestFullImage(onSwipedUp)` (MOB-LIB-8, 12)
+- DS-16: project override, `TypedText` keeps up with fast typing (MOB-LIB-6)
+- uikit: `MagnestCheckRow`, `MagnestChip`, `MagnestMenu(note)` and disabled items; icons `Edit`, `Trash` (MOB-LIB-6, 9)
+- uikit: `MagnestTextField(supportingText)`, and room above and below several lines (MOB-LIB-9)
+- uikit: `MagnestBottomMessage`; colour roles `inverseSurface`, `onInverseSurface`, `inversePrimary` (MOB-LIB-12)
 - uikit: icons `Share`, `Download`; `MagnestRadioRow(description)` (MOB-LIB-10)
 - uikit: `fileSize` (moved from saving) and `day` are shared texts (MOB-LIB-8)
 - images-ui: `MagnestFullImage` zooms, reads large files in parts and plays moving images (MOB-LIB-7)

@@ -24,3 +24,12 @@ fun FileUrlResolver.smallPreviewUrl(imageId: String): String? = fileUrl("$imageI
 
 /** 1200 pixels wide, or the image's own width if that is less; still like the small one. Not to be stored (IMG-03). */
 fun FileUrlResolver.mediumPreviewUrl(imageId: String): String? = fileUrl("$imageId/preview/medium")
+
+private const val TRASHED_IMAGES = "api/v1/trash/items/"
+
+/** The previews of an image in the trash. The phone never keeps them: see [isOfTrash]. */
+fun FileUrlResolver.trashedSmallPreviewUrl(imageId: String): String? = serverUrl("$TRASHED_IMAGES$imageId/preview/small")
+fun FileUrlResolver.trashedMediumPreviewUrl(imageId: String): String? = serverUrl("$TRASHED_IMAGES$imageId/preview/medium")
+
+/** What lies at this address is in the trash and must not be written to the phone. */
+fun isOfTrash(url: String): Boolean = "/$TRASHED_IMAGES" in url
