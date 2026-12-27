@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-26 — amend, capture
+- uikit: icon `Compress` (MOB-LIB-11)
 - images-ui: `MagnestImageGrid(note)` with `TileNote`; host-chrome: `StatusBarAction.isDestructive` (MOB-LIB-12)
 - images-ui: `MagnestImageGrid(selection)`; uikit: `AppStatusBarConfig.close`, `MagnestFloatingButton` keeps clear of messages, icons `Check`, `CheckSquare`, `FolderMinus` (MOB-LIB-4)
 - uikit: `KeepBottomMessagesAbove`; `MagnestFullImage(onSwipedUp)` (MOB-LIB-8, 12)

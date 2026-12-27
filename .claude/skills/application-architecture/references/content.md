@@ -28,6 +28,12 @@ greyed out while `ContentSession.canEdit` is false and are never kept for later.
 user keeps their place, and an answer that started before a change must not bring back what was removed (MOB-CONN-8, MOB-LIB-9, 12).
 <!-- origin: project -->
 
+**PRJ-DATA-11** — Compressing goes through `CompressActions` (`:content`), after `CompressAsking` (`:editing`) has shown the server's estimate. The
+request is never sent twice; after a lost answer the app looks how the image is stored. Whatever learns that a file was replaced calls
+`ContentChanges.onCompressed`: `StoredImages` deletes the original and screens drop the file they hold. *Why:* the original is gone for good on
+the server, so the phone must not go on showing or sharing it (MOB-LIB-11, CORE-COMP-3).
+<!-- origin: project -->
+
 **PRJ-DATA-10** — What deletes for good goes through `TrashActions` (`:content`), after the screen has asked with the number of things. A deletion
 is sent again at most at once, and only where the server ignores what is gone already; emptying is never sent twice, the numbers are read
 instead. Found out later, it is only told, and its notice has no "Try again" (`EditAction.isForGood`). Content of the trash is addressed below

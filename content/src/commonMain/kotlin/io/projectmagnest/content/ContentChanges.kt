@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
  * @param times how often this phone changed something. Every new time, all lists are loaded again (see [ContentSession.contact]).
  * @param gone images and collections that are in the trash or deleted.
  * @param outOfTrash images and collections that were restored or deleted for good: a list of the trash leaves them out.
+ * @param compressed images whose original does not exist any more.
  * @param left images that are no longer in one grid, but still in others.
  * @param titles new titles of images; `null` when it was taken away.
  * @param clock counts everything that was learned, and [learned] says when it was, by the id it is about.
@@ -26,6 +27,7 @@ data class ChangedContent(
     val times: Int = 0,
     val gone: Set<String> = emptySet(),
     val outOfTrash: Set<String> = emptySet(),
+    val compressed: Set<String> = emptySet(),
     val left: Map<ImageGrid, Set<String>> = emptyMap(),
     val titles: Map<String, String?> = emptyMap(),
     internal val clock: Long = 0,
@@ -53,11 +55,16 @@ class ContentChanges {
     val state: StateFlow<ChangedContent> = mState.asStateFlow()
 
     /** What the phone must not keep any longer: every time only what is gone since the last time, first all of it. */
-    val leaving: Flow<Set<String>> = flow {
+    val leaving: Flow<Set<String>> = whatIsNew { it.gone }
+
+    /** Images whose files on the phone are not the server's any more, in the same way. */
+    val outdatedFiles: Flow<Set<String>> = whatIsNew { it.compressed }
+
+    private fun whatIsNew(ids: (ChangedContent) -> Set<String>): Flow<Set<String>> = flow {
         var before = emptySet<String>()
-        state.map { it.gone }.distinctUntilChanged().collect { gone ->
-            val new = gone - before
-            before = gone
+        state.map(ids).distinctUntilChanged().collect { now ->
+            val new = now - before
+            before = now
             if (new.isNotEmpty()) emit(new)
         }
     }
@@ -100,6 +107,9 @@ class ContentChanges {
     fun onTakenOut(collectionId: String, ids: Collection<String>) = onLeft(ImageGrid.Collection(collectionId), ids)
 
     fun onRetitled(id: String, title: String?) = change(listOf(id)) { copy(titles = titles + (id to title)) }
+
+    /** The server replaced their files. */
+    fun onCompressed(ids: Collection<String>) = change(ids) { copy(compressed = compressed + ids) }
 
     /** Something else changed that only the server can tell, such as a name, a number or an order. */
     fun onChanged() = change(emptyList()) { this }

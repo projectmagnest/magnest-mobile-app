@@ -31,11 +31,15 @@ sealed interface EditAction {
     data class DeleteImages(val ids: List<String>, val done: Int = 0, val asked: Int = ids.size) : EditAction
     data class DeleteCollection(val id: String, val name: String) : EditAction
     data class EmptyTrash(val summary: TrashSummary, val known: Set<String>) : EditAction
+    data class CompressImage(val id: String) : EditAction
 }
 
 /** It is never offered again with one tap: the user was asked about what was there then. */
 val EditAction.isForGood: Boolean
-    get() = this is EditAction.DeleteImages || this is EditAction.DeleteCollection || this is EditAction.EmptyTrash
+    get() = when (this) {
+        is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash, is EditAction.CompressImage -> true
+        else -> false
+    }
 
 /** What the app says about a change, on whatever screen the user is by then. A smaller number than `asked`: the rest was not done. */
 sealed interface EditNotice {
@@ -58,6 +62,10 @@ sealed interface EditNotice {
     data class ImagesDeleted(val count: Int, val asked: Int = count) : EditNotice
     data class CollectionDeleted(val name: String) : EditNotice
     data class TrashEmptied(val summary: TrashSummary) : EditNotice
+
+    /** @param freedBytes 0 while the original is still in use, by another image or an upload of the last minutes; `null` when it is not known. */
+    data class ImageCompressed(val id: String, val freedBytes: Long?) : EditNotice
+    data class ImageNotCompressed(val id: String, val reason: NotCompressed) : EditNotice
 
     /** @param missing how many of the [asked] ones were deleted meanwhile. */
     data class ImagesAdded(

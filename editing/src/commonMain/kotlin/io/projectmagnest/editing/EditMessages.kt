@@ -1,5 +1,16 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_compress_failed
+import io.projectmagnest.editing.resources.editing_compress_animated
+import io.projectmagnest.editing.resources.editing_compressed_shared
+import io.projectmagnest.editing.resources.editing_compress_unknown
+import io.projectmagnest.editing.resources.editing_compressed
+import io.projectmagnest.editing.resources.editing_compress_already
+import io.projectmagnest.editing.resources.editing_compressed_freed
+import io.projectmagnest.editing.resources.editing_compress_not_smaller
+import io.projectmagnest.editing.resources.editing_compress_gone
+import io.projectmagnest.libui.ui.text.fileSize
+import io.projectmagnest.content.NotCompressed
 import io.projectmagnest.editing.resources.editing_delete_gone
 import io.projectmagnest.editing.resources.editing_empty_unknown
 import io.projectmagnest.editing.resources.editing_images_delete_failed
@@ -138,6 +149,23 @@ private fun ShownNotice.toMessage(): BottomMessageData {
             BottomMessageData(number, text)
         }
         is EditNotice.CollectionDeleted -> BottomMessageData(number, stringResource(Res.string.editing_collection_deleted, notice.name))
+        is EditNotice.ImageCompressed -> {
+            val freed = notice.freedBytes
+            val text = when {
+                freed == null -> stringResource(Res.string.editing_compressed)
+                freed > 0 -> stringResource(Res.string.editing_compressed_freed, fileSize(freed))
+                else -> stringResource(Res.string.editing_compressed_shared)
+            }
+            BottomMessageData(number, text)
+        }
+        is EditNotice.ImageNotCompressed -> {
+            val text = when (notice.reason) {
+                NotCompressed.NotSmaller -> Res.string.editing_compress_not_smaller
+                NotCompressed.Animated -> Res.string.editing_compress_animated
+                NotCompressed.AlreadyCompressed -> Res.string.editing_compress_already
+            }
+            BottomMessageData(number, stringResource(text))
+        }
         is EditNotice.TrashEmptied -> BottomMessageData(number, stringResource(Res.string.editing_trash_emptied))
         is EditNotice.ImagesAdded -> BottomMessageData(number, notice.text())
         is EditNotice.ImagesTakenOut -> {
@@ -204,6 +232,11 @@ private fun EditNotice.NotDone.text(): String = when (val action = action) {
         reason.failure == ListFailure.Gone -> stringResource(Res.string.editing_delete_gone, action.name)
         else -> listOfNotNull(stringResource(Res.string.editing_delete_failed, action.name), reason.why()).joinToString(" ")
     }
+    is EditAction.CompressImage -> when {
+        !reason.isKnown -> stringResource(Res.string.editing_compress_unknown)
+        reason.failure == ListFailure.Gone -> stringResource(Res.string.editing_compress_gone)
+        else -> listOfNotNull(stringResource(Res.string.editing_compress_failed), reason.why()).joinToString(" ")
+    }
     is EditAction.EmptyTrash -> when {
         !reason.isKnown -> stringResource(Res.string.editing_empty_unknown)
         else -> listOfNotNull(stringResource(Res.string.editing_empty_failed), reason.why()).joinToString(" ")
@@ -228,7 +261,10 @@ private fun EditNotice.NotDone.collectionText(name: String, isTrash: Boolean): S
 }
 
 @Composable
-private fun EditFailure.why(): String? = when (failure) {
+private fun EditFailure.why(): String? = failure.why()
+
+@Composable
+internal fun ListFailure.why(): String? = when (this) {
     ListFailure.NotAllowed -> stringResource(Res.string.editing_not_allowed)
     ListFailure.SessionExpired -> stringResource(Res.string.editing_signed_out)
     ListFailure.Unavailable, ListFailure.Gone -> null

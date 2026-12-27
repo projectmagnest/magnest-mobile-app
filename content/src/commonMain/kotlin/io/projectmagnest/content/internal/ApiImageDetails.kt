@@ -1,5 +1,8 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.CompressionSettings
+import io.projectmagnest.content.CompressionDetails
+import io.projectmagnest.apiclient.models.ImageStorage
 import io.projectmagnest.apiclient.models.StoredAs
 import io.projectmagnest.content.ScreenshotOf
 import io.projectmagnest.content.StoredFile
@@ -82,6 +85,9 @@ internal fun ItemDetail.toDomain() = ImageDetails(
     file = StoredFile(image.format.value, propertySize),
     fileName = fileName,
     isCompressed = storage.storedAs == StoredAs.COMPRESSED,
+    compression = if (storage.storedAs == StoredAs.COMPRESSED) storage.toCompression() else null,
+    canCompress = storage.canCompress,
+    isCompressingSuggested = storage.suggestCompress,
     description = description?.takeIf { it.isNotBlank() },
     sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },
     screenshot = if (screenshot) ScreenshotOf(screenshotApp) else null,
@@ -89,4 +95,11 @@ internal fun ItemDetail.toDomain() = ImageDetails(
     previousId = previousId,
     nextId = nextId,
     place = position?.let { number -> count?.let { GridPlace(number.toInt(), it.toInt()) } },
+)
+
+private fun ImageStorage.toCompression() = CompressionDetails(
+    settings = maxSide?.let { side -> quality?.let { CompressionSettings(side, it) } },
+    originalWidth = originalWidth,
+    originalHeight = originalHeight,
+    originalSize = originalSize,
 )

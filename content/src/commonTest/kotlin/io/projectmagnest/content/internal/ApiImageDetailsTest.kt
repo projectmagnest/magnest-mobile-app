@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.CompressionSettings
+import io.projectmagnest.content.CompressionDetails
 import kotlin.test.assertIs
 import io.projectmagnest.content.ScreenshotOf
 import io.projectmagnest.content.StoredFile
@@ -37,7 +39,14 @@ class ApiImageDetailsTest {
     @Test
     fun `an image is read with its neighbours and its place`() = runTest {
         val expected =
-            ImageDetails(image, StoredFile("jpeg", 9), null, false, null, null, null, mapOf("c" to "Hills"), "b", "d", GridPlace(12, 48))
+            ImageDetails(
+                image,
+                StoredFile("jpeg", 9),
+                collections = mapOf("c" to "Hills"),
+                previousId = "b",
+                nextId = "d",
+                place = GridPlace(12, 48),
+            )
 
         assertEquals(ImageDetailsResult.Loaded(expected), answer(200, item(""","previousId":"b","nextId":"d","position":12,"count":48""")))
         assertEquals(
@@ -77,5 +86,24 @@ class ApiImageDetailsTest {
         assertEquals(mapOf("in" to "library"), ImageGrid.Library.toParameters())
         assertEquals(mapOf("in" to "unsorted"), ImageGrid.Unsorted.toParameters())
         assertEquals(mapOf("in" to "collection", "collectionId" to "c"), ImageGrid.Collection("c").toParameters())
+    }
+
+    /** CORE-COMP-1 and 2. */
+    @Test
+    fun `how the file is stored`() = runTest {
+        suspend fun stored(storage: String) = assertIs<ImageDetailsResult.Loaded>(
+            answer(200, item("").replace(Regex(""""storage":\{[^}]*}"""), """"storage":{$storage}""")),
+        ).details
+
+        val original = stored(""""storedAs":"original","keepOriginal":false,"canCompress":true,"suggestCompress":true""")
+        assertEquals(listOf(true, true, false), original.run { listOf(canCompress, isCompressingSuggested, isCompressed) })
+        assertEquals(null, original.compression)
+
+        val compressed = stored(
+            """"storedAs":"compressed","keepOriginal":false,"canCompress":false,"suggestCompress":false,"maxSide":1024,"quality":95,
+            "originalWidth":2400,"originalHeight":3240,"originalSize":3200000""",
+        )
+        assertEquals(CompressionDetails(CompressionSettings(1024, 95), 2400, 3240, 3_200_000), compressed.compression)
+        assertEquals(true, compressed.isCompressed)
     }
 }

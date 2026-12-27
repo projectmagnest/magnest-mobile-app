@@ -1,0 +1,6 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="trash-ui-api">
+    <output-path>$PROJECT_DIR$/trash-ui-api/build/libs</output-path>
+    <root id="archive" name="trash-ui-api.jar" />
+  </artifact>
+</component>

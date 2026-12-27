@@ -1,5 +1,6 @@
 package io.projectmagnest.item.domain
 
+import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ChangedContent
@@ -37,12 +38,14 @@ class DefaultItemInteractor internal constructor(
     private val editor: ImageEditor,
     private val collectionEditor: CollectionEditor,
     actions: EditActions,
+    compressing: CompressActions,
 ) : ItemInteractor,
     ContentSession by session,
     ImageExport by export,
     ImageEditor by editor,
     CollectionEditor by collectionEditor,
-    EditActions by actions {
+    EditActions by actions,
+    CompressActions by compressing {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

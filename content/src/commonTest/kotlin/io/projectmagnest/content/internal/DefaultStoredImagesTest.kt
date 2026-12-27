@@ -188,4 +188,16 @@ class DefaultStoredImagesTest {
         runCurrent()
         assertEquals(emptyList(), names(converted))
     }
+
+    /** After compressing, the phone must not keep the original (MOB-LIB-11). */
+    @Test
+    fun `the original of an image that was compressed is deleted`() = runTest {
+        val stored = stored().also { it.start() }
+        listOf("a", "b").forEach { stored.get(Alex, it, jpeg) }
+
+        changes.onCompressed(listOf("a"))
+        runCurrent()
+
+        assertEquals(listOf("b.10.jpeg"), files())
+    }
 }

@@ -41,6 +41,7 @@ interface EditCalls {
     suspend fun putTexts(id: String, texts: ImageTexts): EditAnswer<ImageDetails>
     suspend fun trashImages(ids: List<String>): EditAnswer<Unit>
     suspend fun restoreImages(ids: List<String>): EditAnswer<Unit>
+    suspend fun keepOriginal(id: String): EditAnswer<Unit>
 
     /** How many of these are in a collection. `null` when the server cannot be asked. */
     suspend fun countInCollections(ids: List<String>): Int?
@@ -72,6 +73,13 @@ class ApiEditCalls internal constructor(private val api: ApiClient) : EditCalls 
     override suspend fun trashImages(ids: List<String>) = post("trash", ids)
 
     override suspend fun restoreImages(ids: List<String>) = post("restore", ids)
+
+    override suspend fun keepOriginal(id: String) = edit(
+        request = {
+            method = HttpMethod.Put
+            endpoint("api", "v1", "items", id, "keep-original")
+        },
+    ) { }
 
     override suspend fun countInCollections(ids: List<String>): Int? = api.call(
         request = { postIds("collection-count", ids) },

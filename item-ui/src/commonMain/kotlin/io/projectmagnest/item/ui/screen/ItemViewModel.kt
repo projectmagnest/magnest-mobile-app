@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CompressQuestion
+import io.projectmagnest.editing.CompressAsking
 import kotlinx.coroutines.flow.drop
 import io.projectmagnest.content.EditNotice
 import io.projectmagnest.editing.CollectionRow
@@ -78,6 +80,8 @@ class ItemViewModel(
      * @param file the current image's own file.
      * @param saveFormat the choice in the open sheet "Save to phone"; `null` while it is closed.
      * @param trashing the image that is on its way to the trash: until another one is shown, it stays on screen.
+     * @param compressing the image that is being compressed.
+     * @param isKeeping "Keep original" of the current image is on its way, or did not work: [hasKeepFailed].
      * @param jumps see [ItemUxState.jumps].
      * @param attempt counts the user's wishes to try again.
      */
@@ -100,6 +104,9 @@ class ItemViewModel(
         val toShare: SharedImage? = null,
         val canEdit: Boolean = false,
         val trashing: String? = null,
+        val compressing: String? = null,
+        val isKeeping: Boolean = false,
+        val hasKeepFailed: Boolean = false,
         val jumps: Int = 0,
         val isClosed: Boolean = false,
     ) : ViewModelState
@@ -131,11 +138,13 @@ class ItemViewModel(
         onOutdated = { mState.upd { copy(attempt = attempt + 1) } },
     )
 
+    private val asking = CompressAsking(viewModelScope, interactor)
+
     override val uiState: StateFlow<ItemUxState> =
-        combine(mState, interactor.changes, editing.state, choosing.state, ::toUxState).stateIn(
+        combine(mState, interactor.changes, editing.state, choosing.state, asking.question, ::toUxState).stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
-            toUxState(mState.value, interactor.changes.value, editing.state.value, choosing.state.value),
+            toUxState(mState.value, interactor.changes.value, editing.state.value, choosing.state.value, asking.question.value),
         )
 
     private fun startState(): State {
@@ -159,6 +168,7 @@ class ItemViewModel(
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(address = it?.address) } } }
         // Not the one that was there before this screen.
         viewModelScope.launch { interactor.editNotice.drop(1).collect { onEditNotice(it?.notice) } }
+        viewModelScope.launch { interactor.changes.map { it.compressed }.distinctUntilChanged().drop(1).collect(::onCompressed) }
         viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
         viewModelScope.launch {
             interactor.contact.collect {
@@ -265,6 +275,7 @@ class ItemViewModel(
         // What the user asked for was about the other image.
         sharing?.cancel()
         choosing.onImageShown(id)
+        asking.onDismissed()
         mState.upd {
             copy(
                 currentId = id,
@@ -272,6 +283,8 @@ class ItemViewModel(
                 isDetailWanted = false,
                 file = null,
                 saveFormat = null,
+                isKeeping = false,
+                hasKeepFailed = false,
                 isPreparingShare = false,
                 toShare = null,
             )
@@ -360,6 +373,59 @@ class ItemViewModel(
         }
     }
 
+    override fun onCompress() {
+        val state = mState.value
+        if (!state.canEdit || state.compressing != null || state.details[state.currentId]?.canCompress != true) return
+        // What the app says afterwards would lie below the details.
+        onDetailsClosed()
+        asking.ask(listOf(state.currentId))
+    }
+
+    override fun onCompressRetry() {
+        interactor.findServer()
+        asking.onRetry()
+    }
+
+    override fun onCompressDismissed() = asking.onDismissed()
+
+    override fun onCompressConfirmed() {
+        if (!mState.value.canEdit) return
+        val id = asking.onConfirmed()?.singleOrNull() ?: return
+        mState.upd { copy(compressing = id) }
+        viewModelScope.launch {
+            interactor.compressImage(id)
+            mState.upd { copy(compressing = null) }
+        }
+    }
+
+    /** The files they had are not on the phone any more. The new one is loaded when its details are there. */
+    private fun onCompressed(ids: Set<String>) = mState.upd {
+        val outdated = details.filter { (id, known) -> id in ids && known.canCompress }
+        copy(
+            details = details + outdated.mapValues { (_, known) -> known.copy(canCompress = false, isCompressingSuggested = false) },
+            file = if (currentId in outdated) null else file,
+        )
+    }
+
+    override fun onKeepOriginal() {
+        val state = mState.value
+        val id = state.currentId
+        if (!state.canEdit || state.isKeeping) return
+        mState.upd { copy(isKeeping = true, hasKeepFailed = false) }
+        viewModelScope.launch {
+            val failure = interactor.keepOriginal(id)
+            mState.upd {
+                val known = this.details[id]
+                val isKept = failure == null && known != null
+                copy(
+                    details = if (isKept) this.details + (id to known.copy(isCompressingSuggested = false)) else this.details,
+                    isKeeping = isKeeping && id != currentId,
+                    hasKeepFailed = if (id == currentId) failure != null else hasKeepFailed,
+                )
+            }
+        }
+    }
+
     private fun onEditNotice(notice: EditNotice?) {
         when (notice) {
             // Also when it turns out later that a lost request was carried out.
@@ -436,7 +502,13 @@ class ItemViewModel(
         mState.upd { copy(attempt = attempt + 1) }
     }
 
-    private fun toUxState(state: State, changes: ChangedContent, edited: TextsState, choosing: ChoosingState): ItemUxState {
+    private fun toUxState(
+        state: State,
+        changes: ChangedContent,
+        edited: TextsState,
+        choosing: ChoosingState,
+        question: CompressQuestion?,
+    ): ItemUxState {
         val gone = changes.gone
         // Texts that are not saved yet stay within reach.
         val isGone = state.currentId in gone && edited.draft == null && state.currentId != state.trashing
@@ -465,19 +537,38 @@ class ItemViewModel(
             collections = if (isGone) null else state.collections(choosing),
             chooser = if (isGone || !state.areDetailsOpen || !choosing.isOpen) null else state.chooser(choosing).takeIf { it.isReady },
             leaving = edited.draft?.toLeaving(),
-            hint = when (state.failure) {
-                null -> ItemHint.Loading.takeIf { state.currentId !in state.details }
-                ListFailure.NotAllowed -> ItemHint.NotAllowed
-                else -> ItemHint.NoConnection
-            },
+            hint = state.hint(),
             saveChoice = if (isGone) null else state.saveChoice(),
             isPreparingShare = state.isPreparingShare,
             isMovingToTrash = state.trashing == state.currentId,
             canChange = state.canEdit,
+            // One question at a time: what happens to the texts comes first.
+            compressing = if (isGone) ItemCompressing() else state.compressing(question.takeIf { edited.draft?.isLeaving != true }),
             jumps = state.jumps,
             isClosed = state.isClosed,
             toShare = state.toShare,
             areDetailsOpen = state.areDetailsOpen && !isGone,
+        )
+    }
+
+    private fun State.hint(): ItemHint? = when {
+        failure == ListFailure.NotAllowed -> ItemHint.NotAllowed
+        failure != null -> ItemHint.NoConnection
+        // The details are known, but everything that changes them is grey.
+        contactTimes > 0 && !canEdit -> ItemHint.NoConnection
+        currentId !in details -> ItemHint.Loading
+        else -> null
+    }
+
+    private fun State.compressing(question: CompressQuestion?): ItemCompressing {
+        val details = details[currentId]
+        return ItemCompressing(
+            canCompress = details?.canCompress == true,
+            isSuggested = details?.isCompressingSuggested == true,
+            isRunning = compressing == currentId,
+            isKeeping = isKeeping,
+            hasKeepFailed = hasKeepFailed,
+            question = question,
         )
     }
 
@@ -556,6 +647,7 @@ class ItemViewModel(
             collections = details?.collections?.values?.toList(),
             format = details?.file?.format?.let { if (it == "webp") "WebP" else it.uppercase() },
             isCompressed = details?.isCompressed == true,
+            compression = details?.compression,
             bytes = details?.file?.size,
             sourceUrl = details?.sourceUrl,
             screenshot = details?.screenshot,

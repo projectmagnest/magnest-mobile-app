@@ -58,6 +58,12 @@ class DefaultImageEditorTest {
             return if (loses) EditAnswer.Lost else EditAnswer.Done(details(texts))
         }
 
+        var keeps = 0
+        override suspend fun keepOriginal(id: String): EditAnswer<Unit> {
+            keeps++
+            return if (loses && keeps == 1) EditAnswer.Lost else EditAnswer.Done(Unit)
+        }
+
         var trashes = 0
         override suspend fun trashImages(ids: List<String>): EditAnswer<Unit> {
             trashes++
@@ -211,5 +217,14 @@ class DefaultImageEditorTest {
         assertEquals(3, "a🏔b".characterCount())
         assertFalse(TextField.TITLE.isTooLong("🏔".repeat(200) + "  "))
         assertTrue(TextField.TITLE.isTooLong("🏔".repeat(201)))
+    }
+
+    /** CORE-COMP-2. */
+    @Test
+    fun `keeping the original is sent once more after a lost answer`() = runTest {
+        server.loses = true
+
+        assertEquals(null, editor.keepOriginal("a"))
+        assertEquals(2, server.keeps)
     }
 }

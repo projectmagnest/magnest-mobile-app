@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_compress
+import io.projectmagnest.editing.CompressDialog
 import io.projectmagnest.itemui.resources.item_menu_offline
 import io.projectmagnest.itemui.resources.item_move_to_trash
 import io.projectmagnest.libui.ui.compose.uikit.KeepBottomMessagesAbove
@@ -110,6 +112,7 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
                 viewModel::onShare,
                 viewModel::onSaveOpened,
                 viewModel::onMoveToTrash,
+                viewModel::onCompress,
             )
         },
     )
@@ -152,6 +155,9 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
             },
             collections = uiState.collections,
             collectionActions = viewModel,
+            compressing = uiState.compressing,
+            canChange = uiState.canChange,
+            compressActions = viewModel,
             onShare = {
                 viewModel.onDetailsClosed()
                 viewModel.onShare()
@@ -161,6 +167,15 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
         )
     }
     uiState.leaving?.let { ItemLeavingDialog(it, viewModel::onKeepEditing, viewModel::onTextsDiscarded) }
+    uiState.compressing.question?.let {
+        CompressDialog(
+            it,
+            uiState.canChange,
+            viewModel::onCompressConfirmed,
+            viewModel::onCompressRetry,
+            viewModel::onCompressDismissed,
+        )
+    }
     uiState.saveChoice?.let {
         ItemSaveSheet(it, about, viewModel::onSaveFormatChosen, viewModel::onSaveConfirmed, onDismiss = viewModel::onSaveClosed)
     }
@@ -184,6 +199,7 @@ private class PageActions(
     val onShare: () -> Unit,
     val onSave: () -> Unit,
     val onTrash: () -> Unit,
+    val onCompress: () -> Unit,
 )
 
 @Composable
@@ -250,14 +266,20 @@ private fun ItemContent(
                 isEnabled = uiState.canChange,
                 onClick = actions.onTrash,
             )
+            val compress = MagnestMenuItem(
+                stringResource(Res.string.item_compress),
+                MagnestIcons.Compress,
+                isEnabled = uiState.canChange && !uiState.compressing.isRunning,
+                onClick = actions.onCompress,
+            ).takeIf { uiState.compressing.canCompress }
             MagnestMenu(
                 isMenuOpen,
-                listOf(save, trash),
+                listOfNotNull(save, compress, trash),
                 onDismiss = { isMenuOpen = false },
                 note = if (uiState.canChange) null else stringResource(Res.string.item_menu_offline),
             )
         }
-        if (uiState.isPreparingShare || uiState.isMovingToTrash) {
+        if (uiState.isPreparingShare || uiState.isMovingToTrash || uiState.compressing.isRunning) {
             MagnestLoader(
                 colors.primary,
                 Modifier.align(Alignment.BottomCenter).padding(bottom = aboveBar).padding(MagnestTheme.dimens.screenEdge),
@@ -389,7 +411,7 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
 @Composable
 private fun PreviewOf(page: ItemPage) = MagnestTheme {
     ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {
-    }, PageActions({}, {}, {}, {}, {}, {}, {}, {}))
+    }, PageActions({}, {}, {}, {}, {}, {}, {}, {}, {}))
 }
 
 @ReferenceDevicePreview

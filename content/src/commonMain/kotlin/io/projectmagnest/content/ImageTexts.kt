@@ -66,6 +66,9 @@ interface ImageEditor {
     /** Of one image: in how many collections it is. Of several: how many of them are in one. `null` when the server cannot be asked. */
     suspend fun countInCollections(ids: List<String>): Int?
 
+    /** Compressing it is not suggested any more. Doing it again does no harm. Returns why it failed, or `null`. */
+    suspend fun keepOriginal(id: String): EditFailure?
+
     /** After an unknown outcome. `null` when the server cannot be asked. */
     suspend fun isInTrash(id: String): Boolean?
 }

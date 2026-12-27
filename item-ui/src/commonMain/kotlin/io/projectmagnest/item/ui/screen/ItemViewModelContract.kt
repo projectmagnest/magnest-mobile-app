@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.editing.CompressQuestion
+import io.projectmagnest.content.CompressionDetails
 import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.item.domain.export.SharedImage
 import io.projectmagnest.item.domain.export.SaveFormat
@@ -61,6 +63,7 @@ data class ItemAbout(
     val collections: List<String>? = null,
     val format: String? = null,
     val isCompressed: Boolean = false,
+    val compression: CompressionDetails? = null,
     val bytes: Long? = null,
     val sourceUrl: String? = null,
     val screenshot: ScreenshotOf? = null,
@@ -147,6 +150,35 @@ interface ItemCollectionIntents {
     fun onChooserDiscarded()
 }
 
+/**
+ * Compressing the image (CORE-COMP-2, 3).
+ *
+ * @param canCompress it is an original that does not move.
+ * @param isSuggested a quiet line in the details.
+ * @param isRunning it can take minutes, and goes on when the user leaves.
+ * @param isKeeping "Keep original" is on its way.
+ * @param hasKeepFailed "Keep original" did not work.
+ * @param question the open question.
+ */
+data class ItemCompressing(
+    val canCompress: Boolean = false,
+    val isSuggested: Boolean = false,
+    val isRunning: Boolean = false,
+    val isKeeping: Boolean = false,
+    val hasKeepFailed: Boolean = false,
+    val question: CompressQuestion? = null,
+)
+
+/** What can be done about it. */
+interface ItemCompressIntents {
+    /** Asks first. */
+    fun onCompress()
+    fun onCompressRetry()
+    fun onCompressConfirmed()
+    fun onCompressDismissed()
+    fun onKeepOriginal()
+}
+
 /** Why the details may be incomplete or old. */
 enum class ItemHint {
     Loading,
@@ -188,6 +220,7 @@ data class ItemUxState(
     val isPreparingShare: Boolean = false,
     val isMovingToTrash: Boolean = false,
     val canChange: Boolean = false,
+    val compressing: ItemCompressing = ItemCompressing(),
     val jumps: Int = 0,
     val isClosed: Boolean = false,
     val toShare: SharedImage? = null,
@@ -197,7 +230,7 @@ data class ItemUxState(
     val currentIndex: Int get() = pages.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
 }
 
-interface ItemViewModelContract : ItemCollectionIntents {
+interface ItemViewModelContract : ItemCollectionIntents, ItemCompressIntents {
     val uiState: StateFlow<ItemUxState>
 
     /** The user swiped to this image. */

@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.EstimateResult
+import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.TrashedImageResult
 import io.projectmagnest.content.TrashSummary
 import io.projectmagnest.content.TrashLists
@@ -44,6 +46,7 @@ import kotlin.time.Duration.Companion.seconds
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class, binding = binding<EditActions>())
 @ContributesBinding(AppScope::class, binding = binding<TrashActions>())
+@ContributesBinding(AppScope::class, binding = binding<CompressActions>())
 class DefaultEditActions internal constructor(
     private val images: ImageEditor,
     private val collections: CollectionEditor,
@@ -51,9 +54,10 @@ class DefaultEditActions internal constructor(
     private val details: ImageDetailsSource,
     private val trash: TrashEditor,
     private val trashLists: TrashLists,
+    private val compressor: Compressor,
     private val session: ContentSession,
     @param:ContentScope private val scope: CoroutineScope,
-) : EditActions, TrashActions {
+) : EditActions, TrashActions, CompressActions {
 
     private val mNotice = MutableStateFlow<ShownNotice?>(null)
     override val editNotice: StateFlow<ShownNotice?> = mNotice.asStateFlow()
@@ -99,6 +103,18 @@ class DefaultEditActions internal constructor(
         concludes(EditAction.EmptyTrash(summary, known), trash.empty(known), EditNotice.TrashEmptied(summary))
     }
 
+    override suspend fun estimateCompression(ids: List<String>): EstimateResult = compressor.estimate(ids)
+
+    override suspend fun compressImage(id: String): Boolean = scope.finish {
+        val outcome = compressor.compress(id)
+        when (outcome) {
+            is CompressOutcome.Done -> show(EditNotice.ImageCompressed(id, outcome.freedBytes))
+            is CompressOutcome.Left -> show(EditNotice.ImageNotCompressed(id, outcome.reason))
+            is CompressOutcome.Failed -> notDone(EditAction.CompressImage(id), outcome.reason)
+        }
+        outcome is CompressOutcome.Done
+    }
+
     override fun onNoticeAction(number: Long) {
         val shown = mNotice.value?.takeIf { it.number == number } ?: return
         onNoticeSeen(number)
@@ -112,6 +128,7 @@ class DefaultEditActions internal constructor(
                 is EditNotice.ImagesAdded, is EditNotice.ImagesPutBack -> Unit
                 is EditNotice.ImageBroughtBack, is EditNotice.ImagesDeleted -> Unit
                 is EditNotice.CollectionDeleted, is EditNotice.TrashEmptied -> Unit
+                is EditNotice.ImageCompressed, is EditNotice.ImageNotCompressed -> Unit
             }
         }
     }
@@ -133,7 +150,7 @@ class DefaultEditActions internal constructor(
             is EditAction.TakeOutImages -> takeOut(action)
             is EditAction.PutBackImages -> putBack(action.collection, action.addedAt)
             // Only after another question on the screen.
-            is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash -> Unit
+            is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash, is EditAction.CompressImage -> Unit
         }
     }
 
@@ -295,6 +312,10 @@ class DefaultEditActions internal constructor(
                     trash.onErased(action.known)
                     show(EditNotice.TrashEmptied(action.summary))
                 }
+                action is EditAction.CompressImage -> {
+                    compressor.onCompressed(action.id)
+                    show(EditNotice.ImageCompressed(action.id, freedBytes = null))
+                }
                 action is EditAction.TrashCollection -> {
                     // Asks once more, which tells every list.
                     collections.trashCollection(action.id)
@@ -331,6 +352,7 @@ class DefaultEditActions internal constructor(
         is EditAction.DeleteImages -> images.isInTrash(action.ids.first())?.not()
         is EditAction.DeleteCollection -> trash.isCollectionInTrash(action.id)?.not()
         is EditAction.EmptyTrash -> trash.isEmpty()
+        is EditAction.CompressImage -> compressor.isCompressed(action.id)
     }
 
     private suspend fun collectionsOf(imageId: String): Set<String>? = when (val result = details.details(imageId, grid = null)) {

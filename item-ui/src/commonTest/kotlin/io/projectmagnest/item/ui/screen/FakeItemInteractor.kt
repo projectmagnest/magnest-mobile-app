@@ -1,5 +1,8 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.CompressionSettings
+import io.projectmagnest.content.CompressionEstimate
+import io.projectmagnest.content.EstimateResult
 import io.projectmagnest.content.EditNotice
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.CollectionTexts
@@ -133,6 +136,15 @@ internal class FakeItemInteractor : ItemInteractor {
     override suspend fun restore(ids: List<String>): EditFailure? = null.also { restored += ids }
     override suspend fun trash(ids: List<String>) = error("not used")
     override suspend fun isInTrash(id: String) = error("not used")
+
+    var estimate: EstimateResult = EstimateResult.Loaded(CompressionEstimate(1, 0, 0, 2_900_000, 0, CompressionSettings(1024, 95)))
+    override suspend fun estimateCompression(ids: List<String>) = estimate
+
+    /** Compressing and "Keep original", answered by the test. */
+    val compressed = mutableListOf<Pair<String, CompletableDeferred<Boolean>>>()
+    val keeps = mutableListOf<Pair<String, CompletableDeferred<EditFailure?>>>()
+    override suspend fun compressImage(id: String) = CompletableDeferred<Boolean>().also { compressed += id to it }.await()
+    override suspend fun keepOriginal(id: String) = CompletableDeferred<EditFailure?>().also { keeps += id to it }.await()
 
     /** Images on their way to the trash with the number of their collections, answered by the test. */
     val trashed = mutableListOf<Triple<List<String>, Int, CompletableDeferred<Set<String>>>>()

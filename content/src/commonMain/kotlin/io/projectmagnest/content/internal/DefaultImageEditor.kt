@@ -64,6 +64,8 @@ class DefaultImageEditor internal constructor(
 
     override suspend fun restore(ids: List<String>) = twice({ calls.restoreImages(ids) }) { changes.onRestored(ids) }
 
+    override suspend fun keepOriginal(id: String) = twice({ calls.keepOriginal(id) }) { }
+
     override suspend fun countInCollections(ids: List<String>): Int? {
         val only =
             ids.singleOrNull() ?: return ids.chunked(EditActions.IMAGES_AT_ONCE).sumOf { calls.countInCollections(it) ?: return null }

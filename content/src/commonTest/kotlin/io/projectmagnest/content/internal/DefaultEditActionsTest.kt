@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.NotCompressed
 import io.projectmagnest.content.TrashSummary
 import kotlin.time.Instant
 import io.projectmagnest.content.StoredFile
@@ -59,6 +60,7 @@ class DefaultEditActionsTest {
         override suspend fun restore(ids: List<String>) = failure.also { if (it == null) inTrash -= ids.toSet() }
         override suspend fun isInTrash(id: String) = if (canRead) id in inTrash else null
         override suspend fun countInCollections(ids: List<String>) = 3
+        override suspend fun keepOriginal(id: String) = error("not used")
         override suspend fun saveTexts(id: String, base: ImageTexts, mine: ImageTexts) = error("not used")
         override suspend fun checkTexts(id: String, mine: ImageTexts) = error("not used")
     }
@@ -76,6 +78,7 @@ class DefaultEditActionsTest {
     private val images = FakeImages()
     private val server = FakeCollections().apply { put("m", CollectionTexts("Mountains"), images = 2) }
     private val trash = FakeTrash()
+    private val compression = FakeCompression()
     private val changes = ContentChanges()
     private val session = FakeSession()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
@@ -87,6 +90,7 @@ class DefaultEditActionsTest {
             details,
             TrashEditor(trash, trash, changes),
             trash,
+            Compressor(compression, compression, changes),
             session,
             scope,
         )
@@ -336,5 +340,40 @@ class DefaultEditActionsTest {
         server.trashed += "m"
         assertTrue(actions.bringBackCollection("m", "Mountains"))
         assertEquals(EditNotice.CollectionRestored("Mountains", "Mountains"), notice)
+    }
+
+    /** MOB-LIB-11. */
+    @Test
+    fun `compressing says what it freed and is not offered again by itself`() = runTest {
+        assertTrue(actions.compressImage("a"))
+        assertEquals(EditNotice.ImageCompressed("a", 2_900_000), notice)
+
+        compression.answer = EditAnswer.Refused(ListFailure.Unavailable, "content.compression-not-smaller")
+        assertFalse(actions.compressImage("b"))
+        assertEquals(EditNotice.ImageNotCompressed("b", NotCompressed.NotSmaller), notice)
+
+        compression.answer = EditAnswer.Refused(ListFailure.Unavailable, "storage.image-unreadable")
+        actions.compressImage("c")
+        assertFalse((notice as EditNotice.NotDone).canRetry)
+    }
+
+    @Test
+    fun `whether an image was compressed is found out when the server answers`() = runTest {
+        for (wasDone in listOf(true, false)) {
+            session.contact.value = ServerContact(1, isLost = true)
+            compression.answer = EditAnswer.Lost
+            compression.canRead = false
+            assertFalse(actions.compressImage("a"))
+            assertEquals(false, (notice as EditNotice.NotDone).reason.isKnown)
+
+            compression.requests = 0
+            compression.canRead = true
+            compression.isCompressed = wasDone
+            session.contact.value = ServerContact(2)
+
+            val open = EditNotice.NotDone(EditAction.CompressImage("a"), EditFailure(ListFailure.Unavailable))
+            assertEquals(if (wasDone) EditNotice.ImageCompressed("a", null) else open, notice)
+            assertEquals(0, compression.requests)
+        }
     }
 }

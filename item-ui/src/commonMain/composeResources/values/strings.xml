@@ -92,5 +92,13 @@
     <string name="item_collections_gone">Not changed: the image or the collection was deleted in the meantime.</string>
     <string name="item_collections_failed">Not changed. Try again.</string>
     <string name="item_move_to_trash">Move to trash</string>
-    <string name="item_menu_offline">Moving to the trash needs your server.</string>
+    <string name="item_menu_offline">Changes need your server.</string>
+    <string name="item_compress">Compress this image</string>
+    <string name="item_compress_short">Compress</string>
+    <string name="item_keep_original">Keep original</string>
+    <string name="item_compress_suggestion">Original, %1$s. Compress to save space.</string>
+    <string name="item_keep_original_failed">That did not work. Try again.</string>
+    <string name="item_compressed_to">Compressed to</string>
+    <string name="item_compressed_settings">%1$d px, %2$d%</string>
+    <string name="item_before_compressing">Before compressing</string>
 </resources>

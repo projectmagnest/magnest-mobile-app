@@ -74,6 +74,7 @@ class DefaultStoredImages internal constructor(
 
     override fun start() {
         scope.launch { changes.leaving.collect(::forget) }
+        scope.launch { changes.outdatedFiles.collect(::forget) }
         scope.launch {
             // Nothing is being converted yet: these are from an app that was closed in the middle.
             guard.withLock { withContext(dispatchers.io) { deleteConverted() } }
@@ -84,7 +85,7 @@ class DefaultStoredImages internal constructor(
         }
     }
 
-    /** What is in the trash must not be on the phone any more (MOB-LIB-12). After "Undo" it is loaded again. */
+    /** What is in the trash must not be on the phone any more (MOB-LIB-12), nor an original that was compressed. It is loaded again when needed. */
     private suspend fun forget(imageIds: Set<String>) = guard.withLock {
         withContext(dispatchers.io) {
             val owner = auth.authState.value.owner ?: return@withContext
@@ -93,7 +94,7 @@ class DefaultStoredImages internal constructor(
             try {
                 names(place).filter { name -> prefixes.any(name::startsWith) }.forEach { disk.delete(Path(place, it), mustExist = false) }
             } catch (e: IOException) {
-                Reporter.warn("the file of a trashed image could not be deleted", where = logTag, exception = e)
+                Reporter.warn("a file that is not wanted any more could not be deleted", where = logTag, exception = e)
             }
         }
     }

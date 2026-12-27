@@ -1,5 +1,13 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_keep_original_failed
+import io.projectmagnest.itemui.resources.item_before_compressing
+import io.projectmagnest.itemui.resources.item_compress_short
+import io.projectmagnest.itemui.resources.item_compress_suggestion
+import io.projectmagnest.itemui.resources.item_keep_original
+import io.projectmagnest.itemui.resources.item_compressed_to
+import io.projectmagnest.itemui.resources.item_compressed_settings
+import io.projectmagnest.content.CompressionDetails
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomMessageHost
 import io.projectmagnest.libui.ui.compose.uikit.BottomMessageData
 import io.projectmagnest.itemui.resources.item_collections_undo
@@ -72,6 +80,9 @@ internal fun ItemDetailsSheet(
     actions: TextActions,
     collections: ItemCollections?,
     collectionActions: ItemCollectionIntents,
+    compressing: ItemCompressing,
+    canChange: Boolean,
+    compressActions: ItemCompressIntents,
     onShare: () -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
@@ -98,6 +109,10 @@ internal fun ItemDetailsSheet(
             collections,
             onRemoveFrom = collectionActions::onRemovedFrom,
             onAddTo = collectionActions::onChooserOpened,
+            compressing = compressing,
+            canChange = canChange,
+            onCompress = compressActions::onCompress,
+            onKeepOriginal = compressActions::onKeepOriginal,
             onShare = onShare,
             onSave = onSave,
         )
@@ -113,6 +128,10 @@ private fun Details(
     collections: ItemCollections? = null,
     onRemoveFrom: (id: String) -> Unit = {},
     onAddTo: () -> Unit = {},
+    compressing: ItemCompressing = ItemCompressing(),
+    canChange: Boolean = true,
+    onCompress: () -> Unit = {},
+    onKeepOriginal: () -> Unit = {},
     onShare: () -> Unit = {},
     onSave: () -> Unit = {},
 ) {
@@ -141,6 +160,7 @@ private fun Details(
             HorizontalDivider(thickness = dimens.borderWidth, color = MagnestTheme.colors.outline)
         }
         Facts(about)
+        if (compressing.isSuggested && about.bytes != null) Suggestion(about.bytes, compressing, canChange, onCompress, onKeepOriginal)
         if (hint == ItemHint.Loading) MagnestLoader(MagnestTheme.colors.primary, Modifier.align(Alignment.CenterHorizontally))
         MagnestButtonRow {
             val button = Modifier.weight(1f).fillMaxHeight()
@@ -182,6 +202,7 @@ private fun Facts(about: ItemAbout) = Column(verticalArrangement = Arrangement.s
         Fact(stringResource(Res.string.item_format), stringResource(stored, about.format))
     }
     if (about.bytes != null) Fact(stringResource(Res.string.item_file_size), fileSize(about.bytes))
+    about.compression?.let { Compression(it) }
     Fact(stringResource(Res.string.item_saved_on), day(about.savedAt))
     if (about.screenshot != null) {
         val app = about.screenshot.app
@@ -192,6 +213,54 @@ private fun Facts(about: ItemAbout) = Column(verticalArrangement = Arrangement.s
         )
     }
     if (about.sourceUrl != null) Source(about.sourceUrl)
+}
+
+/** The settings it was compressed with, and what it was before (CORE-COMP-1). */
+@Composable
+private fun Compression(compression: CompressionDetails) {
+    compression.settings?.let {
+        Fact(stringResource(Res.string.item_compressed_to), stringResource(Res.string.item_compressed_settings, it.maxSide, it.quality))
+    }
+    val width = compression.originalWidth
+    val height = compression.originalHeight
+    val pixels = if (width != null && height != null) stringResource(Res.string.item_pixels, width, height) else null
+    val before = listOfNotNull(pixels, compression.originalSize?.let { fileSize(it) })
+    if (before.isNotEmpty()) Fact(stringResource(Res.string.item_before_compressing), before.joinToString(", "))
+}
+
+/** A quiet line that blocks nothing (CORE-COMP-2). */
+@Composable
+private fun Suggestion(
+    bytes: Long,
+    compressing: ItemCompressing,
+    canChange: Boolean,
+    onCompress: () -> Unit,
+    onKeepOriginal: () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(MagnestTheme.dimens.spaceSmall)) {
+    val style = MagnestTheme.typography.bodyMedium
+    Text(stringResource(Res.string.item_compress_suggestion, fileSize(bytes)), color = MagnestTheme.colors.textSecondary, style = style)
+    if (compressing.hasKeepFailed) {
+        Text(stringResource(Res.string.item_keep_original_failed), color = MagnestTheme.colors.errorText, style = style)
+    }
+    MagnestButtonRow {
+        val button = Modifier.weight(1f).fillMaxHeight()
+        val isEnabled = canChange && !compressing.isRunning && !compressing.isKeeping
+        MagnestButton(
+            stringResource(Res.string.item_compress_short),
+            onCompress,
+            button,
+            MagnestButtonVariant.Secondary,
+            enabled = isEnabled,
+        )
+        MagnestButton(
+            stringResource(Res.string.item_keep_original),
+            onKeepOriginal,
+            button,
+            MagnestButtonVariant.Secondary,
+            enabled = isEnabled,
+            loading = compressing.isKeeping,
+        )
+    }
 }
 
 /** Read out as one: "Size, 2400 × 3000 px". */
@@ -267,6 +336,15 @@ private fun ItemDetailsPreview() = PreviewOf(
     ),
     collections = ItemCollections(listOf(CollectionChip("a", "Mountains"), CollectionChip("b", "Autumn palette")), isEnabled = true),
 )
+
+@ReferenceDevicePreview
+@Composable
+private fun ItemDetailsSuggestionPreview() = MagnestTheme {
+    Column(Modifier.background(MagnestTheme.colors.surface).padding(top = MagnestTheme.dimens.screenEdge)) {
+        val about = PreviewAbout.copy(format = "JPEG", bytes = 3_355_443)
+        Details(about, null, null, compressing = ItemCompressing(canCompress = true, isSuggested = true))
+    }
+}
 
 @ReferenceDevicePreview
 @Composable

@@ -139,6 +139,14 @@ object MagnestIcons {
         moveTo(8f, 12f); lineTo(11f, 15f); lineTo(16f, 9f)
     }
 
+    /** Four corners that point inwards. */
+    val Compress: ImageVector = strokeIcon("Compress") {
+        moveTo(9f, 3.5f); lineTo(9f, 9f); lineTo(3.5f, 9f)
+        moveTo(15f, 3.5f); lineTo(15f, 9f); lineTo(20.5f, 9f)
+        moveTo(9f, 20.5f); lineTo(9f, 15f); lineTo(3.5f, 15f)
+        moveTo(15f, 20.5f); lineTo(15f, 15f); lineTo(20.5f, 15f)
+    }
+
     val Info: ImageVector = strokeIcon("Info") {
         circle(12f, 12f, 10f)
         moveTo(12f, 16f); lineTo(12f, 12f)
