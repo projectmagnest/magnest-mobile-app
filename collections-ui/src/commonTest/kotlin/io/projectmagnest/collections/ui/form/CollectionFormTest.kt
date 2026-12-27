@@ -125,6 +125,9 @@ class CollectionFormTest {
         interactor.canEdit.value = false
         val vm = list()
         assertFalse(vm.uiState.value.canCreate)
+        assertFalse(vm.uiState.value.isOffline, "the app is still looking for the server")
+        interactor.contact.value = ServerContact(1, isLost = true)
+        assertTrue(vm.uiState.value.isOffline)
         vm.onNewCollection()
         assertNull(vm.form)
 

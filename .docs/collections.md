@@ -50,7 +50,7 @@ The images of a collection need the server. Without it, the name and the number 
 | 16 | "Move collection to trash" | No question; back in the list, with "Undo" for 8 seconds, later through [the trash](trash.md). Its images stay in the library | `DefaultEditActionsTest`, `CollectionViewModelTest` |
 | 17 | "Undo", and the name was taken meanwhile | It comes back with a number: "Restored as …" | `DefaultEditActionsTest` |
 | 18 | The answer to a change is lost | The app finds out what the server did before it says anything; "create" pressed again does not create a second one | `DefaultCollectionEditorTest`, `DefaultEditActionsTest` |
-| 19 | No connection | "+" and the menu's entries are grey, with a note | `CollectionsViewModelTest`, by hand |
+| 19 | No connection | "+" and the menu's entries are grey; the bar and the menu say that changes need the server | `CollectionsViewModelTest`, by hand |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.

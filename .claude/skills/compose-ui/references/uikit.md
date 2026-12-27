@@ -49,6 +49,10 @@ disables input. *Why:* translations and small screens produce long labels; a but
 word is the most visible layout bug on small devices.
 <!-- origin: arch-spec DS-14 -->
 
+> **Project override** — DS-14 — 2026-12-27
+> Rule: there is one more `variant`, QuietNegative: text only in `errorText`, for a destructive action that is not the main one of its screen.
+> Reason: the details of an image end with a quiet red "Move to trash" in the mockup (MOB-LIB-12).
+
 **DS-15** — Buttons side by side go in MagnestButtonRow (intrinsic-min height; each child
 `Modifier.weight(1f).fillMaxHeight()`); every row of buttons uses it. *Why:* when one label wraps, its
 neighbours stay the same height.

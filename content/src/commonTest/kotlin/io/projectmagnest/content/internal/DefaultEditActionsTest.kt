@@ -386,28 +386,28 @@ class DefaultEditActionsTest {
     /** CORE-COMP-4. */
     @Test
     fun `several images are handed to the server and one alone is compressed at once`() = runTest {
-        assertEquals(setOf("a"), actions.compressImages(listOf("a")))
+        assertEquals(setOf("a"), actions.compressImages(listOf("a"), originals = 1))
         assertEquals(EditNotice.ImageCompressed("a", 2_900_000), notice)
         assertEquals(emptyList(), compression.started)
 
         val ids = List(1200) { "i$it" }
-        assertEquals(ids.toSet(), actions.compressImages(ids))
+        assertEquals(ids.toSet(), actions.compressImages(ids, originals = 1100))
         assertEquals(listOf(500, 500, 200), compression.started)
-        assertEquals(EditNotice.ImagesCompressing(1200), notice)
+        assertEquals(EditNotice.ImagesCompressing(1100), notice)
     }
 
     @Test
     fun `an image that cannot get smaller does not stay selected but one that failed does`() = runTest {
         compression.answer = EditAnswer.Refused(ListFailure.Unavailable, "content.compression-not-smaller")
-        assertEquals(setOf("a"), actions.compressImages(listOf("a")))
+        assertEquals(setOf("a"), actions.compressImages(listOf("a"), originals = 1))
         compression.answer = EditAnswer.Refused(ListFailure.Unavailable, "storage.image-unreadable")
-        assertEquals(emptySet(), actions.compressImages(listOf("a")))
+        assertEquals(emptySet(), actions.compressImages(listOf("a"), originals = 1))
     }
 
     @Test
     fun `the server is not reached for a selection`() = runTest {
         compression.canRead = false
-        assertEquals(emptySet(), actions.compressImages(listOf("a", "b")))
+        assertEquals(emptySet(), actions.compressImages(listOf("a", "b"), originals = 2))
 
         assertEquals(EditAction.CompressImages(listOf("a", "b"), emptySet()), (notice as EditNotice.NotDone).action)
         assertFalse((notice as EditNotice.NotDone).canRetry)

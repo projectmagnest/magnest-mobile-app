@@ -41,12 +41,14 @@ sealed interface CollectionsBody {
 
 /**
  * @param canCreate a new collection needs the server.
+ * @param isOffline why it cannot be created; not while the app is still looking for the server.
  * @param form for a new collection, while it is open.
  */
 data class CollectionsUxState(
     val body: CollectionsBody = CollectionsBody.Loading,
     val canCreate: Boolean = false,
     val form: CollectionForm? = null,
+    val isOffline: Boolean = false,
 )
 
 interface CollectionsViewModelContract : CollectionFormIntents {

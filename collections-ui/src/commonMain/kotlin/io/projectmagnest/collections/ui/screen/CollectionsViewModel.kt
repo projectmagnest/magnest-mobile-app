@@ -56,8 +56,12 @@ class CollectionsViewModel(
     }
 
     /** @param kept `null` until it was read. */
-    private data class State(val source: ContentSource? = null, val kept: List<CollectionEntry>? = null, val canEdit: Boolean = false) :
-        ViewModelState
+    private data class State(
+        val source: ContentSource? = null,
+        val kept: List<CollectionEntry>? = null,
+        val canEdit: Boolean = false,
+        val isOffline: Boolean = false,
+    ) : ViewModelState
 
     private val mState = MutableStateFlow(State())
 
@@ -82,6 +86,7 @@ class CollectionsViewModel(
         viewModelScope.launch {
             interactor.contact.collect {
                 list.onContact(it)
+                mState.upd { copy(isOffline = it.isLost) }
                 if (!it.isLost) editing.onServerReached()
             }
         }
@@ -89,7 +94,7 @@ class CollectionsViewModel(
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
-                mState.upd { State(source = source, canEdit = canEdit) }
+                mState.upd { State(source = source, canEdit = canEdit, isOffline = isOffline) }
                 list.leave()
                 if (owner == null) return@collectLatest
                 interactor.kept(owner).collect { entries ->
@@ -132,7 +137,7 @@ class CollectionsViewModel(
         live: LiveListState<CollectionEntry, ListFailure>,
         changes: ChangedContent,
         form: CollectionForm?,
-    ) = CollectionsUxState(body(state, live, changes), state.canEdit, form)
+    ) = CollectionsUxState(body(state, live, changes), state.canEdit, form, state.isOffline)
 
     private fun body(state: State, live: LiveListState<CollectionEntry, ListFailure>, changes: ChangedContent): CollectionsBody {
         if (state.source == null || state.kept == null) return CollectionsBody.Loading

@@ -254,6 +254,9 @@ interface ItemViewModelContract : ItemCollectionIntents, ItemCompressIntents {
 
     /** At once; the next image takes its place. */
     fun onMoveToTrash()
+
+    /** The same from the open details: they close, and a text that was typed is saved before. */
+    fun onMoveToTrashFromDetails()
     fun onShare()
 
     /** The share menu was opened: once is enough. */

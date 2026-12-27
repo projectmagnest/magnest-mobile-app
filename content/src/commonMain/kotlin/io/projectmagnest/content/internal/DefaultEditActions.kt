@@ -122,18 +122,17 @@ class DefaultEditActions internal constructor(
         return outcome
     }
 
-    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit): Set<String> = scope.finish {
-        val only = ids.singleOrNull() ?: return@finish startCompressing(ids, onProgress)
+    override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit): Set<String> = scope.finish {
+        val only = ids.singleOrNull() ?: return@finish startCompressing(ids, originals, onProgress)
         if (compressOne(only) is CompressOutcome.Failed) emptySet() else setOf(only)
     }
 
-    private suspend fun startCompressing(ids: List<String>, onProgress: (Int) -> Unit): Set<String> {
-        var originals = 0
+    private suspend fun startCompressing(ids: List<String>, originals: Int, onProgress: (Int) -> Unit): Set<String> {
         var before = emptySet<String>()
         val groups = runs.together {
             inGroups(ids, onProgress) { group ->
                 when (val result = runs.start(group)) {
-                    is StartResult.Started -> null.also { originals += result.originals }
+                    StartResult.Started -> null
                     is StartResult.Failed -> result.reason.also { before = result.before }
                 }
             }

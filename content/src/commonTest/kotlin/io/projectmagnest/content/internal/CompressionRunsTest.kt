@@ -61,7 +61,7 @@ class CompressionRunsTest {
     @Test
     fun `a run is followed until it is done and told once`() = runTest {
         val runs = runs()
-        assertEquals(StartResult.Started(3), runs.start(listOf("a", "b", "c")))
+        assertEquals(StartResult.Started, runs.start(listOf("a", "b", "c")))
         pass(3)
         assertNull(runs.running.value, "nobody has told it to look")
         session.contact.value = ServerContact(5)
@@ -185,12 +185,12 @@ class CompressionRunsTest {
         val runs = runs()
         server.lostStarts = 1
         server.startsAnyway = true
-        assertEquals(StartResult.Started(2), runs.start(listOf("a", "b")))
+        assertEquals(StartResult.Started, runs.start(listOf("a", "b")))
         assertEquals(listOf(2), server.started)
 
         server.lostStarts = 1
         server.startsAnyway = false
-        assertEquals(StartResult.Started(1), runs.start(listOf("c")))
+        assertEquals(StartResult.Started, runs.start(listOf("c")))
         assertEquals(listOf(2, 1, 1), server.started)
 
         server.lostStarts = 2

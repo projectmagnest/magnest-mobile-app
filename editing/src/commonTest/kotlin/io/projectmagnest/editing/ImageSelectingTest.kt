@@ -54,11 +54,15 @@ class ImageSelectingTest {
     private class FakeCompressing : CompressActions {
         var estimate = CompressionEstimate(2, 1, 0, 9, 0, CompressionSettings(1024, 95))
         val compressed = mutableListOf<Pair<List<String>, CompletableDeferred<Set<String>>>>()
+        var originals: Int? = null
         override val running = MutableStateFlow<RunningCompression?>(null)
         override suspend fun estimateCompression(ids: List<String>) = EstimateResult.Loaded(estimate)
         override suspend fun compressImage(id: String) = error("not used")
-        override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) =
-            CompletableDeferred<Set<String>>().also { compressed += ids to it }.await()
+        override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit) =
+            CompletableDeferred<Set<String>>().also {
+                compressed += ids to it
+                this.originals = originals
+            }.await()
     }
 
     private class FakeEditor : CollectionEditor {
@@ -246,6 +250,7 @@ class ImageSelectingTest {
         assertNull(selecting.now.question)
         assertEquals(SelectionWork.Compress, selecting.now.progress?.work)
         assertEquals(listOf(listOf("a", "b", "c")), compressing.compressed.map { it.first })
+        assertEquals(2, compressing.originals, "the number of the question, not of the selection")
 
         compressing.compressed.single().second.complete(setOf("a", "b", "c"))
         assertFalse(selecting.now.isActive)

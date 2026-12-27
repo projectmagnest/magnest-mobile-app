@@ -162,6 +162,7 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
                 viewModel.onDetailsClosed()
                 viewModel.onShare()
             },
+            onTrash = viewModel::onMoveToTrashFromDetails,
             onSave = viewModel::onSaveOpened,
             onDismiss = viewModel::onDetailsClosed,
         )

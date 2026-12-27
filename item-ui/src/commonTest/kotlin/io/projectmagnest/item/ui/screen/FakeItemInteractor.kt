@@ -142,7 +142,7 @@ internal class FakeItemInteractor : ItemInteractor {
     override suspend fun estimateCompression(ids: List<String>) = estimate
 
     override val running = MutableStateFlow<RunningCompression?>(null)
-    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit) = error("not used")
 
     /** Compressing and "Keep original", answered by the test. */
     val compressed = mutableListOf<Pair<String, CompletableDeferred<Boolean>>>()

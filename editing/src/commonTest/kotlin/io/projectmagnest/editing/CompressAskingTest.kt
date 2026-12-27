@@ -20,7 +20,11 @@ class CompressAskingTest {
     private val asked = mutableListOf<List<String>>()
     private val actions = object : CompressActions {
         override val running = MutableStateFlow<RunningCompression?>(null)
-        override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("only the ViewModel does that")
+        override suspend fun compressImages(
+            ids: List<String>,
+            originals: Int,
+            onProgress: (Int) -> Unit,
+        ) = error("only the ViewModel does that")
         override suspend fun estimateCompression(ids: List<String>): EstimateResult {
             asked += ids
             return answer.await()

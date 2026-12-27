@@ -25,8 +25,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 sealed interface StartResult {
-    /** @param originals what the server found to compress. */
-    data class Started(val originals: Int) : StartResult
+    data object Started : StartResult
 
     /** @param before the runs there were before, to look for a new one later. */
     data class Failed(val reason: EditFailure, val before: Set<String> = emptySet()) : StartResult
@@ -166,7 +165,7 @@ class CompressionRuns internal constructor(
         watched.update { it + run.id }
         // From now on, any of them may be replaced.
         changes.onFilesOutdated(ids)
-        return StartResult.Started(run.total)
+        return StartResult.Started
     }
 
     /** Whether a [start] with an unknown outcome did it; `null` when the server cannot be asked. */

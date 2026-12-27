@@ -7,6 +7,9 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-27 — amend
+- DS-14: project override, variant `QuietNegative` (the quiet red "Move to trash" in the details, MOB-LIB-12)
+
 ## 2026-12-26 — amend, capture
 - uikit: icon `Compress` (MOB-LIB-11)
 - images-ui: `MagnestImageGrid(note)` with `TileNote`; host-chrome: `StatusBarAction.isDestructive` (MOB-LIB-12)

@@ -76,7 +76,7 @@ updated with the code.
 | 38 | The connection is lost while a tick is saved | The app says that it does not know yet; the collections are read again when the server answers | `ItemCollectionsTest` |
 | 39 | No connection | "Add" and "×" are grey | `ItemCollectionsTest` |
 | 40 | Swiping up on the image | The details open, also while the bars are hidden. An image that is zoomed in is moved instead. Swiping down does nothing | by hand |
-| 41 | "Move to trash" in the "…" menu | No question. The image stays until the server has confirmed it, then the next one is shown, at the end the one before; after the last one the grid | `ItemTrashTest` |
+| 41 | "Move to trash" in the "…" menu or the details; a typed text is saved first | No question. The image stays until the server has confirmed it, then the next one is shown, at the end the one before; after the last one the grid | `ItemTrashTest` |
 | 42 | The message afterwards | "Moved to the trash. It was in 2 collections." with "Undo" for 8 seconds, also on other screens. "Undo" leads back to the image if the item view is still open | `ItemTrashTest`, `DefaultEditActionsTest` |
 | 43 | The answer is lost | The app says so, looks when the server answers, and then offers "Undo" or "Try again". It never moves the image later by itself | `DefaultEditActionsTest`, `DefaultImageEditorTest` |
 | 44 | No connection | "Move to trash" is grey, with a note | `ItemTrashTest` |

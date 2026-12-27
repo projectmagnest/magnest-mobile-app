@@ -148,8 +148,9 @@ class ImageSelecting(
     override fun onCompressDismissed() = asking.onDismissed()
 
     override fun onCompressConfirmed() {
+        val originals = (state.value.question as? CompressQuestion.Ready)?.estimate?.toCompress ?: return
         if (!state.value.canAct || asking.onConfirmed() == null) return
-        work(SelectionWork.Compress) { ids, onProgress -> compressing.compressImages(ids, onProgress) }
+        work(SelectionWork.Compress) { ids, onProgress -> compressing.compressImages(ids, originals, onProgress) }
     }
 
     override fun onMoveToTrash() = work(SelectionWork.Trash) { ids, onProgress -> actions.moveImagesToTrash(ids, onProgress = onProgress) }

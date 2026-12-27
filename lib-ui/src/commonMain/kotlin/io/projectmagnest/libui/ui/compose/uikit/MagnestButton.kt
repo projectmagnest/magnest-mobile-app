@@ -35,7 +35,7 @@ import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
 /** Colour variants of [MagnestButton]; each maps to theme roles, never to literal colours. [Quiet] is text only. */
-enum class MagnestButtonVariant { Primary, Secondary, Negative, Outline, Quiet }
+enum class MagnestButtonVariant { Primary, Secondary, Negative, Outline, Quiet, QuietNegative }
 
 /** [Small] sits inside a message; [Medium] is the default for screen actions; [Large] for prominent, isolated actions. */
 enum class MagnestButtonSize { Small, Medium, Large }
@@ -64,6 +64,7 @@ private fun MagnestButtonVariant.colors(): ButtonColors {
         MagnestButtonVariant.Secondary -> ButtonColors(colors.neutralContainer, colors.onNeutralContainer, outline = colors.outlineStrong)
         MagnestButtonVariant.Negative -> ButtonColors(colors.error, colors.onError, outline = null)
         MagnestButtonVariant.Outline -> ButtonColors(colors.surface, colors.primary, outline = colors.primary)
+        MagnestButtonVariant.QuietNegative -> ButtonColors(Color.Transparent, colors.errorText, outline = null)
         MagnestButtonVariant.Quiet -> ButtonColors(Color.Transparent, colors.primary, outline = null)
     }
 }

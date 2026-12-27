@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.itemui.resources.item_move_to_trash
 import io.projectmagnest.itemui.resources.item_keep_original_failed
 import io.projectmagnest.itemui.resources.item_before_compressing
 import io.projectmagnest.itemui.resources.item_compress_short
@@ -85,6 +86,7 @@ internal fun ItemDetailsSheet(
     compressActions: ItemCompressIntents,
     onShare: () -> Unit,
     onSave: () -> Unit,
+    onTrash: () -> Unit,
     onDismiss: () -> Unit,
 ) = MagnestBottomSheet(onDismissRequest = onDismiss) {
     val removed = collections?.removedFrom
@@ -115,6 +117,7 @@ internal fun ItemDetailsSheet(
             onKeepOriginal = compressActions::onKeepOriginal,
             onShare = onShare,
             onSave = onSave,
+            onTrash = onTrash,
         )
     }
 }
@@ -134,6 +137,7 @@ private fun Details(
     onKeepOriginal: () -> Unit = {},
     onShare: () -> Unit = {},
     onSave: () -> Unit = {},
+    onTrash: () -> Unit = {},
 ) {
     val dimens = MagnestTheme.dimens
     Column(
@@ -173,6 +177,14 @@ private fun Details(
                 icon = MagnestIcons.Download,
             )
         }
+        MagnestButton(
+            stringResource(Res.string.item_move_to_trash),
+            onTrash,
+            Modifier.fillMaxWidth(),
+            MagnestButtonVariant.QuietNegative,
+            icon = MagnestIcons.Trash,
+            enabled = canChange,
+        )
     }
 }
 

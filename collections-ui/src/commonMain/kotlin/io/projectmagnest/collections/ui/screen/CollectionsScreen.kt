@@ -49,6 +49,7 @@ import io.projectmagnest.libui.ui.compose.statusbar.SetAppStatusBar
 import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
 import io.projectmagnest.collections.ui.form.CollectionFormSheet
 import io.projectmagnest.collectionsui.resources.collections_new
+import io.projectmagnest.collectionsui.resources.collections_offline
 import io.projectmagnest.libui.ui.compose.uikit.BlockingAction
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBlockingMessageScreen
 import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
@@ -69,10 +70,11 @@ fun CollectionsScreen(onOpen: (id: String?) -> Unit, modifier: Modifier = Modifi
 
     val title = stringResource(Res.string.collections_title)
     val newCollection = stringResource(Res.string.collections_new)
+    val offline = if (uiState.isOffline) stringResource(Res.string.collections_offline) else null
     SetAppStatusBar(
-        remember(title, newCollection, uiState.canCreate, viewModel) {
+        remember(title, offline, newCollection, uiState.canCreate, viewModel) {
             val new = StatusBarAction(MagnestIcons.Plus, newCollection, isEnabled = uiState.canCreate, onClick = viewModel::onNewCollection)
-            AppStatusBarConfig(title, actions = listOf(new))
+            AppStatusBarConfig(title, offline, actions = listOf(new))
         },
     )
     val hasRefreshFailed = (uiState.body as? CollectionsBody.Content)?.hasRefreshFailed == true

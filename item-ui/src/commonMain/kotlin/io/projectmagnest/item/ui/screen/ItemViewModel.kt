@@ -373,6 +373,17 @@ class ItemViewModel(
         }
     }
 
+    override fun onMoveToTrashFromDetails() {
+        if (!mState.value.canEdit) return
+        val id = mState.value.currentId
+        onDetailsClosed()
+        viewModelScope.launch {
+            val settled = editing.state.first { (draft) -> draft == null || !draft.isLeaving || (!draft.isSaving && draft.problem != null) }
+            // Otherwise the question about the text is open, or the user went on editing.
+            if (settled.draft == null && mState.value.currentId == id) onMoveToTrash()
+        }
+    }
+
     override fun onCompress() {
         val state = mState.value
         if (!state.canEdit || state.compressing != null || state.details[state.currentId]?.canCompress != true) return

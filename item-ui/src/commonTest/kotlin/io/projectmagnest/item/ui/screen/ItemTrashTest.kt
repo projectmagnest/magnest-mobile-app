@@ -1,5 +1,15 @@
 package io.projectmagnest.item.ui.screen
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
+import io.projectmagnest.content.StoredFile
+import io.projectmagnest.content.ImageDetails
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.SaveTextsResult
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.content.EditNotice
 import io.projectmagnest.content.GridPlace
@@ -15,6 +25,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** MOB-LIB-12 with CORE-ITEM-7: at once, with "Undo", and the next image. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ItemTrashTest {
 
     private val interactor = FakeItemInteractor()
@@ -119,5 +130,73 @@ class ItemTrashTest {
         vm.onTextChanged(TextField.TITLE, "Typed")
         vm.onMoveToTrash()
         assertEquals(0, interactor.trashed.size)
+    }
+
+    @Test
+    fun `from the details they close first`() = runMainTest {
+        interactor.onServer = listOf("i1", "i2")
+        val vm = vm("i1")
+        vm.onDetailsOpened()
+        vm.onMoveToTrashFromDetails()
+
+        assertFalse(vm.ux.areDetailsOpen, "the message with Undo would lie below them")
+        interactor.trashNow("i1")
+        assertEquals("i2", vm.ux.currentId)
+    }
+
+    @Test
+    fun `a text typed before is saved first and one that cannot be saved is asked about`() = runMainTest {
+        val vm = vm("i1")
+        vm.onDetailsOpened()
+        vm.onTextChanged(TextField.TITLE, "Hut")
+        vm.onMoveToTrashFromDetails()
+        assertEquals(1, interactor.saves.size)
+        assertEquals(0, interactor.trashed.size)
+
+        interactor.saves.last().third.complete(SaveTextsResult.Failed(ListFailure.Unavailable))
+        assertEquals(0, interactor.trashed.size)
+        assertTrue(vm.ux.leaving != null)
+
+        vm.onTextsRetry()
+        assertEquals(0, interactor.trashed.size, "only when it is asked for again")
+    }
+
+    @Test
+    fun `once the typed text is saved the image goes to the trash`() = runMainTest {
+        val main = PhoneMain().also { Dispatchers.setMain(it) }
+        interactor.onServer = listOf("i1", "i2")
+        val vm = vm("i1")
+        main.runAll()
+        vm.onDetailsOpened()
+        vm.onTextChanged(TextField.TITLE, "Hut")
+        vm.onMoveToTrashFromDetails()
+        // The field loses the focus when the details close.
+        vm.onTextLeft()
+        main.runAll()
+        assertEquals(0, interactor.trashed.size)
+
+        val saved = ImageDetails(image("i1").copy(title = "Hut"), StoredFile("jpeg", 9))
+        interactor.saves.single().third.complete(SaveTextsResult.Saved(saved))
+        main.runAll()
+        assertEquals(1, interactor.trashed.size)
+        assertEquals(null, vm.ux.leaving)
+    }
+
+    /** Like the main thread of a phone: whatever waits for a state sees it at once, also one that lasts only for a moment. */
+    private class PhoneMain : CoroutineDispatcher() {
+        private val queue = ArrayDeque<Runnable>()
+        private var isRunning = false
+
+        override fun isDispatchNeeded(context: CoroutineContext) = !isRunning
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            queue += block
+        }
+
+        fun runAll() {
+            isRunning = true
+            while (queue.isNotEmpty()) queue.removeFirst().run()
+            isRunning = false
+        }
     }
 }

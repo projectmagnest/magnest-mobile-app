@@ -57,8 +57,10 @@ interface CompressActions {
     /**
      * Any number of images. One alone is compressed at once; several are handed to the server, which goes on when the app is closed. Returns
      * those that need nothing more from the user.
+     *
+     * @param originals how many of them the user was asked about: the server's runs also count what they skip.
      */
-    suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit = {}): Set<String>
+    suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit = {}): Set<String>
 
     /** `null`: nothing is going on, or the server cannot be asked. */
     val running: StateFlow<RunningCompression?>

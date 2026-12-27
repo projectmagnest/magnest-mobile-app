@@ -83,7 +83,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     override val running = MutableStateFlow<RunningCompression?>(null)
     override suspend fun estimateCompression(ids: List<String>) = error("not used")
     override suspend fun compressImage(id: String) = error("not used")
-    override suspend fun compressImages(ids: List<String>, onProgress: (Int) -> Unit) = error("not used")
+    override suspend fun compressImages(ids: List<String>, originals: Int, onProgress: (Int) -> Unit) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 }

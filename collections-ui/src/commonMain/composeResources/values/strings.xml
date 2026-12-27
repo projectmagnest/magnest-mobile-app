@@ -32,6 +32,7 @@
     <string name="collections_menu">More actions for this collection</string>
     <string name="collections_menu_edit">Edit name and description</string>
     <string name="collections_menu_trash">Move collection to trash</string>
+    <string name="collections_offline">Changes need your server.</string>
     <string name="collections_menu_offline">These need your server.</string>
     <string name="collections_form_new">New collection</string>
     <string name="collections_form_edit">Edit collection</string>
