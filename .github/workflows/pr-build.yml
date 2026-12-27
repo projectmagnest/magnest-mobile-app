@@ -1,8 +1,9 @@
 name: PR Build
 
 # Pipeline 1 — every pull request into the default branch. Needs no secrets.
-#   android        shared tests on the JVM, a debug build (a manifest-merge or resource error fails here and not after
-#                  the merge), formatting, module rules, Android Lint
+#   android        shared tests on the JVM, a debug and a release build (a manifest-merge or resource error, or one that only
+#                  the release build has, fails here and not after the merge; the APKs are not uploaded), formatting,
+#                  module rules, Android Lint
 #   ios-compile    the shared code compiles for iOS; Kotlin/Native does this on Linux, without a Mac or Xcode
 #   ios-simulator  the shared tests on an iOS simulator; needs a macOS runner, so it is OFF until the repository
 #                  variable IOS_SIMULATOR_TESTS is set to true
@@ -34,8 +35,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Unit tests + debug build
-        run: ./gradlew testAndroidHostTest :androidApp:testDebugUnitTest :build-logic:convention:test :androidApp:assembleDebug --console=plain
+      - name: Unit tests + debug and release build
+        run: ./gradlew testAndroidHostTest :androidApp:testDebugUnitTest :build-logic:convention:test :androidApp:assembleDebug :androidApp:assembleRelease --console=plain
 
       # Formatting (ktlint), module dependency rules and Android Lint — the conventions configure all three.
       - name: Format, module graph, lint

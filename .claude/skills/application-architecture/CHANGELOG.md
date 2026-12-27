@@ -7,6 +7,10 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-27 — amend
+- CI-02: pull requests also build the release APK, as a check; troubleshooting: a generator's output next to `baselineProfiles` (every
+  Publish run failed on it while pull requests were green)
+
 ## 2026-12-26 — amend, capture
 - PRJ-DATA-11: compressing, `CompressActions`, `CompressionRuns`, `ContentChanges.outdatedFiles` (MOB-LIB-11, CORE-COMP-4)
 - PRJ-DATA-10: deleting for good, `TrashActions`, `outOfTrash`; PRJ-DATA-09: `Selecting` as the base (MOB-LIB-12)

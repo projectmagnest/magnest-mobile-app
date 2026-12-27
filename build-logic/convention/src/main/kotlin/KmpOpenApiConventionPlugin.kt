@@ -51,10 +51,10 @@ class KmpOpenApiConventionPlugin : Plugin<Project> {
             openApi.set(extension.description)
             packageName.set(extension.packageName)
             apis.set(extension.apis)
-            output.set(layout.buildDirectory.dir("generated/openapi"))
+            output.set(layout.buildDirectory.dir("generated/openapi/kotlin"))
         }
         extensions.configure<KotlinMultiplatformExtension> {
-            sourceSets.getByName("commonMain").kotlin.srcDir(generate.map { it.output.dir("src/commonMain/kotlin") })
+            sourceSets.getByName("commonMain").kotlin.srcDir(generate.map { it.output })
         }
     }
 }
@@ -75,6 +75,10 @@ abstract class GenerateApiClientTask : DefaultTask() {
     @get:Input
     abstract val apis: ListProperty<String>
 
+    /**
+     * Only the Kotlin sources. The Android plugin also looks for `baselineProfiles` next to a source folder; the output must not
+     * contain that place, or Gradle fails the release build for a missing task dependency.
+     */
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
@@ -87,7 +91,7 @@ abstract class GenerateApiClientTask : DefaultTask() {
     @TaskAction
     fun generate() {
         // The generator only adds files: an API that was removed would stay.
-        files.delete { delete(output) }
+        files.delete { delete(temporaryDir) }
         val options = listOf(
             "packageName=${packageName.get()}",
             "dateLibrary=kotlinx-datetime", // generates kotlin.time.Instant, no extra library
@@ -114,10 +118,15 @@ abstract class GenerateApiClientTask : DefaultTask() {
                 "--generator-name", "kotlin",
                 "--library", "multiplatform",
                 "--input-spec", openApi.get().asFile.path,
-                "--output", output.get().asFile.path,
+                "--output", temporaryDir.path,
                 "--additional-properties", options.joinToString(","),
                 "--global-property", parts.joinToString(","),
             )
+        }
+        // The tool writes a whole Gradle project; only its sources are used.
+        files.sync {
+            from(temporaryDir.resolve("src/commonMain/kotlin"))
+            into(output)
         }
     }
 }
