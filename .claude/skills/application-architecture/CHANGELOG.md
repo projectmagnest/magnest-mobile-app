@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-29 — capture, amend
+- PRJ-NET-03: changes are never sent again by the HTTP client (a lost answer while hiding was told as "its images stay in the library")
 - PRJ-DATA-12: a page shows kept sections until the server has answered (MOB-LIB-13)
 - PRJ-DATA-14: a hidden collection and the trash (CORE-HID-6)
 - PRJ-DATA-13: hidden collections, `LibraryDoubt`, `LiveList.replace` (MOB-LIB-15)

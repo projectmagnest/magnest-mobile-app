@@ -241,17 +241,17 @@ private fun Menu(menu: CollectionMenu, isOpen: Boolean, intents: CollectionViewM
             }
             PageKind.Collection -> listOfNotNull(
                 MagnestMenuItem(
-                    stringResource(Res.string.collections_menu_edit),
-                    MagnestIcons.Edit,
-                    isEnabled = menu.canChange,
-                    onClick = intents::onEdit,
-                ),
-                MagnestMenuItem(
                     stringResource(Res.string.collections_section_new),
                     MagnestIcons.Plus,
                     isEnabled = menu.canChange,
                     onClick = intents::onNewSection,
                 ).takeIf { menu.hasSections },
+                MagnestMenuItem(
+                    stringResource(Res.string.collections_menu_edit),
+                    MagnestIcons.Edit,
+                    isEnabled = menu.canChange,
+                    onClick = intents::onEdit,
+                ),
                 menu.isHidden?.let { isHidden ->
                     MagnestMenuItem(
                         stringResource(if (isHidden) Res.string.collections_menu_show else Res.string.collections_menu_hide),

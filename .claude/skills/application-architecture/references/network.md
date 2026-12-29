@@ -131,6 +131,11 @@ payload DTOs. The envelope is an example: replace it in the envelope DTO file an
 when an endpoint without a body is called by a client that takes only JSON.
 <!-- origin: project -->
 
+**PRJ-NET-03** — Only GET and HEAD may be sent again by the HTTP client itself; `OkHttpConnections` turns that off for every other method.
+*Why:* OkHttp repeats a request when a kept connection breaks, although the server may already have acted. The app then gets the second
+answer ("0 images", "name taken") and never learns that one was lost, so PRJ-DATA-06 and 07 cannot work.
+<!-- origin: project -->
+
 **PRJ-NET-01** — Endpoints of the Magnest server are called through the classes generated in `:api-client`, created inside
 `api.exchange(onFailure) { server -> LibraryApi(server.baseUrl, this)… }`. The description in `api-client/openapi/` is a copy and is
 never edited; its README says where it comes from. A new tag is added to `apis` in `api-client/build.gradle.kts`. The tag "Items" does

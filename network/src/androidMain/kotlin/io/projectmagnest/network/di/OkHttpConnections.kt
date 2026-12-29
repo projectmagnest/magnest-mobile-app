@@ -29,11 +29,21 @@ internal class OkHttpConnections(private val dispatchers: DispatcherProvider) : 
         config {
             dispatcher(this@OkHttpConnections.dispatcher)
             connectionPool(pool)
+            // OkHttp sends a request again when a kept connection breaks, also when the server already has it. For a change that hides
+            // a lost answer: the second answer says "nothing to do" or "name taken". Whoever sent the change finds out what happened.
+            addInterceptor { chain ->
+                val isRead = chain.request().method in READS
+                (if (isRead) chain else chain.withRetryOnConnectionFailure(false)).proceed(chain.request())
+            }
             addNetworkInterceptor { chain ->
                 chain.connection()?.let { sockets += it.socket() }
                 chain.proceed(chain.request())
             }
         }
+    }
+
+    private companion object {
+        val READS = setOf("GET", "HEAD")
     }
 
     override suspend fun dropAll() = withContext(dispatchers.io) {
