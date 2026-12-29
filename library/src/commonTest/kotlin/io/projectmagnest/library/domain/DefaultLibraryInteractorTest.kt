@@ -7,6 +7,7 @@ import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.OpenedGridHolder
 import io.projectmagnest.content.ContentSession
 import io.projectmagnest.content.ContentSource
@@ -85,6 +86,7 @@ class DefaultLibraryInteractorTest {
 
 /** Reading only. */
 private object NoEdits : CollectionEditor, EditActions, CompressActions {
+    override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override val running = MutableStateFlow<RunningCompression?>(null)
     override suspend fun estimateCompression(ids: List<String>) = error("not used")
     override suspend fun compressImage(id: String) = error("not used")

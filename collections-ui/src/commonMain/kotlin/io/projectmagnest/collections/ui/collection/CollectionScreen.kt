@@ -14,6 +14,7 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
 import io.projectmagnest.libui.ui.compose.uikit.MagnestMenu
 import io.projectmagnest.libui.ui.compose.statusbar.StatusBarAction
 import io.projectmagnest.collections.ui.form.CollectionFormSheet
+import io.projectmagnest.collections.ui.form.SectionFormSheet
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +53,8 @@ import io.projectmagnest.collectionsui.resources.collections_unsorted
 import io.projectmagnest.collectionsui.resources.collections_unsorted_empty_message
 import io.projectmagnest.collectionsui.resources.collections_unsorted_empty_title
 import io.projectmagnest.collectionsui.resources.collections_section_count
+import io.projectmagnest.collectionsui.resources.collections_section_menu
+import io.projectmagnest.collectionsui.resources.collections_section_new
 import io.projectmagnest.collectionsui.resources.collections_section_empty_message
 import io.projectmagnest.collectionsui.resources.collections_section_empty_title
 import io.projectmagnest.collectionsui.resources.collections_section_gone_action
@@ -108,7 +111,7 @@ fun CollectionScreen(
         else -> header?.name.orEmpty()
     }
     val currentOnBack by rememberUpdatedState(onBack)
-    val more = stringResource(Res.string.collections_menu)
+    val more = stringResource(if (section == null) Res.string.collections_menu else Res.string.collections_section_menu)
     var isMenuOpen by remember { mutableStateOf(false) }
     val hasMenu = uiState.menu != null
     val selection by viewModel.selection.state.collectAsStateWithLifecycle()
@@ -151,7 +154,14 @@ fun CollectionScreen(
             open,
             gridReturn,
             gridSelection,
-            SectionActions(viewModel::onSectionsToggled, viewModel::onRetry, onOpenSection),
+            SectionActions(
+                viewModel::onSectionsToggled,
+                viewModel::onRetry,
+                onOpenSection,
+                viewModel::onRenameSection,
+                viewModel::onDeleteSection,
+            )
+                .takeIf { !selection.isActive },
         )
         val onAddImages = rememberAddImages(uiState.id, header?.name)
         // The sheet needs the name. Also without a connection: the images wait in the upload queue.
@@ -171,41 +181,53 @@ fun CollectionScreen(
                     val items = listOf(compressSelectedMenuItem(selection, viewModel.selection))
                     MagnestMenu(isMenuOpen, items, onDismiss = { isMenuOpen = false })
                 } else {
-                    Menu(menu, isMenuOpen, viewModel::onEdit, viewModel.selection::onStarted, viewModel::onMoveToTrash) {
-                        isMenuOpen = false
-                    }
+                    Menu(menu, isMenuOpen, viewModel, viewModel.selection::onStarted) { isMenuOpen = false }
                 }
             }
         }
     }
     uiState.form?.let { CollectionFormSheet(it, viewModel) }
+    uiState.sectionForm?.let { SectionFormSheet(it, header?.name.orEmpty(), viewModel) }
 }
 
 @Composable
-private fun Menu(
-    menu: CollectionMenu,
-    isOpen: Boolean,
-    onEdit: () -> Unit,
-    onSelect: () -> Unit,
-    onTrash: () -> Unit,
-    onDismiss: () -> Unit,
-) = MagnestMenu(
-    isOpen = isOpen,
-    items = listOfNotNull(
-        MagnestMenuItem(stringResource(Res.string.collections_menu_edit), MagnestIcons.Edit, isEnabled = menu.canChange, onClick = onEdit)
-            .takeIf { menu.isCollection },
-        selectImagesMenuItem(menu.canSelect, onSelect),
-        MagnestMenuItem(
-            stringResource(Res.string.collections_menu_trash),
-            MagnestIcons.Trash,
-            isDestructive = true,
-            isEnabled = menu.canChange,
-            onClick = onTrash,
-        ).takeIf { menu.isCollection },
-    ),
-    onDismiss = onDismiss,
-    note = if (menu.canChange || !menu.isCollection) null else stringResource(Res.string.collections_menu_offline),
-)
+private fun Menu(menu: CollectionMenu, isOpen: Boolean, intents: CollectionViewModelContract, onSelect: () -> Unit, onDismiss: () -> Unit) {
+    val select = selectImagesMenuItem(menu.canSelect, onSelect)
+    MagnestMenu(
+        isOpen = isOpen,
+        items = when (menu.kind) {
+            PageKind.Unsorted -> listOf(select)
+            PageKind.Section -> {
+                val (rename, delete) = sectionMenuItems(menu.canChange, { intents.onRenameSection() }, { intents.onDeleteSection() })
+                listOf(rename, select, delete)
+            }
+            PageKind.Collection -> listOfNotNull(
+                MagnestMenuItem(
+                    stringResource(Res.string.collections_menu_edit),
+                    MagnestIcons.Edit,
+                    isEnabled = menu.canChange,
+                    onClick = intents::onEdit,
+                ),
+                MagnestMenuItem(
+                    stringResource(Res.string.collections_section_new),
+                    MagnestIcons.Plus,
+                    isEnabled = menu.canChange,
+                    onClick = intents::onNewSection,
+                ).takeIf { menu.hasSections },
+                select,
+                MagnestMenuItem(
+                    stringResource(Res.string.collections_menu_trash),
+                    MagnestIcons.Trash,
+                    isDestructive = true,
+                    isEnabled = menu.canChange,
+                    onClick = intents::onMoveToTrash,
+                ),
+            )
+        },
+        onDismiss = onDismiss,
+        note = if (menu.canChange || menu.kind == PageKind.Unsorted) null else stringResource(Res.string.collections_menu_offline),
+    )
+}
 
 @Composable
 private fun CollectionContent(
@@ -217,7 +239,7 @@ private fun CollectionContent(
     onOpen: (id: String) -> Unit,
     gridReturn: GridReturn,
     selection: GridSelection? = null,
-    sections: SectionActions = SectionActions({}, {}, {}),
+    sections: SectionActions? = null,
 ) {
     val header = uiState.header
     val section = uiState.section

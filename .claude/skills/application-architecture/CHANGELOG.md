@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-29 — capture, amend
+- PRJ-DATA-07: `SectionEditor` (CORE-SEC-4, 7, 8)
 - PRJ-DATA-12: grids of sections, `ContentChanges.onPlaced`; PRJ-DATA-02: `SectionLists` (MOB-LIB-14)
 - PRJ-SRV-15: `ServerVersion`, features that only a later API has (MOB-LIB-14, 15)
 - PRJ-NET-01: `optionalFields`, so that a client from a later description still reads the answers of an older server

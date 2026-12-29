@@ -58,7 +58,7 @@ class CollectionViewModelTest {
         interactor.answerImages(0..1)
 
         assertEquals(
-            CollectionUxState(null, CollectionHeader("", 2, null), vm.body, CollectionMenu(canChange = false, isCollection = false)),
+            CollectionUxState(null, CollectionHeader("", 2, null), vm.body, CollectionMenu(canChange = false, kind = PageKind.Unsorted)),
             vm.uiState.value,
         )
         assertEquals(listOf<ImageGrid>(ImageGrid.Unsorted), interactor.imageLoads.map { it.first })

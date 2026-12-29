@@ -11,6 +11,7 @@ import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.RemoveImagesResult
 import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import io.projectmagnest.item.domain.export.SharedImage
@@ -160,6 +161,7 @@ internal class FakeItemInteractor : ItemInteractor {
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
     override suspend fun countInCollections(ids: List<String>) = error("not used")
+    override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit

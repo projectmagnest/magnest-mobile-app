@@ -214,4 +214,16 @@
         <item quantity="one">Compressing: %1$d of %2$d image</item>
         <item quantity="other">Compressing: %1$d of %2$d images</item>
     </plurals>
+    <plurals name="editing_section_deleted">
+        <item quantity="one">“%1$s” deleted. Its %2$d image is back under Not in a section.</item>
+        <item quantity="other">“%1$s” deleted. Its %2$d images are back under Not in a section.</item>
+    </plurals>
+    <string name="editing_section_deleted_empty">“%1$s” deleted.</string>
+    <string name="editing_section_deleted_unknown">“%1$s” deleted. Its images are back under Not in a section.</string>
+    <string name="editing_section_delete_failed">“%1$s” was not deleted.</string>
+    <string name="editing_section_delete_unknown">The connection was lost, so it is not known yet whether “%1$s” was deleted.</string>
+    <string name="editing_section_restored">“%1$s” is back.</string>
+    <string name="editing_section_restore_failed">“%1$s” was not put back.</string>
+    <string name="editing_section_restore_gone">“%1$s” can no longer be put back. Its images are under Not in a section.</string>
+    <string name="editing_section_restore_unknown">The connection was lost, so it is not known yet whether “%1$s” is back.</string>
 </resources>

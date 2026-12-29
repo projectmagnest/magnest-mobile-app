@@ -22,6 +22,7 @@ import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.SectionEditor
 import io.projectmagnest.content.SectionLists
 import io.projectmagnest.content.SectionResult
 import io.projectmagnest.content.SectionsResult
@@ -44,9 +45,15 @@ class DefaultCollectionsInteractor internal constructor(
     private val opened: OpenedGridHolder,
     session: ContentSession,
     editor: CollectionEditor,
+    sectionEditor: SectionEditor,
     actions: EditActions,
     compressing: CompressActions,
-) : CollectionsInteractor, ContentSession by session, CollectionEditor by editor, EditActions by actions, CompressActions by compressing {
+) : CollectionsInteractor,
+    ContentSession by session,
+    CollectionEditor by editor,
+    SectionEditor by sectionEditor,
+    EditActions by actions,
+    CompressActions by compressing {
 
     override val changes: StateFlow<ChangedContent> = contentChanges.state
 

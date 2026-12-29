@@ -6,6 +6,8 @@ import io.projectmagnest.images.ui.ImageTile
 import io.projectmagnest.libcommon.paging.PagingState
 import io.projectmagnest.collections.ui.form.CollectionForm
 import io.projectmagnest.collections.ui.form.CollectionFormIntents
+import io.projectmagnest.collections.ui.form.SectionForm
+import io.projectmagnest.collections.ui.form.SectionFormIntents
 import kotlinx.coroutines.flow.StateFlow
 
 /** What is known about the collection itself. For Unsorted only the number counts. */
@@ -37,6 +39,7 @@ enum class OutsideSections {
 /**
  * The sections of the collection, above its other images (CORE-SEC-1, 2).
  *
+ * @param canChange see [CollectionMenu.canChange].
  * @param isOpen all of them are shown, not only the first rows.
  * @param hasFailed there are sections, but they could not be loaded.
  * @param imagesOutside `null` until it is known.
@@ -44,6 +47,7 @@ enum class OutsideSections {
 data class SectionGrid(
     val cards: List<SectionCard>,
     val isOpen: Boolean = false,
+    val canChange: Boolean = true,
     val hasFailed: Boolean = false,
     val outside: OutsideSections = OutsideSections.Images,
     val imagesOutside: Int? = null,
@@ -96,6 +100,7 @@ data class CollectionUxState(
     val body: CollectionBody = CollectionBody.Loading,
     val menu: CollectionMenu? = null,
     val form: CollectionForm? = null,
+    val sectionForm: SectionForm? = null,
     val isTrashed: Boolean = false,
     val section: SectionHeader? = null,
     val grid: ImageGrid = ImageGrid.Unsorted,
@@ -104,11 +109,19 @@ data class CollectionUxState(
 /**
  * @param canChange `false`: the server is not reached.
  * @param canSelect there are images.
- * @param isCollection `false` for Unsorted, which can neither be changed nor deleted.
+ * @param hasSections the server knows sections: a new one can be added.
  */
-data class CollectionMenu(val canChange: Boolean, val canSelect: Boolean = true, val isCollection: Boolean = true)
+data class CollectionMenu(
+    val canChange: Boolean,
+    val canSelect: Boolean = true,
+    val kind: PageKind = PageKind.Collection,
+    val hasSections: Boolean = false,
+)
 
-interface CollectionViewModelContract : CollectionFormIntents {
+/** [Unsorted] can neither be changed nor deleted. */
+enum class PageKind { Unsorted, Collection, Section }
+
+interface CollectionViewModelContract : CollectionFormIntents, SectionFormIntents {
     val uiState: StateFlow<CollectionUxState>
 
     /** Selecting several images, and what can be done with them. */
@@ -124,6 +137,14 @@ interface CollectionViewModelContract : CollectionFormIntents {
     fun onSectionsToggled()
 
     fun onEdit()
+
+    fun onNewSection()
+
+    /** @param id of the section on a card; `null` on the page of a section: that one. */
+    fun onRenameSection(id: String? = null)
+
+    /** Like [onMoveToTrash], for a section. @param id see [onRenameSection]. */
+    fun onDeleteSection(id: String? = null)
 
     /** At once, and it can be taken back: the app says so on every screen. */
     fun onMoveToTrash()

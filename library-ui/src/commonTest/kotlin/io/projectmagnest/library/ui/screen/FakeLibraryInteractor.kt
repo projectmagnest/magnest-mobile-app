@@ -4,6 +4,7 @@ import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +80,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     override suspend fun restoreCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
     override val running = MutableStateFlow<RunningCompression?>(null)

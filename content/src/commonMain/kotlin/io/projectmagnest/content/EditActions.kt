@@ -7,6 +7,8 @@ import kotlin.time.Instant
 sealed interface EditAction {
     data class TrashCollection(val id: String, val name: String) : EditAction
     data class RestoreCollection(val id: String, val name: String) : EditAction
+    data class DeleteSection(val collectionId: String, val section: NamedSection) : EditAction
+    data class RestoreSection(val collectionId: String, val section: NamedSection) : EditAction
 
     /**
      * @param inCollections see [EditNotice.ImagesTrashed].
@@ -52,6 +54,12 @@ sealed interface EditNotice {
 
     /** @param oldName another one than [name] when that was taken meanwhile. */
     data class CollectionRestored(val name: String, val oldName: String) : EditNotice
+
+    /** Offers "Undo". @param imagesBack how many images are in no section now; `null` when it is not known. */
+    data class SectionDeleted(val collectionId: String, val section: NamedSection, val imagesBack: Long?) : EditNotice
+
+    /** @param oldName see [CollectionRestored]. */
+    data class SectionRestored(val name: String, val oldName: String) : EditNotice
 
     /**
      * Offers "Undo".
@@ -114,6 +122,9 @@ interface EditActions {
 
     /** Returns whether it is done. If not, a notice says why. */
     suspend fun moveCollectionToTrash(id: String, name: String): Boolean
+
+    /** For good after an hour; its images stay in the collection. Like [moveCollectionToTrash]. */
+    suspend fun removeSection(collectionId: String, section: NamedSection): Boolean
 
     /** @param inCollections in how many collections the one image is; `null` to look it up. */
     suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int? = null, onProgress: (Int) -> Unit = {}): Set<String>

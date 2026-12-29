@@ -2,6 +2,8 @@ package io.projectmagnest.collections.ui.screen
 
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
+import io.projectmagnest.content.SaveSectionResult
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
 import io.projectmagnest.collections.domain.CollectionsInteractor
@@ -120,6 +122,24 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
         trashed += name
         return trashing.await()
     }
+
+    /** Changes of sections: what was asked, and the answer to the next one. */
+    val sectionEdits = mutableListOf<String>()
+    var sectionAnswer = CompletableDeferred<SaveSectionResult>()
+
+    private suspend fun edited(what: String): SaveSectionResult {
+        sectionEdits += what
+        return sectionAnswer.await().also { sectionAnswer = CompletableDeferred() }
+    }
+    override suspend fun createSection(collectionId: String, name: String) = edited("create $name")
+    override suspend fun renameSection(collectionId: String, id: String, base: String, name: String) = edited("rename $id $base > $name")
+    override suspend fun checkSection(collectionId: String, id: String?, name: String) = edited("check $id $name")
+    override suspend fun removeSection(collectionId: String, section: NamedSection): Boolean {
+        sectionEdits += "remove ${section.name}"
+        return trashing.await()
+    }
+    override suspend fun deleteSection(collectionId: String, id: String) = error("not used")
+    override suspend fun restoreSection(collectionId: String, id: String) = error("not used")
     override suspend fun collectionNames() = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")

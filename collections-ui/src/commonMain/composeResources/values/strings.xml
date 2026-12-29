@@ -71,4 +71,15 @@
     <string name="collections_section_gone_message">It was deleted, for example in the web app. Its images are still in “%1$s”.</string>
     <string name="collections_section_gone_message_unnamed">It was deleted, for example in the web app. Its images are still in the collection.</string>
     <string name="collections_section_gone_action">Back to the collection</string>
+    <string name="collections_section_new">New section</string>
+    <string name="collections_section_rename">Rename section</string>
+    <string name="collections_section_delete">Delete section</string>
+    <string name="collections_section_menu">More actions for this section</string>
+    <string name="collections_section_open_menu">Show the actions for this section</string>
+    <string name="collections_section_form_new">New section in %1$s</string>
+    <string name="collections_section_form_rename">Rename section</string>
+    <string name="collections_section_form_create">Create</string>
+    <string name="collections_section_form_leaving">The name of the section is not saved yet.</string>
+    <string name="collections_section_form_gone">Not saved: the section or its collection was deleted in the meantime.</string>
+    <string name="collections_section_name_taken">This collection already has a section with this name.</string>
 </resources>

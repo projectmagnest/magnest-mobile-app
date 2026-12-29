@@ -142,6 +142,16 @@ class ContentChanges {
         return copy(placed = placed + (collectionId to places - ids.toSet()))
     }
 
+    /** Its images are in no section now. Which ones these are, the server lists. */
+    fun onSectionDeleted(collectionId: String, id: String) = change(listOf(id)) { copy(gone = gone + id).forgetPlacesIn(collectionId, id) }
+
+    /** It is back, and those of its images that were in no section meanwhile are in it again. */
+    fun onSectionRestored(collectionId: String, id: String) =
+        change(listOf(id)) { copy(gone = gone - id).forgetPlacesIn(collectionId, section = null) }
+
+    private fun ChangedContent.forgetPlacesIn(collectionId: String, section: String?) =
+        forgetPlaces(collectionId, placed[collectionId].orEmpty().filterValues { it == section }.keys)
+
     /** They were taken out of the collection. Whether they are in Unsorted now, only the server knows. */
     fun onTakenOut(collectionId: String, ids: Collection<String>) = onLeft(ImageGrid.Collection(collectionId), ids)
 

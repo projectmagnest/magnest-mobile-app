@@ -22,6 +22,10 @@ the number, in the order of the web app. The first two rows are there at once, "
 a section", are the images that are in none. A tap on a card opens the page of the section; its bar says "Mountains › Peaks · 14 images", and
 swiping through its images stays inside it. A server older than 0.1.0-alpha.4 knows no sections: a collection shows all its images, as before.
 
+"New section" in the "…" menu of a collection adds one. "Rename section" and "Delete section" are in the menu of the section's page, and a
+long press on its card opens the same menu. A deleted section does not go to the trash: its images stay in the collection, in no section. "Undo" in
+the message brings it back with its images, for 8 seconds.
+
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
 trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
 
@@ -60,6 +64,11 @@ The images of a collection need the server. Without it, the name and the number 
 | 22 | The sections do not load, but the images do | The images, and "The sections could not be loaded." with "Try again" | `CollectionSectionsTest` |
 | 23 | The section is deleted on the web while it is open | "This section no longer exists", its images are still in the collection, with the way there | `CollectionSectionsTest`, `ApiImageListsTest` |
 | 24 | An older server | All images, no cards. After its update they appear, without a new start of the app | `CollectionSectionsTest` |
+| 25 | The name of a section is empty, longer than 100 characters, or taken in this collection, in any spelling of capitals | The field says so, the text stays. "Unsorted" is allowed here | `SectionFormTest`, `DefaultSectionEditorTest` |
+| 26 | The section was renamed on the web while it is renamed here | "Keep mine" or "Use the other" | `SectionFormTest`, `DefaultSectionEditorTest` |
+| 27 | "Delete section" | No question. "“Peaks” deleted. Its 14 images are back under Not in a section." with "Undo" for 8 seconds. From its page, back to the collection | `DefaultEditActionsTest`, `SectionFormTest` |
+| 28 | "Undo", and the name was taken meanwhile | It comes back with a number: "Restored as …" | `DefaultEditActionsTest` |
+| 29 | The answer to a change of a section is lost | As for collections, see 18 | `DefaultSectionEditorTest`, `DefaultEditActionsTest` |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.
@@ -69,7 +78,7 @@ their column after a change, because the grid places them by itself.
 1. `ApiCollectionLists` asks for the collections, the counts and the newest images of Unsorted at the same time. The first page is complete
    or fails as a whole.
 2. `CollectionsViewModel` shows `kept(owner)` first; the server's first page replaces it.
-3. `CollectionEditor` (`:content`) creates, changes, trashes and restores; `CollectionFormEditing` holds what was typed in the `SavedStateHandle`.
+3. `CollectionEditor` and `SectionEditor` (`:content`) create, change, delete and restore; `CollectionFormEditing` holds what was typed in the `SavedStateHandle`.
 4. `EditActions` (`:content`) trashes and undoes in the scope of the app, so the message outlives the screen; the host shows it (`EditMessages`).
 5. The page of a section is a `CollectionViewModel` with a `sectionId`. `ImageGrid` says which images a page shows: `Collection`,
    `OutsideSections` or `Section`; `SectionLists` (`:content`) reads all sections of a collection.
@@ -81,6 +90,6 @@ their column after a change, because the grid places them by itself.
 | Screen states | `CollectionsViewModelTest` |
 | Inside a collection | `CollectionViewModelTest` |
 | Sections | `CollectionSectionsTest`, `ApiSectionListsTest`, `ImageRouteTest` |
-| Creating and changing | `CollectionFormTest`, `DefaultCollectionEditorTest` |
+| Creating and changing | `CollectionFormTest`, `DefaultCollectionEditorTest`, `SectionFormTest`, `DefaultSectionEditorTest` |
 | Trash and "Undo" | `DefaultEditActionsTest` |
 | What stays and what is deleted | `DefaultCollectionsInteractorTest` |

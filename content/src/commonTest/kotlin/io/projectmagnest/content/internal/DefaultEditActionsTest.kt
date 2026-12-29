@@ -11,6 +11,7 @@ import io.projectmagnest.content.ImageDetailsSource
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageDetails
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ImageTexts
 import io.projectmagnest.content.ImageEditor
 import io.projectmagnest.auth.SessionOwner
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -83,6 +85,8 @@ class DefaultEditActionsTest {
 
     private val images = FakeImages()
     private val server = FakeCollections().apply { put("m", CollectionTexts("Mountains"), images = 2) }
+    private val sections = FakeSections().apply { put("p", "Peaks", images = 14) }
+    private val peaks = NamedSection("p", "Peaks")
     private val trash = FakeTrash()
     private val compression = FakeCompression()
     private val changes = ContentChanges()
@@ -93,6 +97,8 @@ class DefaultEditActionsTest {
             images,
             DefaultCollectionEditor(server, server, changes, scope),
             server,
+            DefaultSectionEditor(sections, sections, changes, scope),
+            sections,
             details,
             TrashEditor(trash, trash, changes),
             trash,
@@ -113,6 +119,39 @@ class DefaultEditActionsTest {
         press()
         assertEquals(EditNotice.CollectionRestored("Mountains", "Mountains"), notice)
         assertEquals(emptySet(), server.trashed)
+    }
+
+    /** CORE-SEC-8. */
+    @Test
+    fun `a deleted section can be taken back`() = runTest {
+        assertTrue(actions.removeSection("m", peaks))
+        assertEquals(EditNotice.SectionDeleted("m", peaks, 14), notice)
+
+        sections.put("q", "Peaks")
+        press()
+        assertEquals(EditNotice.SectionRestored("Peaks 2", "Peaks"), notice)
+        assertEquals(setOf("q", "p"), sections.sections.keys)
+    }
+
+    @Test
+    fun `whether a section was deleted is found out as soon as the server answers`() = runTest {
+        sections.loses = true
+        sections.canRead = false
+        session.contact.value = ServerContact(1, isLost = true)
+        assertFalse(actions.removeSection("m", peaks))
+        assertFalse(assertIs<EditNotice.NotDone>(notice).canRetry)
+
+        sections.loses = false
+        sections.canRead = true
+        session.contact.value = ServerContact(2)
+        assertEquals(EditNotice.SectionDeleted("m", peaks, null), notice)
+    }
+
+    @Test
+    fun `a section that is deleted already needs no message`() = runTest {
+        sections.sections.clear()
+        assertFalse(actions.removeSection("m", peaks))
+        assertNull(notice)
     }
 
     @Test

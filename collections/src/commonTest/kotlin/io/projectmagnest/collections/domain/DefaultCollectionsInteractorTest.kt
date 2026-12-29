@@ -3,6 +3,7 @@ package io.projectmagnest.collections.domain
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import kotlin.time.Instant
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.EditActions
@@ -24,6 +25,7 @@ import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.SectionEditor
 import io.projectmagnest.content.SectionLists
 import io.projectmagnest.content.SectionResult
 import io.projectmagnest.content.SectionsResult
@@ -100,6 +102,7 @@ class DefaultCollectionsInteractorTest {
             changes,
             OpenedGridHolder(),
             session,
+            NoEdits,
             NoEdits,
             NoEdits,
             NoEdits,
@@ -247,7 +250,13 @@ private class FakeAuth(state: AuthState) : AuthManager {
 }
 
 /** Reading only. */
-private object NoEdits : CollectionEditor, EditActions, CompressActions {
+private object NoEdits : CollectionEditor, SectionEditor, EditActions, CompressActions {
+    override suspend fun createSection(collectionId: String, name: String) = error("not used")
+    override suspend fun renameSection(collectionId: String, id: String, base: String, name: String) = error("not used")
+    override suspend fun checkSection(collectionId: String, id: String?, name: String) = error("not used")
+    override suspend fun deleteSection(collectionId: String, id: String) = error("not used")
+    override suspend fun restoreSection(collectionId: String, id: String) = error("not used")
+    override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override val running = MutableStateFlow<RunningCompression?>(null)
     override suspend fun estimateCompression(ids: List<String>) = error("not used")
     override suspend fun compressImage(id: String) = error("not used")

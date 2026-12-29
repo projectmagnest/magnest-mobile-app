@@ -79,6 +79,15 @@ import io.projectmagnest.editing.resources.editing_restore_failed
 import io.projectmagnest.editing.resources.editing_restore_gone
 import io.projectmagnest.editing.resources.editing_restore_unknown
 import io.projectmagnest.editing.resources.editing_retry
+import io.projectmagnest.editing.resources.editing_section_deleted
+import io.projectmagnest.editing.resources.editing_section_deleted_empty
+import io.projectmagnest.editing.resources.editing_section_deleted_unknown
+import io.projectmagnest.editing.resources.editing_section_delete_failed
+import io.projectmagnest.editing.resources.editing_section_delete_unknown
+import io.projectmagnest.editing.resources.editing_section_restored
+import io.projectmagnest.editing.resources.editing_section_restore_failed
+import io.projectmagnest.editing.resources.editing_section_restore_gone
+import io.projectmagnest.editing.resources.editing_section_restore_unknown
 import io.projectmagnest.editing.resources.editing_signed_out
 import io.projectmagnest.editing.resources.editing_trash_failed
 import io.projectmagnest.editing.resources.editing_trash_unknown
@@ -134,6 +143,12 @@ private fun ShownNotice.toMessage(): BottomMessageData {
         is EditNotice.CollectionRestored -> {
             val isSame = notice.name == notice.oldName
             val text = if (isSame) Res.string.editing_collection_restored else Res.string.editing_collection_restored_as
+            BottomMessageData(number, stringResource(text, notice.name))
+        }
+        is EditNotice.SectionDeleted -> BottomMessageData(number, notice.text(), undo)
+        is EditNotice.SectionRestored -> {
+            val isSame = notice.name == notice.oldName
+            val text = if (isSame) Res.string.editing_section_restored else Res.string.editing_collection_restored_as
             BottomMessageData(number, stringResource(text, notice.name))
         }
         is EditNotice.ImagesTrashed -> BottomMessageData(number, notice.text(), undo)
@@ -225,6 +240,16 @@ private fun ShownNotice.toMessage(): BottomMessageData {
 private fun counted(text: PluralStringResource, count: Int) = pluralStringResource(text, count, count)
 
 @Composable
+private fun EditNotice.SectionDeleted.text(): String {
+    val count = imagesBack?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
+    return when (count) {
+        null -> stringResource(Res.string.editing_section_deleted_unknown, section.name)
+        0 -> stringResource(Res.string.editing_section_deleted_empty, section.name)
+        else -> pluralStringResource(Res.plurals.editing_section_deleted, count, section.name, count)
+    }
+}
+
+@Composable
 private fun EditNotice.ImagesTrashed.text(): String {
     val count = ids.size
     if (count < asked) return stringResource(Res.string.editing_images_partly_trashed, count, asked)
@@ -257,6 +282,18 @@ private val TakeOutTexts = NotDoneTexts(Res.plurals.editing_images_take_out_fail
 private fun EditNotice.NotDone.text(): String = when (val action = action) {
     is EditAction.TrashCollection -> collectionText(action.name, isTrash = true)
     is EditAction.RestoreCollection -> collectionText(action.name, isTrash = false)
+    is EditAction.DeleteSection -> if (reason.isKnown) {
+        listOfNotNull(stringResource(Res.string.editing_section_delete_failed, action.section.name), reason.why()).joinToString(" ")
+    } else {
+        stringResource(Res.string.editing_section_delete_unknown, action.section.name)
+    }
+    is EditAction.RestoreSection -> when {
+        !reason.isKnown -> stringResource(Res.string.editing_section_restore_unknown, action.section.name)
+        reason.failure == ListFailure.SectionGone -> stringResource(Res.string.editing_section_restore_gone, action.section.name)
+        reason.failure == ListFailure.Gone -> stringResource(Res.string.editing_collection_gone)
+        else ->
+            listOfNotNull(stringResource(Res.string.editing_section_restore_failed, action.section.name), reason.why()).joinToString(" ")
+    }
     is EditAction.TrashImages -> imagesText(TrashTexts, action.ids.size)
     is EditAction.RestoreImages -> imagesText(RestoreTexts, action.ids.size)
     is EditAction.AddImages -> imagesText(AddTexts, action.ids.size)

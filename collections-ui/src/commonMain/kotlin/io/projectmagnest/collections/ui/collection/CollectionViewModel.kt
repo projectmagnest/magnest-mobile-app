@@ -1,11 +1,14 @@
 package io.projectmagnest.collections.ui.collection
 
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.editing.ImageSelecting
 import io.projectmagnest.content.texts
 import io.projectmagnest.content.CollectionField
 import io.projectmagnest.collections.ui.form.CollectionFormEditing
+import io.projectmagnest.collections.ui.form.SectionForm
+import io.projectmagnest.collections.ui.form.SectionFormEditing
 import io.projectmagnest.collections.ui.form.CollectionForm
 import io.projectmagnest.content.ChangedContent
 import androidx.lifecycle.SavedStateHandle
@@ -119,6 +122,16 @@ class CollectionViewModel(
         onSaved = { mState.upd { copy(entry = it) } },
     )
 
+    private val sectionEditing = SectionFormEditing(
+        viewModelScope,
+        savedState,
+        // Never opened in Unsorted.
+        id.orEmpty(),
+        interactor,
+        canEdit = { mState.value.canEdit },
+        onSaved = { mState.upd { withSaved(it) } },
+    )
+
     private val selecting = ImageSelecting(
         viewModelScope,
         savedState,
@@ -129,11 +142,18 @@ class CollectionViewModel(
     )
     override val selection: SelectionContract = selecting
 
-    override val uiState: StateFlow<CollectionUxState> = combine(mState, list.state, interactor.changes, editing.form, ::toUxState)
+    override val uiState: StateFlow<CollectionUxState> = combine(
+        mState,
+        list.state,
+        interactor.changes,
+        editing.form,
+        sectionEditing.form,
+        ::toUxState,
+    )
         .stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
-            toUxState(mState.value, list.state.value, interactor.changes.value, editing.form.value),
+            toUxState(mState.value, list.state.value, interactor.changes.value, editing.form.value, sectionEditing.form.value),
         )
 
     init {
@@ -141,7 +161,10 @@ class CollectionViewModel(
         viewModelScope.launch {
             interactor.contact.collect {
                 list.onContact(it)
-                if (!it.isLost) editing.onServerReached()
+                if (!it.isLost) {
+                    editing.onServerReached()
+                    sectionEditing.onServerReached()
+                }
             }
         }
         viewModelScope.launch {
@@ -246,6 +269,59 @@ class CollectionViewModel(
         }
     }
 
+    /** At once; the server's order follows. */
+    private fun State.withSaved(saved: Section): State {
+        val others = sections.orEmpty()
+        return copy(
+            section = if (saved.id == sectionId) saved else section,
+            sections = if (others.any { it.id == saved.id }) {
+                others.map {
+                    if (it.id ==
+                        saved.id
+                    ) {
+                        saved
+                    } else {
+                        it
+                    }
+                }
+            } else {
+                listOf(saved) + others
+            },
+        )
+    }
+
+    override fun onNewSection() {
+        if (mState.value.canChange) sectionEditing.open()
+    }
+
+    /** @param id `null`: the one whose page this is. */
+    private fun State.sectionBy(id: String?): NamedSection? {
+        val found = if (id == null) section else sections?.find { it.id == id }
+        return found?.takeIf { canEdit && !isMovingToTrash }?.let { NamedSection(it.id, it.name) }
+    }
+
+    override fun onRenameSection(id: String?) {
+        mState.value.sectionBy(id)?.let(sectionEditing::open)
+    }
+
+    override fun onDeleteSection(id: String?) {
+        val collectionId = this.id ?: return
+        val section = mState.value.sectionBy(id) ?: return
+        val isThisPage = section.id == sectionId
+        if (isThisPage) mState.upd { copy(isMovingToTrash = true) }
+        viewModelScope.launch {
+            val isDone = interactor.removeSection(collectionId, section)
+            if (isThisPage) mState.upd { copy(isMovingToTrash = false, isTrashed = isDone) }
+        }
+    }
+
+    override fun onSectionNameChanged(name: String) = sectionEditing.onSectionNameChanged(name)
+    override fun onSectionSaved() = sectionEditing.onSectionSaved()
+    override fun onSectionConflictSolved(keepMine: Boolean) = sectionEditing.onSectionConflictSolved(keepMine)
+    override fun onSectionFormClosed() = sectionEditing.onSectionFormClosed()
+    override fun onSectionFormKept() = sectionEditing.onSectionFormKept()
+    override fun onSectionFormDiscarded() = sectionEditing.onSectionFormDiscarded()
+
     private val State.canChange get() = canEdit && isEntryNew && !isMovingToTrash
 
     override fun onOpen() {
@@ -264,21 +340,33 @@ class CollectionViewModel(
         live: LiveListState<ServerImage, ListFailure>,
         changes: ChangedContent,
         form: CollectionForm?,
+        sectionForm: SectionForm?,
     ): CollectionUxState {
         val body = if (state.source == null) CollectionBody.Loading else body(state, live, changes)
         return CollectionUxState(
             id = id,
             header = state.entry?.toHeader(),
             // Until the screen has closed: it was not deleted by somebody else.
-            body = if (state.isTrashed || (state.isMovingToTrash && body == CollectionBody.Gone)) CollectionBody.Loading else body,
+            body = if (state.isTrashed ||
+                (state.isMovingToTrash && (body == CollectionBody.Gone || body == CollectionBody.SectionGone))
+            ) {
+                CollectionBody.Loading
+            } else {
+                body
+            },
             menu = when {
-                id == null -> CollectionMenu(canChange = false, body is CollectionBody.Content, isCollection = false)
-                sectionId != null -> CollectionMenu(canChange = false, body is CollectionBody.Content, isCollection = false)
+                id == null -> CollectionMenu(canChange = false, body is CollectionBody.Content, PageKind.Unsorted)
+                sectionId != null -> CollectionMenu(state.sectionBy(null) != null, body is CollectionBody.Content, PageKind.Section)
                     .takeIf { id !in changes.gone && sectionId !in changes.gone }
                 id in changes.gone || state.entry == null -> null
-                else -> CollectionMenu(state.canChange, (body as? CollectionBody.Content)?.tiles?.isNotEmpty() == true)
+                else -> CollectionMenu(
+                    state.canChange,
+                    (body as? CollectionBody.Content)?.tiles?.isNotEmpty() == true,
+                    hasSections = state.grid is ImageGrid.OutsideSections,
+                )
             },
             form = form,
+            sectionForm = sectionForm,
             isTrashed = state.isTrashed,
             section = sectionId?.let { SectionHeader(it, state.section?.name, state.section?.imageCount?.toCount()) },
             grid = state.grid,
@@ -333,6 +421,7 @@ class CollectionViewModel(
                 )
             },
             isOpen = areSectionsOpen,
+            canChange = canEdit,
             hasFailed = hasFailed,
             outside = when {
                 !isEmpty -> OutsideSections.Images

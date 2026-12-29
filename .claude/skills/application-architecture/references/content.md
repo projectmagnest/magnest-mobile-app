@@ -62,7 +62,7 @@ entry's lifecycle cannot tell leaving from rotation.
 the change. *Why:* trashed content must not stay visible or readable in the phone's copies (MOB-LIB-12).
 <!-- origin: project -->
 
-**PRJ-DATA-07** — Collections are changed through `CollectionEditor`. A change that has begun is finished in the content scope (`finish`), also when
+**PRJ-DATA-07** — Collections are changed through `CollectionEditor`, their sections through `SectionEditor`. A change that has begun is finished in the content scope (`finish`), also when
 its screen closes. What offers "Undo" after its screen is gone goes through `EditActions`; the host shows its `editNotice` (`EditMessages`), no
 screen does. After an unknown outcome `EditActions`
 looks at the server and never carries the change out later by itself. The one change shown before the server confirmed it is the tick in the list of collections: it is marked as being saved and

@@ -11,7 +11,13 @@ import dev.zacsweers.metro.binding
 import kotlin.time.Instant
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageDetailsSource
+import io.projectmagnest.content.DeleteSectionResult
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
+import io.projectmagnest.content.RestoreSectionResult
+import io.projectmagnest.content.SectionEditor
+import io.projectmagnest.content.SectionLists
+import io.projectmagnest.content.SectionResult
 import io.projectmagnest.content.RemoveImagesResult
 import io.projectmagnest.content.AddImagesResult
 import io.projectmagnest.content.ImageEditor
@@ -52,6 +58,8 @@ class DefaultEditActions internal constructor(
     private val images: ImageEditor,
     private val collections: CollectionEditor,
     private val lists: CollectionLists,
+    private val sections: SectionEditor,
+    private val sectionLists: SectionLists,
     private val details: ImageDetailsSource,
     private val trash: TrashEditor,
     private val trashLists: TrashLists,
@@ -73,6 +81,9 @@ class DefaultEditActions internal constructor(
     }
 
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trashCollection(id, name) }
+
+    override suspend fun removeSection(collectionId: String, section: NamedSection): Boolean =
+        scope.finish { delete(EditAction.DeleteSection(collectionId, section)) }
 
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = scope.finish {
         // Before they are in the trash: afterwards nobody can tell.
@@ -152,10 +163,11 @@ class DefaultEditActions internal constructor(
         scope.launch {
             when (val notice = shown.notice) {
                 is EditNotice.CollectionTrashed -> restore(notice.id, notice.name)
+                is EditNotice.SectionDeleted -> restore(EditAction.RestoreSection(notice.collectionId, notice.section))
                 is EditNotice.ImagesTrashed -> restoreImages(notice.ids)
                 is EditNotice.NotDone -> perform(notice.action)
                 is EditNotice.ImagesTakenOut -> putBack(notice.collection, notice.addedAt)
-                is EditNotice.CollectionRestored, is EditNotice.ImagesRestored -> Unit
+                is EditNotice.CollectionRestored, is EditNotice.SectionRestored, is EditNotice.ImagesRestored -> Unit
                 is EditNotice.ImagesAdded, is EditNotice.ImagesPutBack -> Unit
                 is EditNotice.ImageBroughtBack, is EditNotice.ImagesDeleted -> Unit
                 is EditNotice.CollectionDeleted, is EditNotice.TrashEmptied -> Unit
@@ -176,6 +188,8 @@ class DefaultEditActions internal constructor(
         when (action) {
             is EditAction.TrashCollection -> trashCollection(action.id, action.name)
             is EditAction.RestoreCollection -> restore(action.id, action.name)
+            is EditAction.DeleteSection -> delete(action)
+            is EditAction.RestoreSection -> restore(action)
             is EditAction.TrashImages -> trashImages(action)
             is EditAction.RestoreImages -> restoreImages(action.ids)
             is EditAction.AddImages -> add(action)
@@ -312,6 +326,24 @@ class DefaultEditActions internal constructor(
         is RestoreCollectionResult.Failed -> false.also { notDone(EditAction.RestoreCollection(id, name), result.reason) }
     }
 
+    private suspend fun delete(action: EditAction.DeleteSection): Boolean =
+        when (val result = sections.deleteSection(action.collectionId, action.section.id)) {
+            is DeleteSectionResult.Deleted ->
+                true.also { show(EditNotice.SectionDeleted(action.collectionId, action.section, result.imagesBack)) }
+            is DeleteSectionResult.Failed -> false.also {
+                // The screen shows what is gone.
+                val isGone = result.reason.failure == ListFailure.SectionGone || result.reason.failure == ListFailure.Gone
+                if (!isGone) notDone(action, result.reason)
+            }
+        }
+
+    private suspend fun restore(action: EditAction.RestoreSection) {
+        when (val result = sections.restoreSection(action.collectionId, action.section.id)) {
+            is RestoreSectionResult.Restored -> show(EditNotice.SectionRestored(result.section.name, action.section.name))
+            is RestoreSectionResult.Failed -> notDone(action, result.reason)
+        }
+    }
+
     private fun notDone(action: EditAction, reason: EditFailure) {
         show(EditNotice.NotDone(action, reason))
         if (!reason.isKnown) scope.launch { findOut(action) }
@@ -356,6 +388,11 @@ class DefaultEditActions internal constructor(
                     collections.trashCollection(action.id)
                     show(EditNotice.CollectionTrashed(action.id, action.name))
                 }
+                action is EditAction.DeleteSection -> {
+                    // Asks once more, which tells every list.
+                    sections.deleteSection(action.collectionId, action.section.id)
+                    show(EditNotice.SectionDeleted(action.collectionId, action.section, imagesBack = null))
+                }
                 action is EditAction.TakeOutImages -> takeOut(action, wasDone = true)
                 // Only the first group was sent. Nothing is changed later by itself: the user is asked about the others.
                 action is EditAction.RestoreImages && action.ids.size > EditActions.IMAGES_AT_ONCE -> {
@@ -378,6 +415,8 @@ class DefaultEditActions internal constructor(
     private suspend fun isDone(action: EditAction): Boolean? = when (action) {
         is EditAction.TrashCollection -> exists(action.id)?.not()
         is EditAction.RestoreCollection -> exists(action.id)
+        is EditAction.DeleteSection -> sectionExists(action.collectionId, action.section.id)?.not()
+        is EditAction.RestoreSection -> sectionExists(action.collectionId, action.section.id)
         // A group is sent together: one image tells it for all.
         is EditAction.TrashImages -> images.isInTrash(action.ids.first())
         is EditAction.RestoreImages -> images.isInTrash(action.ids.first())?.not()
@@ -400,6 +439,12 @@ class DefaultEditActions internal constructor(
         is CollectionEntryResult.Loaded -> true
         is CollectionEntryResult.Failed -> if (result.failure == ListFailure.Gone) false else null
     }
+
+    private suspend fun sectionExists(collectionId: String, id: String): Boolean? =
+        when (val result = sectionLists.section(collectionId, id)) {
+            is SectionResult.Loaded -> true
+            is SectionResult.Failed -> if (result.failure == ListFailure.SectionGone || result.failure == ListFailure.Gone) false else null
+        }
 
     private companion object {
         val LOOK_AGAIN = 5.seconds

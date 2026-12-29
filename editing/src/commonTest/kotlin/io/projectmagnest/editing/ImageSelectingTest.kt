@@ -15,6 +15,7 @@ import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.NameProblem
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.ShownNotice
 import kotlinx.coroutines.CompletableDeferred
@@ -33,6 +34,7 @@ import kotlin.time.Instant
 class ImageSelectingTest {
 
     private class FakeActions : EditActions {
+        override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
         val trashed = mutableListOf<Pair<List<String>, CompletableDeferred<Set<String>>>>()
         val added = mutableListOf<Pair<List<String>, List<NamedCollection>>>()
         var progress: (Int) -> Unit = {}
