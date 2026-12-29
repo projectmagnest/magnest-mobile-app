@@ -16,8 +16,10 @@ import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.network.server.Server
+import io.projectmagnest.server.ApiVersion
 import io.projectmagnest.server.ServerAddress
 import io.projectmagnest.server.ServerConnection
+import io.projectmagnest.server.ServerVersion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -34,7 +36,25 @@ class DefaultContentSessionTest {
         override val isForeground = MutableStateFlow(true)
     }
 
-    private fun session() = DefaultContentSession(manager, servers, auth, uploads, foreground, changes)
+    private val version = object : ServerVersion {
+        override val api = MutableStateFlow<ApiVersion?>(null)
+    }
+
+    private fun session() = DefaultContentSession(manager, servers, auth, uploads, foreground, changes, version)
+
+    @Test
+    fun `sections and hiding are offered from API 1_5 on`() = runTest {
+        val knowsSections = session().knowsSections
+        val expected = mapOf(null to false, "1.4.0" to false, "1.5.0" to true, "1.12.3" to true, "2.0.0" to true)
+
+        assertEquals(
+            expected.values.toList(),
+            expected.keys.map {
+                version.api.value = it?.let(ApiVersion::parse)
+                knowsSections.first()
+            },
+        )
+    }
 
     @Test
     fun `content belongs to the user whose session is live or ended by itself`() = runTest {

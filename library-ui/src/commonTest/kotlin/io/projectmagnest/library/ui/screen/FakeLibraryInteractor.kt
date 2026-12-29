@@ -29,6 +29,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val canEdit = MutableStateFlow(true)
+    override val knowsSections = MutableStateFlow(true)
     override val openUploads = MutableStateFlow(0)
     override val changes = MutableStateFlow(ChangedContent())
     var searches = 0

@@ -35,6 +35,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override val source = MutableStateFlow<ContentSource?>(Alex)
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val canEdit = MutableStateFlow(true)
+    override val knowsSections = MutableStateFlow(true)
     val keptEntries = MutableStateFlow(emptyList<CollectionEntry>())
     val loads = mutableListOf<Pair<String?, CompletableDeferred<ListPageResult<CollectionEntry>>>>()
     var searches = 0

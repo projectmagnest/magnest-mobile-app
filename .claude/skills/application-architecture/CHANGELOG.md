@@ -7,6 +7,10 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-29 — capture, amend
+- PRJ-SRV-15: `ServerVersion`, features that only a later API has (MOB-LIB-14, 15)
+- PRJ-NET-01: `optionalFields`, so that a client from a later description still reads the answers of an older server
+
 ## 2026-12-27 — amend
 - CI-02: pull requests also build the release APK, as a check; troubleshooting: a generator's output next to `baselineProfiles` (every
   Publish run failed on it while pull requests were green)

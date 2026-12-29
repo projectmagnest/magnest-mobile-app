@@ -45,6 +45,7 @@ internal class FakeItemInteractor : ItemInteractor {
     override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val canEdit = MutableStateFlow(true)
+    override val knowsSections = MutableStateFlow(true)
     override val changes = MutableStateFlow(ChangedContent())
     var opened: OpenedGrid? = null
     var searches = 0

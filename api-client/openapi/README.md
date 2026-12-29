@@ -4,8 +4,12 @@
 
 | | |
 |---|---|
-| API version | 1.4.0 |
-| Source | magnest-core, commit `17a70313a916819fa2a8f813208773f4b4ba1bb7` |
-| Made with | `./gradlew :api-spec:bundleOpenApi`, file `api-spec/build/openapi/magnest-api.yaml` |
+| API version | 1.5.0 |
+| Source | magnest-core, commit `88b073f4edeaef0b61780edbc7a5524f098d5387`, release `v0.1.0-alpha.4` |
+| File | `magnest-api.yaml` of that release |
 
-To update: build the file in core, copy it here, change this table, then run `./gradlew :api-client:testAndroidHostTest`.
+To update: download the file from core's release (or build it there with `./gradlew :api-spec:bundleOpenApi`), copy it here, change this
+table, then run `./gradlew :api-client:testAndroidHostTest`.
+
+A new field that is `required` in a schema the app already reads breaks it with older servers: list such fields under `optionalFields`
+in `build.gradle.kts`.

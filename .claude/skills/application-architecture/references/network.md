@@ -135,7 +135,8 @@ when an endpoint without a body is called by a client that takes only JSON.
 `api.exchange(onFailure) { server -> LibraryApi(server.baseUrl, this)… }`. The description in `api-client/openapi/` is a copy and is
 never edited; its README says where it comes from. A new tag is added to `apis` in `api-client/build.gradle.kts`. The tag "Items" does
 not compile with this generator (a query parameter named `in`): its requests are written with `api.call` and use the generated models,
-as in `ApiImageDetails`. Generated models with a token in them are
+as in `ApiImageDetails`. A field that is `required` only since a later API than the oldest one the app accepts is listed under
+`optionalFields` there, and the data layer says what its absence means. Generated models with a token in them are
 mapped at once: their `toString()` holds it. *Why:* one contract with the server, and every rule of the shared client still applies.
 <!-- origin: project -->
 

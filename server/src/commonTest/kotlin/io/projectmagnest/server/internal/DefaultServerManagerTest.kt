@@ -310,7 +310,8 @@ class DefaultServerManagerTest {
         env.isForeground.value = true
         settle()
 
-        assertEquals(1, env.network.asked.size)
+        // Whether it is still there, and whether it was updated.
+        assertEquals(2, env.network.asked.size)
         assertTrue(before === env.manager.connection.value)
         assertTrue(upload.isActive)
         upload.cancel()

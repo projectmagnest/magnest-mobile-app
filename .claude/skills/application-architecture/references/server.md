@@ -85,6 +85,12 @@ was passed over is in `Connected.skipped`. *Why:* an address of another server w
 the session and last the server, and cannot be cancelled any more. *Why:* the host leaves the settings as soon as the session has ended, which cancels their ViewModel.
 <!-- origin: project -->
 
+**PRJ-SRV-15** — What a server can do is asked of `ServerVersion.api` only: the last version it said, asked for again after every proof of its
+identity and on every return to the front, and kept for the time without a connection. A screen does not compare versions; it reads a
+yes-or-no of its infra module (`ContentSession.knowsSections`). As long as it is "no", nothing of the feature is shown or requested.
+*Why:* a home server is updated at any time, and the app has to work with the one it finds.
+<!-- origin: project -->
+
 **PRJ-SRV-07** — Talking to a server that is not trusted yet uses a client from `ServerHttpClientFactory.createUntrusted`: no token, no
 redirect. *Why:* the ordinary client waits for a proof that only this conversation can bring.
 <!-- origin: project -->
@@ -100,6 +106,7 @@ A secret that is sent before the server is the app's server (the sign-in code) i
 ## 3. Testing
 
 - `DefaultServerManagerTest`, `DefaultServerCheckerTest` — over `FakeNetwork`, which says what answers at which address.
+- `DefaultServerVersionTest` — an update of the server under a connected app, and the time without a connection.
 - `ServerTrustTest` and `OkHttpConnectionsTest` in `:network` — the gate and the HTTP rule in the clients; dropping real sockets.
 - `./gradlew :server:connectedAndroidDeviceTest` — the signature check on a device; run it on the oldest supported Android.
 

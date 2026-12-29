@@ -12,8 +12,10 @@ import io.projectmagnest.content.ContentSource
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
 import io.projectmagnest.network.server.ServerProvider
+import io.projectmagnest.server.ApiVersion
 import io.projectmagnest.server.ServerConnection
 import io.projectmagnest.server.ServerManager
+import io.projectmagnest.server.ServerVersion
 import io.projectmagnest.uploadqueue.UploadQueue
 import io.projectmagnest.uploadqueue.UploadState
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,7 @@ class DefaultContentSession internal constructor(
     private val uploads: UploadQueue,
     private val foreground: AppForegroundWatch,
     changes: ContentChanges,
+    version: ServerVersion,
 ) : ContentSession {
 
     override val source: Flow<ContentSource?> = combine(auth.authState, servers.current) { session, server ->
@@ -85,7 +88,13 @@ class DefaultContentSession internal constructor(
             session is AuthState.Authenticated && contact.times > 0 && !contact.isLost
         }.distinctUntilChanged()
 
+    override val knowsSections: Flow<Boolean> = version.api.map { it != null && it >= ApiWithSections }.distinctUntilChanged()
+
     override fun findServer() {
         if (server.connection.value is ServerConnection.Unreachable) server.tryAgain()
+    }
+
+    private companion object {
+        val ApiWithSections = ApiVersion(1, 5)
     }
 }

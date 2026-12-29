@@ -32,6 +32,7 @@ class CompressionRunsTest {
         override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
         override val contact = MutableStateFlow(ServerContact(1))
         override val canEdit = MutableStateFlow(true)
+        override val knowsSections = MutableStateFlow(true)
         override fun findServer() = Unit
     }
     private val foreground = object : AppForegroundWatch {

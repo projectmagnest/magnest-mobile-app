@@ -76,6 +76,7 @@ class DefaultCollectionsInteractorTest {
             override val source = MutableStateFlow<ContentSource?>(null)
             override val contact = MutableStateFlow(ServerContact())
             override val canEdit = MutableStateFlow(true)
+            override val knowsSections = MutableStateFlow(true)
             override fun findServer() = Unit
         }
         val servers = object : ServerProvider {

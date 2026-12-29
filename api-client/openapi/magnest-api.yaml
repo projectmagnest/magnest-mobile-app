@@ -3,7 +3,7 @@ info:
   description: "HTTP API of a Magnest server, used by the web app, the browser extension\
     \ and the mobile apps."
   title: Magnest API
-  version: 1.4.0
+  version: 1.5.0
 servers:
 - url: /
 tags:
@@ -46,6 +46,11 @@ tags:
   name: library
 - description: The user's collections (CORE-COL). Owned by the content context.
   name: collections
+- description: The sections inside a collection (CORE-SEC). Owned by the content context.
+  name: sections
+- description: Hiding collections from the library (CORE-HID). Owned by the content
+    context.
+  name: hidden-collections
 - description: "One saved image, its files and details (CORE-ITEM). Owned by the content\
     \ context."
   name: items
@@ -1500,7 +1505,7 @@ paths:
 
         Error codes: `storage.image-unsupported`, `storage.image-heic` (save it as JPEG first),
         `storage.image-too-large`, `storage.image-too-many-pixels`, `storage.image-unreadable` (422),
-        `storage.disk-full` (409, CORE-IMG-12), `content.collection-not-found` (404), `content.file-name-invalid`
+        `storage.disk-full` (409, CORE-IMG-12), `content.collection-not-found`, `content.section-not-found` (404), `content.file-name-invalid`
         (400: longer than 255 characters), `content.source-url-invalid` (400), `content.idempotency-key-invalid`
         (400), `content.upload-in-progress` (409, with `Retry-After`: the same `Idempotency-Key` is still being
         saved by another request).
@@ -1524,6 +1529,15 @@ paths:
       - description: The user's collection to put the image into; left out for Unsorted.
         in: query
         name: collectionId
+        required: false
+        schema:
+          format: uuid
+          type: string
+      - description: |
+          A section of `collectionId` to put the image into (CORE-SEC-9); left out for no section. A section that
+          is not one of that collection: `content.section-not-found` (404). Since API 1.5.0.
+        in: query
+        name: sectionId
         required: false
         schema:
           format: uuid
@@ -1660,7 +1674,8 @@ paths:
     get:
       description: |
         Every image in the user's library that is not in the trash, whether or not it is in a collection
-        (CORE-LIB-1). Sorted by the date it was saved, newest first, then by `id`. Loaded in parts, see
+        (CORE-LIB-1), except hidden images: those whose every collection outside the trash is hidden (CORE-HID-4,
+        since API 1.5.0). Sorted by the date it was saved, newest first, then by `id`. Loaded in parts, see
         [paged lists](https://github.com/projectmagnest/magnest-core/blob/master/api-spec/docs/api-conventions.md#paged-lists).
         Error codes: `paging.limit-invalid`, `paging.cursor-invalid` (400).
 
@@ -1884,7 +1899,9 @@ paths:
     delete:
       description: |
         CORE-COL-7. The images stay in the library and in their other collections. The collection disappears at
-        once and is removed for good after 30 days. Error code: `content.collection-not-found` (404).
+        once and is removed for good after 30 days. With `withImages=true` the images that are in no other collection
+        outside the trash go to the trash with it (CORE-HID-6, since API 1.5.0); `restoreCollection` with
+        `withImages=true` brings them back. Error code: `content.collection-not-found` (404).
 
         Apps: token permission `library:write` (since API 1.4.0, CORE-AUTH-13).
       operationId: trashCollection
@@ -1895,6 +1912,14 @@ paths:
         schema:
           format: uuid
           type: string
+      - description: Also move the images that are in no other collection to the trash.
+          Since API 1.5.0.
+        in: query
+        name: withImages
+        required: false
+        schema:
+          default: false
+          type: boolean
       responses:
         "204":
           description: In the trash.
@@ -1972,12 +1997,110 @@ paths:
       summary: Rename a collection or change its description
       tags:
       - collections
+  /api/v1/collections/{collectionId}/hidden:
+    delete:
+      description: |
+        CORE-HID-2. Its images are back in the library at once, in their place by the date they were saved. Answers
+        how many came back. Showing a collection that is shown changes nothing and answers 0. Error code:
+        `content.collection-not-found` (404). Since API 1.5.0.
+
+        Apps: token permission `library:write` (MOB-LIB-15).
+      operationId: showCollection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LibraryChange"
+          description: Shown.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: Show a hidden collection in the library again
+      tags:
+      - hidden-collections
+    put:
+      description: |
+        CORE-HID-1. Its images that are in no collection that is shown leave the library and its count; they stay in
+        the collection, in the user's storage and in the duplicate check. Answers how many images left the library,
+        for the message with "Undo" (`showCollection`). Hiding a hidden collection changes nothing and answers 0.
+        Error code: `content.collection-not-found` (404). Since API 1.5.0.
+
+        Apps: token permission `library:write` (MOB-LIB-15).
+      operationId: hideCollection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LibraryChange"
+          description: Hidden.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: Hide a collection from the library
+      tags:
+      - hidden-collections
+  /api/v1/collections/{collectionId}/trash-check:
+    get:
+      description: |
+        For the question before moving a hidden collection to the trash (CORE-HID-6): how many of its images are in
+        no other collection outside the trash, and so would go to Unsorted and appear in the library, or go to the
+        trash with `withImages=true`. Images in the trash are not counted. Error code:
+        `content.collection-not-found` (404). Since API 1.5.0.
+
+        Apps: token permission `library:read` (MOB-LIB-15).
+      operationId: checkCollectionTrash
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionTrashCheck"
+          description: The counts.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: What moving a collection to the trash would do with its images
+      tags:
+      - hidden-collections
   /api/v1/collections/{collectionId}/items:
     get:
       description: |
-        CORE-COL-4: sorted by the date the image was added to the collection, newest first, then by `id`. Loaded in
-        parts. Error codes: `content.collection-not-found` (404), `paging.limit-invalid`, `paging.cursor-invalid`
-        (400).
+        CORE-COL-4: sorted by the date the image was added to the collection, newest first, then by `id`. Every
+        image of the collection, also those in a section; with `outsideSections=true` only those in no section
+        (CORE-SEC-2, since API 1.5.0). Loaded in parts. Error codes: `content.collection-not-found` (404),
+        `paging.limit-invalid`, `paging.cursor-invalid` (400).
 
         Apps: token permission `library:read` (since API 1.4.0, CORE-AUTH-13).
       operationId: listCollectionItems
@@ -1988,6 +2111,13 @@ paths:
         schema:
           format: uuid
           type: string
+      - description: "Only the images in no section (\"Not in a section\", CORE-SEC-2).\
+          \ Since API 1.5.0."
+        in: query
+        name: outsideSections
+        required: false
+        schema:
+          type: boolean
       - description: "How many items to return at most, 1 to 100; 50 when left out.\
           \ Any other value is answered with 400 `paging.limit-invalid`. A page can\
           \ hold fewer items even when more follow only at the end of the list."
@@ -2098,15 +2228,363 @@ paths:
       summary: Take images out of a collection
       tags:
       - collections
+  /api/v1/collections/{collectionId}/sections:
+    get:
+      description: |
+        CORE-SEC-1. Each section with its name, its number of images and its newest image (images in the trash do
+        not count). Sorted by the newest of its creation and of the times its images were added to the collection,
+        newest first, then by `id`. Moving images between sections never reorders the collections list. Loaded in
+        parts. Error codes: `content.collection-not-found` (404), `paging.limit-invalid`, `paging.cursor-invalid`
+        (400). Since API 1.5.0.
+
+        Apps: token permission `library:read` (CORE-AUTH-13), or `collections:read` (CORE-AUTH-7, the "Section"
+        choice of the save popup, CORE-SEC-9).
+      operationId: listSections
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - description: "How many items to return at most, 1 to 100; 50 when left out.\
+          \ Any other value is answered with 400 `paging.limit-invalid`. A page can\
+          \ hold fewer items even when more follow only at the end of the list."
+        in: query
+        name: limit
+        required: false
+        schema:
+          format: int32
+          type: integer
+      - description: "Where to continue: the `nextCursor` of the previous page, sent\
+          \ back unchanged. Leave it out for the first page. Send the same filters\
+          \ as for the first page. A cursor that is malformed, older than the server's\
+          \ format, longer than 1024 characters, or was made for another list, sort\
+          \ or filter is answered with 400 `paging.cursor-invalid`; load the list\
+          \ from the start then."
+        in: query
+        name: after
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectionPage"
+          description: One part of the list.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: "The sections of a collection, as cards"
+      tags:
+      - sections
+    post:
+      description: |
+        CORE-SEC-4: a new, empty section. The name is required, at most 100 characters, spaces around it are
+        removed, and the collection cannot have two sections with the same name, ignoring upper and lower case.
+        Error codes: `content.section-name-invalid` (422), `content.section-name-taken` (409),
+        `content.collection-not-found` (404). Since API 1.5.0.
+
+        Apps: token permission `library:write` (CORE-AUTH-13).
+      operationId: createSection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionDetails"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+          description: The new section.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: Add a section to a collection
+      tags:
+      - sections
+  /api/v1/collections/{collectionId}/sections/{sectionId}:
+    delete:
+      description: |
+        CORE-SEC-8. At once and not into the trash: its images stay in the collection, in no section. For one hour,
+        `restoreSection` puts it back ("Undo"). Error codes: `content.collection-not-found`,
+        `content.section-not-found` (404). Since API 1.5.0.
+
+        Apps: token permission `library:write` (CORE-AUTH-13).
+      operationId: deleteSection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - in: path
+        name: sectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectionDeletion"
+          description: Deleted.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: Delete a section; its images stay in the collection
+      tags:
+      - sections
+    get:
+      description: |
+        CORE-SEC-3. Error codes: `content.collection-not-found`, `content.section-not-found` (404: not a section of
+        this collection). Since API 1.5.0.
+
+        Apps: token permission `library:read` (CORE-AUTH-13).
+      operationId: getSection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - in: path
+        name: sectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+          description: The section.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: "One section, for its page"
+      tags:
+      - sections
+    put:
+      description: |
+        CORE-SEC-7. The rules of `createSection` apply; changing only upper and lower case is possible. Error codes:
+        those of `createSection` and `content.section-not-found` (404). Since API 1.5.0.
+
+        Apps: token permission `library:write` (CORE-AUTH-13).
+      operationId: renameSection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - in: path
+        name: sectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionDetails"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+          description: The renamed section.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: Rename a section
+      tags:
+      - sections
+  /api/v1/collections/{collectionId}/sections/{sectionId}/restore:
+    post:
+      description: |
+        CORE-SEC-8: up to one hour after `deleteSection`, the section comes back with the same id, and its images
+        that are still in the collection and in no section go back into it. Images moved to another section in the
+        meantime stay there. If the collection has meanwhile got a section with the same name, it gets the first
+        free number, such as "Lighting 2". Error codes: `content.collection-not-found`, `content.section-not-found`
+        (404: never deleted, or more than an hour ago). Since API 1.5.0.
+
+        Apps: token permission `library:write` (CORE-AUTH-13).
+      operationId: restoreSection
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - in: path
+        name: sectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+          description: The section as it is now.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: Put a deleted section back ("Undo")
+      tags:
+      - sections
+  /api/v1/collections/{collectionId}/sections/{sectionId}/items:
+    get:
+      description: |
+        CORE-SEC-3: sorted by the date the image was added to the collection, newest first, then by `id`. Loaded in
+        parts. Error codes: `content.collection-not-found`, `content.section-not-found` (404),
+        `paging.limit-invalid`, `paging.cursor-invalid` (400). Since API 1.5.0.
+
+        Apps: token permission `library:read` (CORE-AUTH-13).
+      operationId: listSectionItems
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - in: path
+        name: sectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - description: "How many items to return at most, 1 to 100; 50 when left out.\
+          \ Any other value is answered with 400 `paging.limit-invalid`. A page can\
+          \ hold fewer items even when more follow only at the end of the list."
+        in: query
+        name: limit
+        required: false
+        schema:
+          format: int32
+          type: integer
+      - description: "Where to continue: the `nextCursor` of the previous page, sent\
+          \ back unchanged. Leave it out for the first page. Send the same filters\
+          \ as for the first page. A cursor that is malformed, older than the server's\
+          \ format, longer than 1024 characters, or was made for another list, sort\
+          \ or filter is answered with 400 `paging.cursor-invalid`; load the list\
+          \ from the start then."
+        in: query
+        name: after
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GridImagePage"
+          description: One part of the list.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: "Images of a section, newest addition first"
+      tags:
+      - sections
+  /api/v1/collections/{collectionId}/item-sections:
+    post:
+      description: |
+        CORE-SEC-5, 6. Each image gets the section named with it, or no section when `sectionId` is left out; it
+        stays in the collection either way. Images that are not in the collection are skipped. Answers the section
+        each moved image was in before, so that "Undo" sends that back. At most 500 images at once. It never
+        reorders the collections list. Error codes: `content.collection-not-found`, `content.section-not-found`
+        (404: a section that is not one of this collection), `content.too-many-items` (422). Since API 1.5.0.
+
+        Apps: token permission `library:write` (CORE-AUTH-13).
+      operationId: moveToSections
+      parameters:
+      - in: path
+        name: collectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionPlacements"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectionPlacements"
+          description: Where the moved images were before.
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "An error, as problem details."
+      summary: "Move images into a section, to another one or out of it"
+      tags:
+      - sections
   /api/v1/items/{itemId}:
     get:
       description: |
         The image with its details and collections (CORE-ITEM-1, 4, 5). With `in`, also the previous and the next
         image in that grid's order (CORE-ITEM-2): `library`, `unsorted`, or `collection` together with
         `collectionId`, and (since API 1.4.0) its `position` in that grid and the grid's `count`, for "12 of 48"
-        (MOB-LIB-7). An image that does not exist, is in the trash or belongs to someone else is answered the
+        (MOB-LIB-7). Since API 1.5.0 also `section` with `collectionId` and `sectionId` (CORE-SEC-3), and
+        `outside-sections` with `collectionId`: the images of that collection in no section (CORE-SEC-2). An image that does not exist, is in the trash or belongs to someone else is answered the
         same way: `content.item-not-found` (404). `content.collection-not-found` (404) for an unknown
-        `collectionId`.
+        `collectionId`, `content.section-not-found` (404) for an unknown `sectionId`.
 
         Apps: token permission `library:read` (since API 1.4.0, CORE-AUTH-13).
       operationId: getItem
@@ -2123,9 +2601,17 @@ paths:
         required: false
         schema:
           $ref: "#/components/schemas/GridContext"
-      - description: "The collection, when `in=collection`."
+      - description: "The collection, when `in` is `collection`, `section` or `outside-sections`."
         in: query
         name: collectionId
+        required: false
+        schema:
+          format: uuid
+          type: string
+      - description: "The section of `collectionId`, when `in=section`. Since API\
+          \ 1.5.0."
+        in: query
+        name: sectionId
         required: false
         schema:
           format: uuid
@@ -2615,7 +3101,9 @@ paths:
       description: |
         "Undo" after moving a collection to the trash (CORE-TRASH-1, CORE-COL-7): it is back with its images. If the
         user has meanwhile given its name to another collection, it gets the first free number, such as
-        "Autumn palette 2". Error code: `content.collection-not-found` (404: not the user's or not in the trash).
+        "Autumn palette 2". A hidden collection comes back hidden (CORE-HID-6). With `withImages=true` the images that
+        went to the trash together with it (`trashCollection` with `withImages=true`) come back too; others in the
+        trash stay there. Error code: `content.collection-not-found` (404: not the user's or not in the trash).
 
         Apps: token permission `library:write` (since API 1.4.0, CORE-AUTH-13).
       operationId: restoreCollection
@@ -2626,6 +3114,14 @@ paths:
         schema:
           format: uuid
           type: string
+      - description: Also restore the images that went to the trash with the collection.
+          Since API 1.5.0.
+        in: query
+        name: withImages
+        required: false
+        schema:
+          default: false
+          type: boolean
       responses:
         "200":
           content:
@@ -3086,6 +3582,13 @@ components:
     CollectionIdPath:
       in: path
       name: collectionId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    SectionIdPath:
+      in: path
+      name: sectionId
       required: true
       schema:
         format: uuid
@@ -4415,6 +4918,7 @@ components:
         duplicateOf:
           itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           savedAt: 2000-01-23T04:56:07.000+00:00
+          collectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         storedAs: original
       properties:
         item:
@@ -4497,12 +5001,19 @@ components:
       example:
         itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         savedAt: 2000-01-23T04:56:07.000+00:00
+        collectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
       properties:
         itemId:
           format: uuid
           type: string
         savedAt:
           format: date-time
+          type: string
+        collectionId:
+          description: |
+            Only when the image is hidden from the library (CORE-HID-5): the hidden collection it was added to last,
+            so that the link opens it there (`getItem` with `in=collection`). Since API 1.5.0.
+          format: uuid
           type: string
       required:
       - itemId
@@ -4619,7 +5130,8 @@ components:
         unsorted: 6
       properties:
         images:
-          description: "Images in the library, not in the trash."
+          description: "Images in the library, not in the trash and not hidden (CORE-HID-4,\
+            \ since API 1.5.0)."
           format: int64
           type: integer
         unsorted:
@@ -4635,12 +5147,18 @@ components:
       example:
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         name: name
+        hidden: true
       properties:
         id:
           format: uuid
           type: string
         name:
           type: string
+        hidden:
+          description: |
+            Hidden from the library: the save popup shows the crossed-out eye and "Hidden" (CORE-HID-5). Left out
+            for collections that are shown. Since API 1.5.0.
+          type: boolean
       required:
       - id
       - name
@@ -4673,6 +5191,9 @@ components:
             savedAt: 2000-01-23T04:56:07.000+00:00
             addedAt: 2000-01-23T04:56:07.000+00:00
           createdAt: 2000-01-23T04:56:07.000+00:00
+          sectionCount: 6
+          imagesOutsideSections: 1
+          hidden: true
         - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
           description: description
@@ -4697,6 +5218,9 @@ components:
             savedAt: 2000-01-23T04:56:07.000+00:00
             addedAt: 2000-01-23T04:56:07.000+00:00
           createdAt: 2000-01-23T04:56:07.000+00:00
+          sectionCount: 6
+          imagesOutsideSections: 1
+          hidden: true
         nextCursor: nextCursor
       properties:
         items:
@@ -4739,6 +5263,9 @@ components:
           savedAt: 2000-01-23T04:56:07.000+00:00
           addedAt: 2000-01-23T04:56:07.000+00:00
         createdAt: 2000-01-23T04:56:07.000+00:00
+        sectionCount: 6
+        imagesOutsideSections: 1
+        hidden: true
       properties:
         id:
           format: uuid
@@ -4761,12 +5288,28 @@ components:
         createdAt:
           format: date-time
           type: string
+        sectionCount:
+          description: How many sections the collection has (CORE-SEC-1). Since API
+            1.5.0.
+          format: int64
+          type: integer
+        imagesOutsideSections:
+          description: "Of `imageCount`, the images in no section (\"Not in a section\"\
+            , CORE-SEC-2). Since API 1.5.0."
+          format: int64
+          type: integer
+        hidden:
+          description: "Hidden from the library (CORE-HID-1, 3). Since API 1.5.0."
+          type: boolean
       required:
       - createdAt
+      - hidden
       - id
       - imageCount
+      - imagesOutsideSections
       - name
       - newestImages
+      - sectionCount
       type: object
     CollectionDetails:
       example:
@@ -4783,13 +5326,45 @@ components:
       required:
       - name
       type: object
+    LibraryChange:
+      description: "How many images left the library (hiding) or came back (showing),\
+        \ for the message. Since API 1.5.0."
+      example:
+        images: 0
+      properties:
+        images:
+          format: int64
+          type: integer
+      required:
+      - images
+      type: object
+    CollectionTrashCheck:
+      description: CORE-HID-6. Since API 1.5.0.
+      example:
+        imageCount: 0
+        imagesInNoOtherCollection: 6
+      properties:
+        imageCount:
+          description: "Images in the collection, not counting those in the trash."
+          format: int64
+          type: integer
+        imagesInNoOtherCollection:
+          description: "Of those, the images in no other collection outside the trash."
+          format: int64
+          type: integer
+      required:
+      - imageCount
+      - imagesInNoOtherCollection
+      type: object
     CollectionAdditions:
       example:
         items:
         - itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           addedAt: 2000-01-23T04:56:07.000+00:00
+          sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         - itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           addedAt: 2000-01-23T04:56:07.000+00:00
+          sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
       properties:
         items:
           description: 1 to 500 images.
@@ -4803,6 +5378,7 @@ components:
       example:
         itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         addedAt: 2000-01-23T04:56:07.000+00:00
+        sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
       properties:
         itemId:
           format: uuid
@@ -4813,6 +5389,13 @@ components:
           format: date-time
           nullable: true
           type: string
+        sectionId:
+          description: |
+            Only for "Undo": the section of this collection it was in (from `removeFromCollection`). If that section
+            is gone, the image is put back in no section. Since API 1.5.0.
+          format: uuid
+          nullable: true
+          type: string
       required:
       - itemId
       type: object
@@ -4821,12 +5404,14 @@ components:
         items:
         - itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           addedAt: 2000-01-23T04:56:07.000+00:00
+          sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         - itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           addedAt: 2000-01-23T04:56:07.000+00:00
+          sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
       properties:
         items:
           description: "The images that were in the collection, with the time each\
-            \ had been added."
+            \ had been added and its section."
           items:
             $ref: "#/components/schemas/CollectionAddition"
           type: array
@@ -4847,6 +5432,153 @@ components:
           type: array
       required:
       - itemIds
+      type: object
+    SectionPage:
+      description: A part of the list of a collection's sections.
+      example:
+        items:
+        - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          collectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          name: name
+          imageCount: 0
+          newestImage:
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            title: title
+            width: 0
+            height: 6
+            format: jpeg
+            animated: true
+            animatedPreview: true
+            savedAt: 2000-01-23T04:56:07.000+00:00
+            addedAt: 2000-01-23T04:56:07.000+00:00
+          createdAt: 2000-01-23T04:56:07.000+00:00
+        - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          collectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          name: name
+          imageCount: 0
+          newestImage:
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            title: title
+            width: 0
+            height: 6
+            format: jpeg
+            animated: true
+            animatedPreview: true
+            savedAt: 2000-01-23T04:56:07.000+00:00
+            addedAt: 2000-01-23T04:56:07.000+00:00
+          createdAt: 2000-01-23T04:56:07.000+00:00
+        nextCursor: nextCursor
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Section"
+          type: array
+        nextCursor:
+          description: "Opaque position after the last item of this page, for the\
+            \ `after` parameter of the next request. Left out (or `null`) when this\
+            \ page ends the list. Do not parse it or keep it for long: it is only\
+            \ valid together with the filters of this request."
+          nullable: true
+          type: string
+      required:
+      - items
+      type: object
+    Section:
+      description: A section of a collection (CORE-SEC-1). Since API 1.5.0.
+      example:
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        collectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        name: name
+        imageCount: 0
+        newestImage:
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          title: title
+          width: 0
+          height: 6
+          format: jpeg
+          animated: true
+          animatedPreview: true
+          savedAt: 2000-01-23T04:56:07.000+00:00
+          addedAt: 2000-01-23T04:56:07.000+00:00
+        createdAt: 2000-01-23T04:56:07.000+00:00
+      properties:
+        id:
+          format: uuid
+          type: string
+        collectionId:
+          format: uuid
+          type: string
+        name:
+          type: string
+        imageCount:
+          description: "Images in the section, not counting those in the trash."
+          format: int64
+          type: integer
+        newestImage:
+          $ref: "#/components/schemas/GridImage"
+        createdAt:
+          format: date-time
+          type: string
+      required:
+      - collectionId
+      - createdAt
+      - id
+      - imageCount
+      - name
+      type: object
+    SectionDetails:
+      example:
+        name: name
+      properties:
+        name:
+          description: 1 to 100 characters after removing spaces around it.
+          type: string
+      required:
+      - name
+      type: object
+    SectionDeletion:
+      example:
+        imagesMovedBack: 0
+      properties:
+        imagesMovedBack:
+          description: "How many images (outside the trash) are now in no section,\
+            \ for the message (CORE-SEC-8)."
+          format: int64
+          type: integer
+      required:
+      - imagesMovedBack
+      type: object
+    SectionPlacements:
+      example:
+        items:
+        - itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        - itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+      properties:
+        items:
+          description: "1 to 500 images, each with its section."
+          items:
+            $ref: "#/components/schemas/SectionPlacement"
+          type: array
+      required:
+      - items
+      type: object
+    SectionPlacement:
+      example:
+        itemId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        sectionId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+      properties:
+        itemId:
+          format: uuid
+          type: string
+        sectionId:
+          description: A section of the collection; left out for no section.
+          format: uuid
+          nullable: true
+          type: string
+      required:
+      - itemId
       type: object
     ItemDetail:
       description: One image with everything the item view shows (CORE-ITEM-1 to 5).
@@ -4880,8 +5612,14 @@ components:
         collections:
         - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
+          section:
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
         - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
+          section:
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
         previousId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         nextId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         position: 7
@@ -5011,6 +5749,27 @@ components:
       example:
         id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
         name: name
+        section:
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          name: name
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        section:
+          $ref: "#/components/schemas/SectionRef"
+      required:
+      - id
+      - name
+      type: object
+    SectionRef:
+      description: The section an image is in inside one collection (CORE-SEC-6);
+        left out for no section. Since API 1.5.0.
+      example:
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        name: name
       properties:
         id:
           format: uuid
@@ -5027,6 +5786,8 @@ components:
       - library
       - unsorted
       - collection
+      - section
+      - outside-sections
       type: string
     ItemDetailsUpdate:
       description: Both fields are sent every time; empty or null means none.
@@ -5129,8 +5890,14 @@ components:
           collections:
           - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             name: name
+            section:
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              name: name
           - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
             name: name
+            section:
+              id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+              name: name
           previousId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           nextId: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           position: 7
@@ -5429,6 +6196,8 @@ components:
             addedAt: 2000-01-23T04:56:07.000+00:00
           deletedAt: 2000-01-23T04:56:07.000+00:00
           purgeAt: 2000-01-23T04:56:07.000+00:00
+          hidden: true
+          imagesTrashedWithIt: 6
         - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
           imageCount: 0
@@ -5453,6 +6222,8 @@ components:
             addedAt: 2000-01-23T04:56:07.000+00:00
           deletedAt: 2000-01-23T04:56:07.000+00:00
           purgeAt: 2000-01-23T04:56:07.000+00:00
+          hidden: true
+          imagesTrashedWithIt: 6
         nextCursor: nextCursor
       properties:
         items:
@@ -5495,6 +6266,8 @@ components:
           addedAt: 2000-01-23T04:56:07.000+00:00
         deletedAt: 2000-01-23T04:56:07.000+00:00
         purgeAt: 2000-01-23T04:56:07.000+00:00
+        hidden: true
+        imagesTrashedWithIt: 6
       properties:
         id:
           format: uuid
@@ -5517,6 +6290,17 @@ components:
         purgeAt:
           format: date-time
           type: string
+        hidden:
+          description: |
+            It was hidden, and comes back hidden (CORE-HID-6). Left out for collections that were shown. Since API
+            1.5.0.
+          type: boolean
+        imagesTrashedWithIt:
+          description: |
+            Images that went to the trash together with it (`withImages=true`) and are still there: `restoreCollection`
+            with `withImages=true` brings them back. Left out when there are none. Since API 1.5.0.
+          format: int64
+          type: integer
       required:
       - deletedAt
       - id
@@ -5544,8 +6328,14 @@ components:
         collections:
         - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
+          section:
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
         - id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
           name: name
+          section:
+            id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+            name: name
       properties:
         image:
           $ref: "#/components/schemas/GridImage"
