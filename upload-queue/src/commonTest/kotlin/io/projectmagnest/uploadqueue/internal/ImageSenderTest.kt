@@ -110,6 +110,13 @@ class ImageSenderTest {
         assertEquals(SendResult.Duplicate("i"), send(200, answer))
     }
 
+    /** CORE-HID-5. */
+    @Test
+    fun `a hidden duplicate brings its collection too`() = runTest {
+        val answer = """{"duplicateOf":{"itemId":"i","savedAt":"2026-12-25T10:00:00Z","collectionId":"h"}}"""
+        assertEquals(SendResult.Duplicate("i", collectionId = "h"), send(200, answer))
+    }
+
     @Test
     fun `refusals about the image are final`() = runTest {
         assertEquals(SendResult.Refused(UploadProblem.TOO_LARGE), problem(422, "storage.image-too-large"))

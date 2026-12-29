@@ -125,6 +125,7 @@
     <string name="saving_queue_waiting_wifi">Waiting for Wi-Fi · to %1$s</string>
     <string name="saving_queue_waiting_sign_in">Waiting until you sign in · to %1$s</string>
     <string name="saving_queue_already_saved">Already saved in your library</string>
+    <string name="saving_queue_already_saved_hidden">Already saved, in a hidden collection</string>
     <string name="saving_queue_failed">Could not be saved: %1$s</string>
     <string name="saving_queue_finished">Saved to %1$s · %2$s</string>
     <string name="saving_queue_finished_unsorted">Saved to Unsorted, because “%1$s” was deleted · %2$s</string>

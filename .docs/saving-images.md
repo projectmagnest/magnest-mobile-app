@@ -113,6 +113,7 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 49 | The section was deleted while the image waited | It is sent again without it, once: "The section “Peaks” was deleted. Saved to Mountains, in no section" with "Open" | `UploadEngineTest`, `ImageSenderTest` |
 | 50 | Section and collection were deleted | Unsorted, as in 21 | `UploadEngineTest` |
 | 52 | The chosen collection is hidden from the library | "Hidden" behind its name, and "Saving 4 images to Memes, hidden from the library" | `SaveSheetViewModelTest`, `SaveChoicesServiceTest` |
+| 53 | "Open" for an image that is already saved, but hidden from the library | The queue says "Already saved, in a hidden collection". It opens in there, with swiping through that; back leads to the queue. Any other one opens on its own | `ImageSenderTest`, `ImageRouteTest`, by hand |
 | 51 | An update of the app while images wait | All of them are still there and are sent once | `UploadStoreTest`, by hand |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is

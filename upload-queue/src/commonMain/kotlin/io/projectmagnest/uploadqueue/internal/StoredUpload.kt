@@ -45,7 +45,7 @@ data class Upload(
 sealed interface Outcome {
     @Serializable
     @SerialName("duplicate")
-    data class Duplicate(val itemId: String) : Outcome
+    data class Duplicate(val itemId: String, val collectionId: String? = null) : Outcome
 
     @Serializable
     @SerialName("failed")

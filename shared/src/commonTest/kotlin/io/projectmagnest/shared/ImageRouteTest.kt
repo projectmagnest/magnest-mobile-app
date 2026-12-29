@@ -19,4 +19,11 @@ class ImageRouteTest {
 
         assertEquals(expected.values.toList(), expected.keys.map { imageRoute("i", it) })
     }
+
+    /** MOB-IMG-12, CORE-HID-5. */
+    @Test
+    fun `an image from the upload queue opens alone and a hidden one inside its collection`() {
+        assertEquals("item/view/i", uploadedImageRoute("i", null))
+        assertEquals("item/view/i?in=collection&collectionId=h", uploadedImageRoute("i", "h"))
+    }
 }

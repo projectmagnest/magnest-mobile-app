@@ -24,7 +24,9 @@ sealed interface QueueRowState {
     data object WaitingForServer : QueueRowState
     data object WaitingForWifi : QueueRowState
     data object WaitingForSignIn : QueueRowState
-    data class AlreadySaved(val itemId: String) : QueueRowState
+
+    /** @param collectionId of a hidden image: it is opened in there. */
+    data class AlreadySaved(val itemId: String, val collectionId: String? = null) : QueueRowState
 
     /** @param limit the exact numbers, when they are known. */
     data class Failed(val problem: UploadProblem, val limit: ImageProblem?) : QueueRowState

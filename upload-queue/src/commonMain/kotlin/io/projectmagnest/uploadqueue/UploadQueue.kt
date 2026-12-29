@@ -76,8 +76,12 @@ sealed interface UploadState {
     /** The session has ended. It goes on when the same user has signed in again. */
     data object WaitingForSignIn : UploadState
 
-    /** The user has this very file in the library as [itemId]. Nothing was saved. */
-    data class AlreadySaved(val itemId: String) : UploadState
+    /**
+     * The user has this very file already as [itemId]. Nothing was saved.
+     *
+     * @param collectionId only when it is hidden from the library: the hidden collection it is in.
+     */
+    data class AlreadySaved(val itemId: String, val collectionId: String? = null) : UploadState
 
     data class Failed(val problem: UploadProblem) : UploadState
 

@@ -32,7 +32,7 @@ internal fun registerFeatures() {
         homeNetworkRoute = ConnectRoutes::homeNetwork,
         uploadsRoute = SavingRoutes.QUEUE,
     ).addToRegistry()
-    io.projectmagnest.saving.ui.SavingFeatureImpl(imageRoute = ItemRoutes::single).addToRegistry()
+    io.projectmagnest.saving.ui.SavingFeatureImpl(imageRoute = ::uploadedImageRoute).addToRegistry()
     io.projectmagnest.collections.ui.CollectionsFeatureImpl(
         rememberAddImages = { id, name, section ->
             rememberAddImages(SaveInto(id, name, section?.let { SaveSection(it.id, it.name) }))
@@ -43,6 +43,10 @@ internal fun registerFeatures() {
     io.projectmagnest.trash.ui.TrashFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
 }
+
+/** The item view of an image from the upload queue: on its own (MOB-IMG-12), a hidden one inside its collection (CORE-HID-5). */
+internal fun uploadedImageRoute(id: String, collectionId: String?): String =
+    if (collectionId == null) ItemRoutes.single(id) else ItemRoutes.inCollection(id, collectionId)
 
 /** The item view of an image, opened from [grid]: it goes through the images of that grid. */
 internal fun imageRoute(id: String, grid: ImageGrid): String = when (grid) {

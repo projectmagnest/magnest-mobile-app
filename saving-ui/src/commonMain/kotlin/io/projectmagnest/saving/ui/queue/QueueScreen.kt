@@ -1,5 +1,6 @@
 package io.projectmagnest.saving.ui.queue
 
+import io.projectmagnest.savingui.resources.saving_queue_already_saved_hidden
 import io.projectmagnest.saving.ui.sheet.placeText
 import io.projectmagnest.savingui.resources.saving_queue_finished_no_section
 import io.projectmagnest.saving.ui.SharedPicture
@@ -87,11 +88,15 @@ import io.projectmagnest.savingui.resources.saving_refused_too_many_pixels_anywh
 import io.projectmagnest.savingui.resources.saving_refused_unreadable_image
 import io.projectmagnest.uploadqueue.UploadProblem
 
-/** What waits, what needs the user, and what arrived in the last day (MOB-IMG-12). */
+/**
+ * What waits, what needs the user, and what arrived in the last day (MOB-IMG-12).
+ *
+ * @param onOpenImage with the collection it is opened in, `null` for the image alone.
+ */
 @Composable
 internal fun QueueScreen(
     onBack: () -> Unit,
-    onOpenImage: (itemId: String) -> Unit,
+    onOpenImage: (itemId: String, collectionId: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: QueueViewModel = metroViewModel(),
 ) {
@@ -110,7 +115,7 @@ internal fun QueueScreen(
 private fun QueueContent(
     uiState: QueueUxState,
     actions: QueueViewModelContract,
-    onOpenImage: (itemId: String) -> Unit,
+    onOpenImage: (itemId: String, collectionId: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dimens = MagnestTheme.dimens
@@ -143,7 +148,7 @@ private fun LazyListScope.section(
     rows: List<QueueRow>,
     topSpace: Dp,
     actions: QueueViewModelContract,
-    onOpenImage: (itemId: String) -> Unit,
+    onOpenImage: (itemId: String, collectionId: String?) -> Unit,
 ) {
     item(key = title.key) {
         Text(
@@ -162,7 +167,7 @@ private fun LazyListScope.section(
 }
 
 @Composable
-private fun UploadRow(row: QueueRow, actions: QueueViewModelContract, onOpenImage: (itemId: String) -> Unit) {
+private fun UploadRow(row: QueueRow, actions: QueueViewModelContract, onOpenImage: (itemId: String, collectionId: String?) -> Unit) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     Row(Modifier.fillMaxWidth().padding(vertical = dimens.spaceMedium), horizontalArrangement = Arrangement.spacedBy(dimens.spaceMedium)) {
@@ -191,14 +196,14 @@ private fun Progress(percent: Int) = LinearProgressIndicator(
 )
 
 @Composable
-private fun RowActions(row: QueueRow, actions: QueueViewModelContract, onOpenImage: (itemId: String) -> Unit) {
+private fun RowActions(row: QueueRow, actions: QueueViewModelContract, onOpenImage: (itemId: String, collectionId: String?) -> Unit) {
     val state = row.state
     if (state is QueueRowState.Uploading) return
     if (state is QueueRowState.Finished) {
         if (state.isElsewhere && state.itemId != null) {
             MagnestButton(
                 text = stringResource(Res.string.saving_queue_open),
-                onClick = { onOpenImage(state.itemId) },
+                onClick = { onOpenImage(state.itemId, null) },
                 variant = MagnestButtonVariant.Quiet,
                 size = MagnestButtonSize.Small,
             )
@@ -210,7 +215,7 @@ private fun RowActions(row: QueueRow, actions: QueueViewModelContract, onOpenIma
         modifier = Modifier.padding(top = MagnestTheme.dimens.spaceTiny),
     ) {
         if (state is QueueRowState.AlreadySaved) {
-            RowButton(Res.string.saving_queue_open) { onOpenImage(state.itemId) }
+            RowButton(Res.string.saving_queue_open) { onOpenImage(state.itemId, state.collectionId) }
             RowButton(Res.string.saving_queue_save_anyway) { actions.onSaveAnyway(row.id) }
         }
         if (state is QueueRowState.Failed && state.problem.canPass) RowButton(Res.string.saving_queue_retry) { actions.onRetry(row.id) }
@@ -231,7 +236,9 @@ private fun QueueRow.describe(): String {
         QueueRowState.WaitingForServer -> stringResource(Res.string.saving_queue_waiting_server, collection)
         QueueRowState.WaitingForWifi -> stringResource(Res.string.saving_queue_waiting_wifi, collection)
         QueueRowState.WaitingForSignIn -> stringResource(Res.string.saving_queue_waiting_sign_in, collection)
-        is QueueRowState.AlreadySaved -> stringResource(Res.string.saving_queue_already_saved)
+        is QueueRowState.AlreadySaved -> stringResource(
+            if (state.collectionId == null) Res.string.saving_queue_already_saved else Res.string.saving_queue_already_saved_hidden,
+        )
         is QueueRowState.Failed -> stringResource(Res.string.saving_queue_failed, state.describe())
         is QueueRowState.Finished -> {
             val at = timeText(state.at).let { if (it.isToday) it.time else stringResource(Res.string.saving_queue_yesterday, it.time) }
@@ -304,7 +311,9 @@ private object NoActions : QueueViewModelContract {
 @Composable
 private fun QueuePreview(vararg states: QueueRowState) = MagnestTheme {
     val rows = states.mapIndexed { index, state -> QueueRow("$index", null, "Mountains", state) }
-    Box(Modifier.background(MagnestTheme.colors.surface)) { QueueContent(QueueUxState(isLoading = false, open = rows), NoActions, {}) }
+    Box(Modifier.background(MagnestTheme.colors.surface)) {
+        QueueContent(QueueUxState(isLoading = false, open = rows), NoActions, { _, _ -> })
+    }
 }
 
 @ReferenceDevicePreview

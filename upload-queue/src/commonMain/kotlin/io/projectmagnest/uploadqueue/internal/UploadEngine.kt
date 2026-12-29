@@ -223,7 +223,7 @@ class UploadEngine internal constructor(
                 renderer.thumbnail(upload.file, files.smallOf(upload), THUMBNAIL_SIDE)
                 store.update(upload.id) { it.copy(outcome = Outcome.Finished(clock.now(), result.itemId)) }
             }
-            is SendResult.Duplicate -> store.update(upload.id) { it.copy(outcome = Outcome.Duplicate(result.itemId)) }
+            is SendResult.Duplicate -> store.update(upload.id) { it.copy(outcome = Outcome.Duplicate(result.itemId, result.collectionId)) }
             is SendResult.Refused -> store.update(upload.id) { it.copy(outcome = Outcome.Failed(result.problem)) }
             SendResult.CollectionGone ->
                 store.update(upload.id) {

@@ -47,7 +47,7 @@ import kotlin.time.Duration.Companion.seconds
 
 sealed interface SendResult {
     data class Saved(val itemId: String) : SendResult
-    data class Duplicate(val itemId: String) : SendResult
+    data class Duplicate(val itemId: String, val collectionId: String? = null) : SendResult
 
     /** The collection was deleted. The same image may be sent again without one. */
     data object CollectionGone : SendResult
@@ -122,7 +122,7 @@ private suspend fun HttpResponse.toResult(json: Json, target: UploadTarget): Sen
         val duplicate = result.duplicateOf
         return when {
             item != null -> SendResult.Saved(item.id)
-            duplicate != null -> SendResult.Duplicate(duplicate.itemId)
+            duplicate != null -> SendResult.Duplicate(duplicate.itemId, duplicate.collectionId)
             else -> SendResult.NotNow()
         }
     }

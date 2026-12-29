@@ -73,6 +73,7 @@ class QueueViewModelTest {
             UploadState.WaitingForWifi,
             UploadState.WaitingForSignIn,
             UploadState.AlreadySaved("item"),
+            UploadState.AlreadySaved("item", "hidden"),
         )
 
         assertEquals(
@@ -83,6 +84,7 @@ class QueueViewModelTest {
                 QueueRowState.WaitingForWifi,
                 QueueRowState.WaitingForSignIn,
                 QueueRowState.AlreadySaved("item"),
+                QueueRowState.AlreadySaved("item", "hidden"),
             ),
             state.open.map { it.state },
         )

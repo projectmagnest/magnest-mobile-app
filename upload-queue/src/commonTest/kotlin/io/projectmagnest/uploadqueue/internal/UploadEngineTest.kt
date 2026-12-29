@@ -338,10 +338,10 @@ class UploadEngineTest {
     @Test
     fun `a duplicate waits for the user and save anyway uses the same key`() = runTest {
         val env = started()
-        env.sender.answers += SendResult.Duplicate("item")
+        env.sender.answers += SendResult.Duplicate("item", collectionId = "hidden")
         env.save("one")
         advanceTimeBy(1.hours)
-        assertEquals(listOf<UploadState>(UploadState.AlreadySaved("item")), env.states())
+        assertEquals(listOf<UploadState>(UploadState.AlreadySaved("item", "hidden")), env.states())
         assertEquals(1, env.sent.size)
 
         env.queue.saveAnyway(env.only().id)
