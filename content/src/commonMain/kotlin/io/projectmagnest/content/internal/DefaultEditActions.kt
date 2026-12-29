@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.HiddenTrash
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.SetHiddenResult
 import io.projectmagnest.content.PlaceInCollection
@@ -84,7 +85,8 @@ class DefaultEditActions internal constructor(
         scope.launch { runs.follow { show(EditNotice.ImagesCompressed(it)) } }
     }
 
-    override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trashCollection(id, name) }
+    override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?): Boolean =
+        scope.finish { trashCollection(EditAction.TrashCollection(id, name, hidden)) }
 
     override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean): Boolean =
         scope.finish { setHidden(EditAction.SetHidden(collection, isHidden, isEmpty)) }
@@ -204,7 +206,7 @@ class DefaultEditActions internal constructor(
 
     private suspend fun perform(action: EditAction) {
         when (action) {
-            is EditAction.TrashCollection -> trashCollection(action.id, action.name)
+            is EditAction.TrashCollection -> trashCollection(action)
             is EditAction.RestoreCollection -> restore(action.id, action.name)
             is EditAction.SetHidden -> setHidden(action)
             is EditAction.DeleteSection -> delete(action)
@@ -377,16 +379,21 @@ class DefaultEditActions internal constructor(
         }
     }
 
-    private suspend fun trashCollection(id: String, name: String): Boolean {
-        val failure = collections.trashCollection(id)
+    private suspend fun trashCollection(action: EditAction.TrashCollection): Boolean {
+        val failure = send(action)
         when {
-            failure == null -> show(EditNotice.CollectionTrashed(id, name))
+            failure == null -> show(action.done())
             // The screen says that it does not exist any more.
             failure.failure == ListFailure.Gone -> Unit
-            else -> notDone(EditAction.TrashCollection(id, name), failure)
+            else -> notDone(action, failure)
         }
         return failure == null
     }
+
+    private suspend fun send(action: EditAction.TrashCollection) =
+        collections.trashCollection(action.id, withImages = action.hidden?.withImages == true)
+
+    private fun EditAction.TrashCollection.done() = EditNotice.CollectionTrashed(id, name, hidden)
 
     private suspend fun setHidden(action: EditAction.SetHidden): Boolean =
         when (val result = collections.setHidden(action.collection.id, action.isHidden)) {
@@ -462,8 +469,8 @@ class DefaultEditActions internal constructor(
                     if (!runs.isToldSince(action.before)) show(EditNotice.ImagesCompressing(count = null))
                 action is EditAction.TrashCollection -> {
                     // Asks once more, which tells every list.
-                    collections.trashCollection(action.id)
-                    show(EditNotice.CollectionTrashed(action.id, action.name))
+                    send(action)
+                    show(action.done())
                 }
                 action is EditAction.SetHidden -> {
                     // Asks once more, which tells every list. That answer counts 0 images.

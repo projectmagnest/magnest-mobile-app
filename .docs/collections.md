@@ -32,7 +32,8 @@ stay in the collection. "Undo" puts each one back where it was.
 "Hide from library" in the "…" menu of a collection takes its images out of the library, for collections such as memes. The collection keeps its
 place in the list, with "Hidden" behind its name and dimmed previews; its page says so too, with "Show" to bring the images back. An image that is
 also in a collection that is shown stays in the library. A message says how many images left, with "Undo" for 8 seconds. Wherever a collection
-is chosen, "Hidden" stands behind its name. Unsorted cannot be hidden, and a server older than 0.1.0-alpha.4 does not offer it.
+is chosen, "Hidden" stands behind its name. Moving a hidden collection to the trash asks first, because images that are only in it would appear in the
+library: they can go to the trash with it, and come back with it. Unsorted cannot be hidden, and a server older than 0.1.0-alpha.4 does not offer it.
 
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
 trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
@@ -87,6 +88,10 @@ The images of a collection need the server. Without it, the name and the number 
 | 37 | The answer to hiding is lost | The app looks at the collection before it says anything; how many images left is then not known and not said | `DefaultCollectionEditorTest`, `DefaultEditActionsTest` |
 | 38 | Without a connection | "Hidden" is still there; the menu's entry and "Show" are grey | `DefaultCollectionsInteractorTest`, `CollectionViewModelTest` |
 | 39 | An older server | Neither the menu's entry nor the label | `CollectionViewModelTest` |
+| 40 | "Move collection to trash" for a hidden one | A question with the server's numbers, "Checking its images…" until they are there: how many images are in no other collection, and "Also move these 14 images to the trash", off at first. Without the numbers nothing can be confirmed | `CollectionViewModelTest`, `DefaultCollectionEditorTest` |
+| 41 | All its images are also in other collections, or it has none | It asks nevertheless, without that choice | `CollectionViewModelTest`, by hand |
+| 42 | Afterwards | "“Memes” and 14 images moved to the trash." or "“Memes” moved to the trash. 14 images are now in Unsorted and your library." with "Undo": it is hidden again, with the images that went with it | `DefaultEditActionsTest` |
+| 43 | The connection is lost while the question is open | "Changes need your server.", and the button is grey | `CollectionViewModelTest`, by hand |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.

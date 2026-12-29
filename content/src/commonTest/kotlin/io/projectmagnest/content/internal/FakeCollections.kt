@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheck
 import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
@@ -21,6 +22,9 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
 
     /** How many images only these hidden collections hold. */
     var onlyHere = 0L
+
+    /** Collections whose images went to the trash with them. */
+    val trashedWithImages = mutableSetOf<String>()
     val images = mutableMapOf<String, MutableMap<String, PlaceInCollection?>>()
     val count get() = texts.size
 
@@ -81,10 +85,20 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
         of(id)
     }
 
-    override suspend fun trash(id: String) = change(isThere(id)) { trashed += id }
+    override suspend fun checkTrash(id: String): EditAnswer<TrashCheck> = when {
+        !canRead -> EditAnswer.Lost
+        !isThere(id) -> EditAnswer.Refused(ListFailure.Gone, "content.collection-not-found")
+        else -> EditAnswer.Done(TrashCheck(counts[id] ?: 0, onlyHere))
+    }
+
+    override suspend fun trash(id: String, withImages: Boolean) = change(isThere(id)) {
+        trashed += id
+        if (withImages) trashedWithImages += id
+    }
 
     override suspend fun restore(id: String) = change(id in trashed) {
         trashed -= id
+        trashedWithImages -= id
         of(id)
     }
 

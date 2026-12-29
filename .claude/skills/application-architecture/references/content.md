@@ -27,6 +27,12 @@ collection and is shown with `hiddenTag()` (`:editing`). *Why:* an image may be 
 lost answer or a closed app must not leave hidden images in the kept library (MOB-LIB-15).
 <!-- origin: project -->
 
+**PRJ-DATA-14** — A hidden collection goes to the trash only after the question with the server's numbers (`CollectionEditor.checkTrash`,
+`HiddenTrash`), and restoring always asks for the images that went with it (`withImages`): the server knows them by their time. Which images
+these are, the app does not learn, so `onFilesOutdated(null)` deletes the files of all images kept on the phone. *Why:* they must not stay
+readable on the phone, and listing them could take a hundred requests (CORE-HID-6, PRJ-DATA-08).
+<!-- origin: project -->
+
 **PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids
 out until the server lists them again, and the keepers take them out of what is on the phone. A paged screen stores its last visible row in the `SavedStateHandle` and calls `LiveList.restore` with
 it: the screen waits until that row is loaded again. *Why:* what is gone must not stay in another grid until its next reload; a grid that is

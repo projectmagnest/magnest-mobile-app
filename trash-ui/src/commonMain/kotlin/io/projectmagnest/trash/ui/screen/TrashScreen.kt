@@ -1,5 +1,9 @@
 package io.projectmagnest.trash.ui.screen
 
+import io.projectmagnest.trashui.resources.trash_delete_hidden_collection_text
+import io.projectmagnest.trashui.resources.trash_with_it
+import io.projectmagnest.libui.ui.compose.uikit.MagnestTag
+import io.projectmagnest.editing.hiddenTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -307,14 +311,17 @@ private fun CollectionCard(card: TrashedCard, contactTimes: Int, onClick: (id: S
         verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceMedium), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = card.name,
-                style = MagnestTheme.typography.titleMedium,
-                color = colors.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Row(Modifier.weight(1f), Arrangement.spacedBy(dimens.spaceSmall), Alignment.CenterVertically) {
+                Text(
+                    text = card.name,
+                    style = MagnestTheme.typography.titleMedium,
+                    color = colors.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (card.isHidden) MagnestTag(hiddenTag())
+            }
             Text(
                 text = daysLeftText(card.daysLeft),
                 style = MagnestTheme.typography.bodySmall,
@@ -323,7 +330,7 @@ private fun CollectionCard(card: TrashedCard, contactTimes: Int, onClick: (id: S
             )
         }
         Text(
-            pluralStringResource(Res.plurals.trash_image_count, card.imageCount, card.imageCount),
+            card.imagesText(),
             style = MagnestTheme.typography.bodySmall,
             color = colors.textSecondary,
         )
@@ -352,10 +359,10 @@ private fun CollectionSheet(card: TrashedCard, canEdit: Boolean, intents: TrashV
             verticalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
         ) {
             Text(card.name, style = typography.titleLarge, color = colors.onSurface, modifier = Modifier.semantics { heading() })
-            val count = pluralStringResource(Res.plurals.trash_image_count, card.imageCount, card.imageCount)
+            if (card.isHidden) MagnestTag(hiddenTag())
             val deleted = stringResource(Res.string.trash_deleted_at, day(card.deletedAt))
             Text(
-                listOf(count, deleted, daysLeftText(card.daysLeft)).joinToString(" · "),
+                listOf(card.imagesText(), deleted, daysLeftText(card.daysLeft)).joinToString(" · "),
                 style = typography.bodyMedium,
                 color = colors.textSecondary,
             )
@@ -378,6 +385,14 @@ private fun CollectionSheet(card: TrashedCard, canEdit: Boolean, intents: TrashV
         }
     }
 
+/** Those in the trash are told apart: the number of the others alone would look wrong. */
+@Composable
+private fun TrashedCard.imagesText(): String {
+    val count = pluralStringResource(Res.plurals.trash_image_count, imageCount, imageCount)
+    if (imagesTrashedWithIt == 0) return count
+    return stringResource(Res.string.trash_with_it, count, imagesTrashedWithIt)
+}
+
 /** Before anything is deleted for good: how much, and that it cannot be undone. */
 @Composable
 internal fun DeleteDialog(question: DeleteQuestion, onConfirm: () -> Unit, onDismiss: () -> Unit) = MagnestDialog(
@@ -388,7 +403,9 @@ internal fun DeleteDialog(question: DeleteQuestion, onConfirm: () -> Unit, onDis
     },
     message = when (question) {
         is DeleteQuestion.Images -> pluralStringResource(Res.plurals.trash_delete_images_text, question.count)
-        is DeleteQuestion.Collection -> stringResource(Res.string.trash_delete_collection_text)
+        is DeleteQuestion.Collection -> stringResource(
+            if (question.isHidden) Res.string.trash_delete_hidden_collection_text else Res.string.trash_delete_collection_text,
+        )
         is DeleteQuestion.Everything -> stringResource(Res.string.trash_empty_text, question.summary.text())
     },
     onDismissRequest = onDismiss,

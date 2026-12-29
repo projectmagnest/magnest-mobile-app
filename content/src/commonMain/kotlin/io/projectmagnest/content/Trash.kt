@@ -10,7 +10,10 @@ data class TrashSummary(val days: Int, val images: Int, val collections: Int) {
 /** @param purgeAt when it is deleted for good. */
 data class TrashedImage(val image: ServerImage, val deletedAt: Instant, val purgeAt: Instant)
 
-/** @param imageCount its images outside of the trash; [newestImages] are a few of them. */
+/**
+ * @param imageCount its images outside of the trash; [newestImages] are a few of them.
+ * @param imagesTrashedWithIt they come back together with it.
+ */
 data class TrashedCollection(
     val id: String,
     val name: String,
@@ -18,6 +21,8 @@ data class TrashedCollection(
     val newestImages: List<String>,
     val deletedAt: Instant,
     val purgeAt: Instant,
+    val isHidden: Boolean = false,
+    val imagesTrashedWithIt: Int = 0,
 )
 
 /** @param collections where it returns to; those in the trash are left out. */

@@ -222,6 +222,8 @@ fun CollectionScreen(
             }
         }
     }
+    val trashQuestion by viewModel.trashQuestion.collectAsStateWithLifecycle()
+    trashQuestion?.let { HiddenTrashSheet(it, canChange = uiState.menu?.canChange == true, viewModel.trashIntents) }
     uiState.form?.let { CollectionFormSheet(it, viewModel) }
     uiState.sectionForm?.let { SectionFormSheet(it, header?.name.orEmpty(), viewModel) }
 }

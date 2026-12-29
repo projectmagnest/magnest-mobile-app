@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-29 — capture, amend
+- PRJ-DATA-14: a hidden collection and the trash (CORE-HID-6)
 - PRJ-DATA-13: hidden collections, `LibraryDoubt`, `LiveList.replace` (MOB-LIB-15)
 - PRJ-DATA-07: `SectionEditor`, `PlaceInCollection` (CORE-SEC-4 to 8: "Undo" returns an image to its section); PRJ-DATA-09: `SectionChoosing`
 - PRJ-SAVE-06, 11, 16: the section of an image that is saved; PRJ-DATA-12: `KeptSections` (MOB-IMG-2, 10)

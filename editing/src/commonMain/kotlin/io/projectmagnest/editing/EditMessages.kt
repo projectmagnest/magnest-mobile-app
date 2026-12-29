@@ -1,5 +1,9 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_hidden_trashed_to_unsorted
+import io.projectmagnest.editing.resources.editing_hidden_trashed_with_images
+import io.projectmagnest.editing.resources.editing_hidden_trashed_empty
+import io.projectmagnest.editing.resources.editing_hidden_trashed
 import io.projectmagnest.editing.resources.editing_show_unknown
 import io.projectmagnest.editing.resources.editing_hide_unknown
 import io.projectmagnest.editing.resources.editing_show_failed
@@ -153,11 +157,7 @@ class EditMessages(private val actions: EditActions) {
 private fun ShownNotice.toMessage(): BottomMessageData {
     val undo = stringResource(Res.string.editing_undo)
     return when (val notice = notice) {
-        is EditNotice.CollectionTrashed -> BottomMessageData(
-            number,
-            stringResource(Res.string.editing_collection_trashed, notice.name),
-            undo,
-        )
+        is EditNotice.CollectionTrashed -> BottomMessageData(number, notice.text(), undo)
         is EditNotice.CollectionRestored -> {
             val isSame = notice.name == notice.oldName
             val text = if (isSame) Res.string.editing_collection_restored else Res.string.editing_collection_restored_as
@@ -266,6 +266,19 @@ private fun ShownNotice.toMessage(): BottomMessageData {
 
 @Composable
 private fun counted(text: PluralStringResource, count: Int) = pluralStringResource(text, count, count)
+
+/** Of a hidden collection it says where its images are now (CORE-HID-6). */
+@Composable
+private fun EditNotice.CollectionTrashed.text(): String {
+    val hidden = hidden ?: return stringResource(Res.string.editing_collection_trashed, name)
+    val count = hidden.check.onlyHere.toCount()
+    return when {
+        hidden.check.images == 0L -> stringResource(Res.string.editing_hidden_trashed_empty, name)
+        count == 0 -> stringResource(Res.string.editing_hidden_trashed, name)
+        hidden.withImages -> pluralStringResource(Res.plurals.editing_hidden_trashed_with_images, count, name, count)
+        else -> pluralStringResource(Res.plurals.editing_hidden_trashed_to_unsorted, count, name, count)
+    }
+}
 
 @Composable
 private fun EditNotice.CollectionHidden.text(): String = when (val count = images?.toCount()) {

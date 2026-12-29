@@ -166,8 +166,10 @@ interface CollectionViewModelContract : CollectionFormIntents, SectionFormIntent
     /** "Hide from library" or "Show in library". At once, like [onMoveToTrash]. */
     fun onHiddenChanged(isHidden: Boolean)
 
-    /** At once, and it can be taken back: the app says so on every screen. */
+    /** At once, and it can be taken back: the app says so on every screen. A hidden collection asks first: [trashQuestion]. */
     fun onMoveToTrash()
+    val trashQuestion: StateFlow<HiddenTrashQuestion?>
+    val trashIntents: HiddenTrashIntents
 
     /** The user opens one of the images: called before the navigation. */
     fun onOpen()

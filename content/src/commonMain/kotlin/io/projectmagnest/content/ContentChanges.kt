@@ -162,7 +162,7 @@ class ContentChanges {
     /** The server replaced their files. */
     fun onCompressed(ids: Collection<String>) = change(ids) { copy(compressed = compressed + ids).outdate(ids) }
 
-    /** The server may have replaced their files, or will soon; `null`: those of any image. Nothing is loaded again by this alone. */
+    /** The server may have replaced their files or moved them to the trash, or will soon; `null`: those of any image. Nothing is loaded again by this alone. */
     fun onFilesOutdated(ids: Collection<String>?) = mState.update { it.copy(clock = it.clock + 1).outdate(ids) }
 
     private fun ChangedContent.outdate(ids: Collection<String>?) =

@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheckResult
 import io.projectmagnest.content.SetHiddenResult
 import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.PlaceInCollection
@@ -107,8 +108,22 @@ class DefaultCollectionEditor internal constructor(
         }
     }
 
-    override suspend fun trashCollection(id: String): EditFailure? = mayHide({ it?.isKnown == true }) {
-        when (val answer = calls.trash(id)) {
+    override suspend fun checkTrash(id: String): TrashCheckResult = when (val answer = calls.checkTrash(id)) {
+        is EditAnswer.Done -> TrashCheckResult.Loaded(answer.value)
+        is EditAnswer.Refused -> TrashCheckResult.Failed(answer.failure).also { if (answer.failure == ListFailure.Gone) changes.onGone(id) }
+        EditAnswer.Lost -> TrashCheckResult.Failed(ListFailure.Unavailable)
+    }
+
+    override suspend fun trashCollection(id: String, withImages: Boolean): EditFailure? = mayHide({ it?.isKnown == true }) {
+        val failure = sendToTrash(id, withImages)
+        // Which images went with it, only the server knows. None of them may stay readable on the phone.
+        val isInTrash = failure == null || failure.failure == ListFailure.Gone
+        if (withImages && isInTrash) changes.onFilesOutdated(ids = null)
+        failure
+    }
+
+    private suspend fun sendToTrash(id: String, withImages: Boolean): EditFailure? =
+        when (val answer = calls.trash(id, withImages)) {
             is EditAnswer.Done -> null.also { changes.onRemoved(listOf(id)) }
             is EditAnswer.Refused -> EditFailure(answer.failure).also { if (answer.failure == ListFailure.Gone) changes.onGone(id) }
             EditAnswer.Lost -> when (val now = lists.entry(id)) {
@@ -121,7 +136,6 @@ class DefaultCollectionEditor internal constructor(
                     }
             }
         }
-    }
 
     // It may have been a hidden one: that shows only afterwards.
     override suspend fun restoreCollection(id: String): RestoreCollectionResult = mayHide(

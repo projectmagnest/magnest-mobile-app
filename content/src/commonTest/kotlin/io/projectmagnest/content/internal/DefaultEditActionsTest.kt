@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheck
+import io.projectmagnest.content.HiddenTrash
 import kotlinx.serialization.json.Json
 import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.PlaceInCollection
@@ -173,6 +175,60 @@ class DefaultEditActionsTest {
         server.doesIt = true
         press()
         assertEquals(setOf("m"), server.hidden)
+    }
+
+    /** CORE-HID-6. */
+    @Test
+    fun `a hidden collection and its images go to the trash and come back together`() = runTest {
+        server.hidden += "m"
+        val decided = HiddenTrash(TrashCheck(images = 23, onlyHere = 21), withImages = true)
+        assertTrue(actions.moveCollectionToTrash("m", "Mountains", decided))
+        assertEquals(EditNotice.CollectionTrashed("m", "Mountains", decided), notice)
+        assertEquals(setOf("m"), server.trashedWithImages)
+
+        press()
+        assertEquals(EditNotice.CollectionRestored("Mountains", "Mountains"), notice)
+        assertEquals(emptySet(), server.trashedWithImages)
+        assertEquals(setOf("m"), server.hidden, "still hidden")
+    }
+
+    @Test
+    fun `a hidden collection goes without its images unless the user said so`() = runTest {
+        val decided = HiddenTrash(TrashCheck(images = 23, onlyHere = 21), withImages = false)
+        assertTrue(actions.moveCollectionToTrash("m", "Mountains", decided))
+        assertEquals(EditNotice.CollectionTrashed("m", "Mountains", decided), notice)
+        assertEquals(emptySet(), server.trashedWithImages)
+    }
+
+    @Test
+    fun `trying again sends the images with it as well`() = runTest {
+        val decided = HiddenTrash(TrashCheck(images = 23, onlyHere = 21), withImages = true)
+        server.loses = true
+        server.doesIt = false
+        assertFalse(actions.moveCollectionToTrash("m", "Mountains", decided))
+
+        server.loses = false
+        server.doesIt = true
+        press()
+        assertEquals(setOf("m"), server.trashedWithImages)
+        assertEquals(EditNotice.CollectionTrashed("m", "Mountains", decided), notice)
+    }
+
+    @Test
+    fun `whether a hidden collection went to the trash is found out as soon as the server answers`() = runTest {
+        val decided = HiddenTrash(TrashCheck(images = 23, onlyHere = 21), withImages = true)
+        server.loses = true
+        server.afterChange = {
+            server.canRead = false
+            session.contact.value = ServerContact(1, isLost = true)
+        }
+        assertFalse(actions.moveCollectionToTrash("m", "Mountains", decided))
+
+        server.afterChange = {}
+        server.loses = false
+        server.canRead = true
+        session.contact.value = ServerContact(2)
+        assertEquals(EditNotice.CollectionTrashed("m", "Mountains", decided), notice)
     }
 
     /** CORE-SEC-8. */

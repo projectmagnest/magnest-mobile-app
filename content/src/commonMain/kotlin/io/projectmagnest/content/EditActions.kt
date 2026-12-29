@@ -2,9 +2,12 @@ package io.projectmagnest.content
 
 import kotlinx.coroutines.flow.StateFlow
 
+/** What the user decided about the images of a hidden collection. @param withImages those that are only in it go to the trash, too. */
+data class HiddenTrash(val check: TrashCheck, val withImages: Boolean)
+
 /** What can be tried again after it failed. */
 sealed interface EditAction {
-    data class TrashCollection(val id: String, val name: String) : EditAction
+    data class TrashCollection(val id: String, val name: String, val hidden: HiddenTrash? = null) : EditAction
     data class RestoreCollection(val id: String, val name: String) : EditAction
 
     /** @param isHidden what it is to be. @param isEmpty it has no images. */
@@ -58,7 +61,7 @@ val EditAction.isForGood: Boolean
 /** What the app says about a change, on whatever screen the user is by then. A smaller number than `asked`: the rest was not done. */
 sealed interface EditNotice {
     /** Offers "Undo". */
-    data class CollectionTrashed(val id: String, val name: String) : EditNotice
+    data class CollectionTrashed(val id: String, val name: String, val hidden: HiddenTrash? = null) : EditNotice
 
     /** @param oldName another one than [name] when that was taken meanwhile. */
     data class CollectionRestored(val name: String, val oldName: String) : EditNotice
@@ -152,8 +155,8 @@ interface EditActions {
     /** The newest one only. */
     val editNotice: StateFlow<ShownNotice?>
 
-    /** Returns whether it is done. If not, a notice says why. */
-    suspend fun moveCollectionToTrash(id: String, name: String): Boolean
+    /** Returns whether it is done. If not, a notice says why. @param hidden for a hidden one: what the user was asked. */
+    suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash? = null): Boolean
 
     /** "Hide from library" and "Show in library". Like [moveCollectionToTrash]. @param isEmpty it has no images. */
     suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean): Boolean

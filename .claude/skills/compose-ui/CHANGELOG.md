@@ -9,6 +9,7 @@ The skill was installed from the architecture spec; the installed spec version i
 
 ## 2026-12-29 — amend
 - images-ui: `MagnestImageGrid(above)` with `GridPart` replaces `header` (cards of sections, MOB-LIB-14)
+- uikit: `MagnestBottomSheet` grows while it opens; `MagnestCheckRow(description, maxLines)` (CORE-HID-6)
 - uikit: `MagnestTag`, `tag` of `MagnestRadioRow` and `MagnestCheckRow`, icons `Eye`, `EyeOff`; token `iconSizeTiny` (MOB-LIB-15)
 - uikit: `MagnestRadioRow(note)`, `MagnestChip(action)`, icons `Section`, `ChevronDown` (CORE-SEC-5, 9)
 

@@ -113,7 +113,16 @@ internal suspend fun HttpClient.trashedCollections(
     val page = answer.body()
     val collections = page.items.map { entry ->
         val newest = entry.newestImages.take(CollectionEntry.PREVIEWS).map { it.id }
-        TrashedCollection(entry.id, entry.name, entry.imageCount.toCount(), newest, entry.deletedAt, entry.purgeAt)
+        TrashedCollection(
+            entry.id,
+            entry.name,
+            entry.imageCount.toCount(),
+            newest,
+            entry.deletedAt,
+            entry.purgeAt,
+            isHidden = entry.hidden == true,
+            imagesTrashedWithIt = entry.imagesTrashedWithIt?.toCount() ?: 0,
+        )
     }
     return ListPageResult.Loaded(collections, page.nextCursor)
 }

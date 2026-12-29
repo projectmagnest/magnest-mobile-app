@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheck
 import io.projectmagnest.apiclient.apis.HiddenCollectionsApi
 import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.PlaceInCollection
@@ -22,7 +23,10 @@ interface CollectionCalls {
     suspend fun names(): List<NamedCollection>?
     suspend fun create(texts: CollectionTexts): EditAnswer<CollectionEntry.Collection>
     suspend fun update(id: String, texts: CollectionTexts): EditAnswer<CollectionEntry.Collection>
-    suspend fun trash(id: String): EditAnswer<Unit>
+    suspend fun checkTrash(id: String): EditAnswer<TrashCheck>
+    suspend fun trash(id: String, withImages: Boolean): EditAnswer<Unit>
+
+    /** Also the images that went with it: the server knows them by the time. */
     suspend fun restore(id: String): EditAnswer<CollectionEntry.Collection>
 
     /** Answers how many images left the library, or came back. */
@@ -44,9 +48,14 @@ class ApiCollectionCalls internal constructor(private val api: ApiClient, privat
 
     override suspend fun update(id: String, texts: CollectionTexts) = edit({ updateCollection(id, texts.toDto()) }) { it.toDomain() }
 
-    override suspend fun trash(id: String) = edit({ trashCollection(id) }) { }
+    override suspend fun checkTrash(id: String): EditAnswer<TrashCheck> = api.exchange(onFailure = { EditAnswer.Lost }) { server ->
+        val answer = HiddenCollectionsApi(server.baseUrl, this).checkCollectionTrash(id)
+        answer.response.toEditAnswer(api.json) { answer.body().let { TrashCheck(it.imageCount, it.imagesInNoOtherCollection) } }
+    }
 
-    override suspend fun restore(id: String) = edit({ restoreCollection(id) }) { it.toDomain() }
+    override suspend fun trash(id: String, withImages: Boolean) = edit({ trashCollection(id, withImages) }) { }
+
+    override suspend fun restore(id: String) = edit({ restoreCollection(id, withImages = true) }) { it.toDomain() }
 
     override suspend fun setHidden(id: String, isHidden: Boolean): EditAnswer<Long> =
         api.exchange(onFailure = { EditAnswer.Lost }) { server ->

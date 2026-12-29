@@ -100,6 +100,20 @@ class TrashViewModelTest {
         assertEquals(listOf("delete a b"), server.asked)
     }
 
+    /** CORE-HID-6. */
+    @Test
+    fun `a hidden collection says so and how many images went with it`() = runMainTest {
+        server.fill(emptyList(), listOf(trashedCollection("h").copy(isHidden = true, imagesTrashedWithIt = 21), trashedCollection("m")))
+        val vm = vm()
+        vm.onTab(TrashTab.Collections)
+        val cards = assertIs<TrashRows.Collections>(assertIs<TrashBody.Content>(vm.ux.body).rows).cards
+        assertEquals(listOf(true to 21, false to 0), cards.map { it.isHidden to it.imagesTrashedWithIt })
+
+        vm.onCollection("h")
+        vm.onDeleteCollection()
+        assertEquals(DeleteQuestion.Collection("Name of h", isHidden = true), vm.ux.question)
+    }
+
     @Test
     fun `a collection is restored or after a question deleted`() = runMainTest {
         val vm = vm()

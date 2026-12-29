@@ -1,5 +1,7 @@
 package io.projectmagnest.libui.ui.compose.uikit
 
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,8 @@ private const val DISABLED_ALPHA = 0.5f
 /**
  * One entry of a list in which any number can be ticked. The whole row reacts.
  *
+ * @param description what the tick means, below [text].
+ * @param maxLines more than one when [text] is a sentence and not a name.
  * @param isBusy the tick is being saved: it shows what was asked for, and cannot be changed until that is done.
  */
 @Composable
@@ -34,6 +38,8 @@ fun MagnestCheckRow(
     isEnabled: Boolean = true,
     isBusy: Boolean = false,
     tag: MagnestTagData? = null,
+    description: String? = null,
+    maxLines: Int = 1,
 ) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
@@ -57,7 +63,10 @@ fun MagnestCheckRow(
                 checkmarkColor = colors.onPrimary,
             ),
         )
-        NameWithTag(text, tag, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            NameWithTag(text, tag, maxLines = maxLines)
+            if (description != null) Text(description, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)
+        }
         if (isBusy) MagnestLoader(colors.primary, diameter = dimens.iconSizeSmall)
     }
 }

@@ -13,7 +13,7 @@ and is then deleted for good by the server.
 | Images and collections are apart | Two tabs with their numbers. Each entry says how many days it has left; the last three days stand out |
 | In the trash, an image can only be looked at, restored or deleted | No sharing, no editing, no saving to the phone |
 | Deleting for good always asks first | With the number of images and collections, and that it cannot be undone |
-| A collection is only a name with a list | Deleting it leaves its images in the library |
+| A collection is only a name with a list | Deleting it leaves its images where they are |
 | Nothing of the trash is kept on the phone | Without the server the trash cannot be opened |
 
 ## Part 2 — for QA
@@ -32,6 +32,8 @@ and is then deleted for good by the server.
 | 10 | The answer to a deletion is lost | The app says so, looks when the server answers, and says how it went. It never deletes later by itself, and offers no "Try again" | `TrashEditorTest`, `DefaultEditActionsTest`, by hand |
 | 11 | The phone was connected without the permission | It says so and how to change it; the user stays signed in | `TrashViewModelTest` |
 | 12 | Nothing in the trash, or in one tab | "The trash is empty", or a line below the tabs | `TrashViewModelTest` |
+| 13 | A [hidden collection](collections.md) | "Hidden" behind its name, also after restoring. Images that went to the trash with it are counted apart: "2 images, 14 more in the trash" | `TrashViewModelTest`, `ApiTrashTest` |
+| 14 | It is restored | Those images come back with it, and are hidden again | `DefaultEditActionsTest`, by hand |
 
 Deliberately invisible — do not file as bugs: a day that has begun counts, so an entry with a few hours says "1 day left". The numbers on the
 tabs are read again when the list is pulled down, not when something changes on the web.

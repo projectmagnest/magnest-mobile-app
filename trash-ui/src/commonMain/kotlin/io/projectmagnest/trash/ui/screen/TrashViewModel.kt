@@ -170,7 +170,7 @@ class TrashViewModel(
 
     override fun onDeleteCollection() {
         val collection = uiState.value.opened ?: return
-        if (mState.value.canEdit) mState.upd { copy(question = DeleteQuestion.Collection(collection.name)) }
+        if (mState.value.canEdit) mState.upd { copy(question = DeleteQuestion.Collection(collection.name, collection.isHidden)) }
     }
 
     override fun onEmpty() {
@@ -267,6 +267,8 @@ class TrashViewModel(
         previewUrls = (newestImages - changes.gone).map(interactor::libraryPreviewUrl),
         deletedAt = deletedAt,
         daysLeft = daysLeft(purgeAt, interactor.now()),
+        isHidden = isHidden,
+        imagesTrashedWithIt = imagesTrashedWithIt,
     )
 
     private companion object {

@@ -41,13 +41,13 @@ fun MagnestTag(tag: MagnestTagData, modifier: Modifier = Modifier) {
 
 /** The name in a row of a list, with the tag right behind it. A long name is cut, the tag never. */
 @Composable
-internal fun NameWithTag(name: String, tag: MagnestTagData?, modifier: Modifier = Modifier) {
+internal fun NameWithTag(name: String, tag: MagnestTagData?, modifier: Modifier = Modifier, maxLines: Int = 1) {
     Row(modifier, Arrangement.spacedBy(MagnestTheme.dimens.spaceSmall), Alignment.CenterVertically) {
         Text(
             text = name,
             style = MagnestTheme.typography.bodyLarge,
             color = MagnestTheme.colors.onSurface,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )

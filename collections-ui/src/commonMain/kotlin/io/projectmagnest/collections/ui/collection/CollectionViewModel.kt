@@ -1,5 +1,7 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.HiddenTrash
 import io.projectmagnest.content.named
 import io.projectmagnest.content.NamedSection
 import io.projectmagnest.editing.SectionChooser
@@ -153,6 +155,13 @@ class CollectionViewModel(
     override val sectionChooser: StateFlow<SectionChooser?> = choosing.state
     override val sectionChooserIntents: SectionChooserIntents = choosing
 
+    private val asking = HiddenTrashAsking(viewModelScope, interactor::checkTrash) { collection, hidden ->
+        // The connection may have been lost while the question was open.
+        if (mState.value.canChange) moveToTrash(collection, hidden)
+    }
+    override val trashQuestion: StateFlow<HiddenTrashQuestion?> = asking.question
+    override val trashIntents: HiddenTrashIntents = asking
+
     override fun onMoveSelectedToSection() {
         val collection = mState.value.entry as? CollectionEntry.Collection ?: return
         val selected = selecting.state.value.takeIf { it.canAct } ?: return
@@ -198,6 +207,7 @@ class CollectionViewModel(
             combine(interactor.source.map { it?.owner }, interactor.knowsSections, ::Pair).distinctUntilChanged()
                 .collectLatest { (owner, knowsSections) ->
                     entryJob?.cancel()
+                    asking.onTrashDismissed()
                     mState.upd { startState().copy(source = source, canEdit = canEdit, grid = gridOf(knowsSections)) }
                     list.leave()
                     if (owner == null) return@collectLatest
@@ -294,9 +304,13 @@ class CollectionViewModel(
     override fun onMoveToTrash() {
         val collection = mState.value.entry as? CollectionEntry.Collection ?: return
         if (!mState.value.canChange) return
+        if (collection.isHidden) asking.ask(collection.named) else moveToTrash(collection.named, hidden = null)
+    }
+
+    private fun moveToTrash(collection: NamedCollection, hidden: HiddenTrash?) {
         mState.upd { copy(isMovingToTrash = true) }
         viewModelScope.launch {
-            val isDone = interactor.moveCollectionToTrash(collection.id, collection.name)
+            val isDone = interactor.moveCollectionToTrash(collection.id, collection.name, hidden)
             mState.upd { copy(isMovingToTrash = false, isTrashed = isDone) }
         }
     }

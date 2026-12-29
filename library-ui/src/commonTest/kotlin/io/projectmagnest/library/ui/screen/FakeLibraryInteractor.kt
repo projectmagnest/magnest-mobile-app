@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.HiddenTrash
 import kotlinx.coroutines.flow.combine
 import io.projectmagnest.library.domain.KeptImagesOfLibrary
 import io.projectmagnest.content.PlaceInCollection
@@ -81,7 +82,8 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     override suspend fun createCollection(texts: CollectionTexts) = error("not used")
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
-    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun checkTrash(id: String) = error("not used")
+    override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
     override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
@@ -95,7 +97,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     ) = error("not used")
     override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
-    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
     override val running = MutableStateFlow<RunningCompression?>(null)
     override suspend fun estimateCompression(ids: List<String>) = error("not used")

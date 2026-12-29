@@ -252,6 +252,16 @@
     </plurals>
     <string name="editing_hidden_none">“%1$s” is hidden. Its images are also in collections that are shown, so they stay in the library.</string>
     <string name="editing_hidden_unknown_count">“%1$s” is hidden.</string>
+    <string name="editing_hidden_trashed">“%1$s” moved to the trash. Its images stay in their other collections.</string>
+    <string name="editing_hidden_trashed_empty">“%1$s” moved to the trash.</string>
+    <plurals name="editing_hidden_trashed_with_images">
+        <item quantity="one">“%1$s” and %2$d image moved to the trash.</item>
+        <item quantity="other">“%1$s” and %2$d images moved to the trash.</item>
+    </plurals>
+    <plurals name="editing_hidden_trashed_to_unsorted">
+        <item quantity="one">“%1$s” moved to the trash. %2$d image is now in Unsorted and your library.</item>
+        <item quantity="other">“%1$s” moved to the trash. %2$d images are now in Unsorted and your library.</item>
+    </plurals>
     <plurals name="editing_shown_done">
         <item quantity="one">“%1$s” is shown in the library again, with %2$d image.</item>
         <item quantity="other">“%1$s” is shown in the library again, with %2$d images.</item>

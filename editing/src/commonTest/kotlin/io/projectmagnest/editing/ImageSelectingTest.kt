@@ -1,5 +1,6 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.content.HiddenTrash
 import io.projectmagnest.content.PlaceInCollection
 import kotlin.test.assertIs
 import io.projectmagnest.content.RunningCompression
@@ -56,7 +57,7 @@ class ImageSelectingTest {
         }
         override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
         override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
-        override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+        override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?) = error("not used")
         override fun onNoticeAction(number: Long) = Unit
         override fun onNoticeSeen(number: Long) = Unit
     }
@@ -84,7 +85,8 @@ class ImageSelectingTest {
         override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
         override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
         override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
-        override suspend fun trashCollection(id: String) = error("not used")
+        override suspend fun checkTrash(id: String) = error("not used")
+        override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
         override suspend fun restoreCollection(id: String) = error("not used")
         override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
         override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")

@@ -9,7 +9,10 @@ import kotlin.time.Instant
 
 enum class TrashTab { Images, Collections }
 
-/** @param previewUrls of images that are not in the trash. */
+/**
+ * @param imageCount images that are not in the trash; [previewUrls] are of some of them.
+ * @param imagesTrashedWithIt they come back together with it.
+ */
 data class TrashedCard(
     val id: String,
     val name: String,
@@ -17,6 +20,8 @@ data class TrashedCard(
     val previewUrls: List<String?>,
     val deletedAt: Instant,
     val daysLeft: Int,
+    val isHidden: Boolean = false,
+    val imagesTrashedWithIt: Int = 0,
 )
 
 sealed interface TrashRows {
@@ -47,7 +52,7 @@ sealed interface TrashBody {
 /** Asked before something is deleted for good. */
 sealed interface DeleteQuestion {
     data class Images(val count: Int) : DeleteQuestion
-    data class Collection(val name: String) : DeleteQuestion
+    data class Collection(val name: String, val isHidden: Boolean = false) : DeleteQuestion
     data class Everything(val summary: TrashSummary) : DeleteQuestion
 }
 

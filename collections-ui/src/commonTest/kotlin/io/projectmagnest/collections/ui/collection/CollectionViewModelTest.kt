@@ -1,5 +1,8 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.TrashCheckResult
+import io.projectmagnest.content.TrashCheck
+import io.projectmagnest.content.HiddenTrash
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertFalse
@@ -204,6 +207,91 @@ class CollectionViewModelTest {
         val vm = opened(isHidden = false)
         assertNull(vm.uiState.value.menu?.isHidden)
         assertNotNull(vm.uiState.value.menu)
+    }
+
+    // endregion
+
+    // region a hidden collection and the trash (CORE-HID-6)
+
+    private val numbers = TrashCheck(images = 23, onlyHere = 21)
+
+    private fun CollectionViewModel.answer(result: TrashCheckResult) = interactor.trashChecks.last().complete(result)
+
+    @Test
+    fun `a hidden collection asks first and waits for the numbers`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        assertEquals(HiddenTrashCheck.Checking, vm.trashQuestion.value?.check)
+        vm.trashIntents.onTrashConfirmed()
+        assertNotNull(vm.trashQuestion.value, "nothing can be confirmed without them")
+
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        assertEquals(HiddenTrashCheck.Ready(numbers), vm.trashQuestion.value?.check)
+        assertEquals(false, vm.trashQuestion.value?.withImages, "off at first")
+        assertEquals(emptyList(), interactor.trashed.toList())
+
+        vm.trashIntents.onTrashConfirmed()
+        vm.trashIntents.onTrashConfirmed()
+        assertNull(vm.trashQuestion.value)
+        assertEquals(listOf<HiddenTrash?>(HiddenTrash(numbers, withImages = false)), interactor.trashedHidden.toList())
+        interactor.trashing.complete(true)
+        assertTrue(vm.uiState.value.isTrashed)
+    }
+
+    @Test
+    fun `the images go with it when the user ticks that`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        vm.trashIntents.onTrashWithImages(true)
+        vm.trashIntents.onTrashConfirmed()
+        assertEquals(listOf<HiddenTrash?>(HiddenTrash(numbers, withImages = true)), interactor.trashedHidden.toList())
+    }
+
+    @Test
+    fun `without the numbers it can be tried again`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Failed(ListFailure.Unavailable))
+        assertEquals(HiddenTrashCheck.Failed(), vm.trashQuestion.value?.check)
+        vm.trashIntents.onTrashConfirmed()
+        assertEquals(emptyList(), interactor.trashed.toList())
+
+        vm.trashIntents.onTrashCheckRetry()
+        assertEquals(HiddenTrashCheck.Checking, vm.trashQuestion.value?.check)
+        vm.answer(TrashCheckResult.Failed(ListFailure.NotAllowed))
+        assertEquals(HiddenTrashCheck.Failed(isAllowed = false), vm.trashQuestion.value?.check)
+    }
+
+    @Test
+    fun `the question closes with the collection and without a connection nothing is sent`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Failed(ListFailure.Gone))
+        assertNull(vm.trashQuestion.value)
+
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        interactor.canEdit.value = false
+        vm.trashIntents.onTrashConfirmed()
+        assertEquals(emptyList(), interactor.trashed.toList())
+    }
+
+    @Test
+    fun `a closed question ignores a late answer`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.trashIntents.onTrashDismissed()
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        assertNull(vm.trashQuestion.value)
+    }
+
+    @Test
+    fun `a collection that is shown goes to the trash without a question`() = runMainTest {
+        val vm = opened(isHidden = false)
+        vm.onMoveToTrash()
+        assertNull(vm.trashQuestion.value)
+        assertEquals(listOf<HiddenTrash?>(null), interactor.trashedHidden.toList())
     }
 
     // endregion

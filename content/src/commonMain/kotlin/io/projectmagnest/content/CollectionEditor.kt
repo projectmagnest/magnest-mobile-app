@@ -30,6 +30,18 @@ sealed interface SetHiddenResult {
     data class Failed(val reason: EditFailure) : SetHiddenResult
 }
 
+/**
+ * The server's numbers for the question before a hidden collection goes to the trash (CORE-HID-6).
+ *
+ * @param onlyHere how many of its [images] are in no other collection. They would appear in the library.
+ */
+data class TrashCheck(val images: Long, val onlyHere: Long)
+
+sealed interface TrashCheckResult {
+    data class Loaded(val check: TrashCheck) : TrashCheckResult
+    data class Failed(val failure: ListFailure) : TrashCheckResult
+}
+
 /** Where an image is in a collection. @param sectionId `null` for no section. */
 data class PlaceInCollection(val addedAt: Instant?, val sectionId: String? = null)
 
@@ -63,8 +75,13 @@ interface CollectionEditor {
     /** After an unknown outcome: what the server has now. Changes nothing. @param id `null` for one that was to be created. */
     suspend fun checkCollection(id: String?, mine: CollectionTexts): SaveCollectionResult
 
-    /** The images stay in the library. */
-    suspend fun trashCollection(id: String): EditFailure?
+    /** Asked before a hidden collection goes to the trash. Needs a server that knows hiding, see [setHidden]. */
+    suspend fun checkTrash(id: String): TrashCheckResult
+
+    /** The images stay. @param withImages those that are in no other collection go to the trash with it; only for a hidden collection. */
+    suspend fun trashCollection(id: String, withImages: Boolean = false): EditFailure?
+
+    /** With the images that went to the trash with it, if any did. A hidden one is still hidden. */
     suspend fun restoreCollection(id: String): RestoreCollectionResult
 
     /** Hides its images from the library, or shows them there again (CORE-HID-1, 2). Needs a server that knows it: [ContentSession.knowsSections]. */

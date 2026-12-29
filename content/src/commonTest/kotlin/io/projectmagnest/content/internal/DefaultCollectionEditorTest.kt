@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheckResult
+import io.projectmagnest.content.TrashCheck
 import kotlin.test.assertFalse
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.async
@@ -339,6 +341,52 @@ class DefaultCollectionEditorTest {
         changeAll()
         assertTrue(isInDoubt())
         assertEquals(3, changes.state.value.libraryTurns)
+    }
+
+    // endregion
+
+    // region a hidden collection and the trash (CORE-HID-6)
+
+    @Test
+    fun `the server says what would happen to the images`() = runTest {
+        server.put("m", CollectionTexts("Memes"), images = 23)
+        server.onlyHere = 21
+        assertEquals(TrashCheckResult.Loaded(TrashCheck(images = 23, onlyHere = 21)), editor.checkTrash("m"))
+
+        server.canRead = false
+        assertEquals(TrashCheckResult.Failed(ListFailure.Unavailable), editor.checkTrash("m"))
+        assertEquals(emptySet(), changes.state.value.gone)
+
+        server.canRead = true
+        assertEquals(TrashCheckResult.Failed(ListFailure.Gone), editor.checkTrash("x"))
+        assertEquals(setOf("x"), changes.state.value.gone)
+    }
+
+    /** Which images these are, only the server knows, so no file of any image stays. */
+    @Test
+    fun `images that go with it do not stay readable on the phone`() = runTest {
+        val outdated = mutableListOf<Set<String>?>()
+        backgroundScope.launch(Dispatchers.Unconfined) { changes.outdatedFiles.collect { outdated += it } }
+
+        editor.trashCollection("m")
+        assertEquals(emptySet(), server.trashedWithImages)
+        assertEquals(emptyList(), outdated.toList())
+        editor.restoreCollection("m")
+
+        assertNull(editor.trashCollection("m", withImages = true))
+        assertEquals(setOf("m"), server.trashedWithImages)
+        assertEquals(listOf<Set<String>?>(null), outdated.toList())
+    }
+
+    @Test
+    fun `images that did not go with it keep their files`() = runTest {
+        val outdated = mutableListOf<Set<String>?>()
+        backgroundScope.launch(Dispatchers.Unconfined) { changes.outdatedFiles.collect { outdated += it } }
+        server.loses = true
+        server.doesIt = false
+
+        assertEquals(notDone, editor.trashCollection("m", withImages = true))
+        assertEquals(emptyList(), outdated.toList())
     }
 
     // endregion

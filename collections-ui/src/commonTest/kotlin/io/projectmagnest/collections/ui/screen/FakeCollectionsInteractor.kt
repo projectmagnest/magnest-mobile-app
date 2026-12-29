@@ -1,5 +1,7 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.TrashCheckResult
+import io.projectmagnest.content.HiddenTrash
 import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.NamedCollection
@@ -99,7 +101,11 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     val checks = mutableListOf<CompletableDeferred<SaveCollectionResult>>()
     var restoring: RestoreCollectionResult = RestoreCollectionResult.Failed(EditFailure(ListFailure.Gone))
     val trashed = mutableListOf<String>()
+    val trashedHidden = mutableListOf<HiddenTrash?>()
     var trashing = CompletableDeferred<Boolean>()
+
+    /** Questions about the images of a hidden collection, answered by the test. */
+    val trashChecks = mutableListOf<CompletableDeferred<TrashCheckResult>>()
 
     private suspend fun answered(id: String?, texts: CollectionTexts) =
         CompletableDeferred<SaveCollectionResult>().also { saves += Triple(id, texts, it) }.await()
@@ -130,8 +136,9 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
         hidings += Triple(collection, isHidden, isEmpty)
         return hiding.await()
     }
-    override suspend fun moveCollectionToTrash(id: String, name: String): Boolean {
+    override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?): Boolean {
         trashed += name
+        trashedHidden += hidden
         return trashing.await()
     }
 
@@ -167,7 +174,8 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun deleteSection(collectionId: String, id: String) = error("not used")
     override suspend fun restoreSection(collectionId: String, id: String) = error("not used")
     override suspend fun collectionNames() = error("not used")
-    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun checkTrash(id: String) = CompletableDeferred<TrashCheckResult>().also { trashChecks += it }.await()
+    override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
