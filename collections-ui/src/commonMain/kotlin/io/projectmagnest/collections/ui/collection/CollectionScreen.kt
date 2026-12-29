@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.editing.compressSelectedMenuItem
 import io.projectmagnest.images.ui.GridSelection
 import io.projectmagnest.editing.selectionStatusBar
@@ -94,7 +95,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun CollectionScreen(
     onBack: () -> Unit,
-    rememberAddImages: @Composable (id: String?, name: String?) -> (() -> Unit)?,
+    rememberAddImages: @Composable (id: String?, name: String?, section: NamedSection?) -> (() -> Unit)?,
     onOpenImage: (id: String, grid: ImageGrid) -> Unit,
     onOpenSection: (id: String) -> Unit,
     gridReturn: GridReturn,
@@ -171,10 +172,14 @@ fun CollectionScreen(
             )
                 .takeIf { !selection.isActive },
         )
-        val onAddImages = rememberAddImages(uiState.id, header?.name)
-        // The sheet needs the name. Also without a connection: the images wait in the upload queue.
-        if (onAddImages != null && section == null && !selection.isActive && body != CollectionBody.Gone &&
-            (uiState.id == null || header != null)
+        val onAddImages = rememberAddImages(
+            uiState.id,
+            header?.name,
+            section?.let { header -> header.name?.let { NamedSection(header.id, it) } },
+        )
+        // The sheet needs the names. Also without a connection: the images wait in the upload queue.
+        if (onAddImages != null && !selection.isActive && body != CollectionBody.Gone && body != CollectionBody.SectionGone &&
+            (uiState.id == null || header != null) && (section == null || section.name != null)
         ) {
             MagnestFloatingButton(
                 icon = MagnestIcons.Plus,

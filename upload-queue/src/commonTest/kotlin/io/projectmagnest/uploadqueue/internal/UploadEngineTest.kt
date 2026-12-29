@@ -272,6 +272,35 @@ class UploadEngineTest {
         assertIs<UploadState.Finished>(env.only().state)
     }
 
+    private val inPeaks = UploadTarget("m", "Mountains", "p", "Peaks")
+
+    @Test
+    fun `without its deleted section an image goes to the collection at once with the same key`() = runTest {
+        val env = started()
+        env.sender.answers += SendResult.SectionGone
+        env.save("one", target = inPeaks)
+        runCurrent()
+
+        assertEquals(listOf(inPeaks, UploadTarget("m", "Mountains")), env.sender.requests.map { it.upload.target })
+        assertEquals(1, env.sender.requests.map { it.upload.key }.distinct().size)
+        assertEquals("Peaks", env.only().missingSection)
+        assertEquals(null, env.only().missingCollection)
+        assertIs<UploadState.Finished>(env.only().state)
+    }
+
+    @Test
+    fun `section and collection deleted one after the other lead to unsorted`() = runTest {
+        val env = started()
+        env.sender.answers += SendResult.SectionGone
+        env.sender.answers += SendResult.CollectionGone
+        env.save("one", target = inPeaks)
+        runCurrent()
+
+        assertEquals(listOf(inPeaks, UploadTarget("m", "Mountains"), UploadTarget()), env.sender.requests.map { it.upload.target })
+        assertEquals(1, env.sender.requests.map { it.upload.key }.distinct().size)
+        assertEquals("Mountains" to null, env.only().missingCollection to env.only().missingSection)
+    }
+
     @Test
     fun `after undo the collection takes images again and the one sent meanwhile stays in unsorted`() = runTest {
         val env = started()

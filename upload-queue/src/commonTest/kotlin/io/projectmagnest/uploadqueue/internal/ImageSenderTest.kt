@@ -129,6 +129,16 @@ class ImageSenderTest {
     }
 
     @Test
+    fun `the section goes along and may be missing on its own`() = runTest {
+        val inPeaks = upload.copy(target = UploadTarget("m", "Mountains", "p", "Peaks"))
+        val gone = """{"code":"content.section-not-found"}"""
+        assertEquals(SendResult.SectionGone, send(404, gone, inPeaks))
+        assertEquals("m" to "p", Url(url).parameters["collectionId"] to Url(url).parameters["sectionId"])
+        assertEquals(SendResult.CollectionGone, send(404, """{"code":"content.collection-not-found"}""", inPeaks))
+        assertEquals(SendResult.Refused(UploadProblem.REFUSED), send(404, gone))
+    }
+
+    @Test
     fun `everything that says nothing about the image is tried again`() = runTest {
         assertEquals(SendResult.NotNow(), send(0))
         assertEquals(SendResult.NotNow(), send(502, "<html>bad gateway</html>"))

@@ -136,6 +136,11 @@ object MagnestIcons {
         moveTo(12f, 10f); lineTo(12f, 20.5f)
     }
 
+    /** Something opens below. */
+    val ChevronDown: ImageVector = strokeIcon("ChevronDown") {
+        moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f)
+    }
+
     val Check: ImageVector = strokeIcon("Check") {
         moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
     }

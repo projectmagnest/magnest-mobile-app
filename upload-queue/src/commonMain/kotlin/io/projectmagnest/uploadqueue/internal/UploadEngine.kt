@@ -226,7 +226,11 @@ class UploadEngine internal constructor(
             is SendResult.Duplicate -> store.update(upload.id) { it.copy(outcome = Outcome.Duplicate(result.itemId)) }
             is SendResult.Refused -> store.update(upload.id) { it.copy(outcome = Outcome.Failed(result.problem)) }
             SendResult.CollectionGone ->
-                store.update(upload.id) { it.copy(target = UploadTarget(), missingCollection = it.target.collectionName) }
+                store.update(upload.id) {
+                    it.copy(target = UploadTarget(), missingCollection = it.target.collectionName, missingSection = null)
+                }
+            SendResult.SectionGone ->
+                store.update(upload.id) { it.copy(target = it.target.withoutSection(), missingSection = it.target.sectionName) }
             is SendResult.NotNow -> return pause(upload.id, result.after)
         }
         // Without room for the result the same image would be sent again at once, without end.

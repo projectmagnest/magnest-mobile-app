@@ -4,6 +4,11 @@ import io.projectmagnest.uploadqueue.SaveQuality
 
 data class SaveCollection(val id: String, val name: String)
 
+data class SaveSection(val id: String, val name: String)
+
+/** The sections of one collection, in the server's order. @param isCurrent `false`: remembered from an earlier answer. */
+data class SaveSections(val sections: List<SaveSection>, val isCurrent: Boolean)
+
 /**
  * The user's and the server's rules for saving.
  *

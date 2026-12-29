@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.saving.domain.choices.SaveSection
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.item.ui.api.ItemRoutes
 import io.projectmagnest.connect.ui.api.ConnectRoutes
@@ -33,7 +34,9 @@ internal fun registerFeatures() {
     ).addToRegistry()
     io.projectmagnest.saving.ui.SavingFeatureImpl(imageRoute = ItemRoutes::single).addToRegistry()
     io.projectmagnest.collections.ui.CollectionsFeatureImpl(
-        rememberAddImages = { id, name -> rememberAddImages(SaveInto(id, name)) },
+        rememberAddImages = { id, name, section ->
+            rememberAddImages(SaveInto(id, name, section?.let { SaveSection(it.id, it.name) }))
+        },
         imageRoute = ::imageRoute,
     ).addToRegistry()
     io.projectmagnest.item.ui.ItemFeatureImpl().addToRegistry()

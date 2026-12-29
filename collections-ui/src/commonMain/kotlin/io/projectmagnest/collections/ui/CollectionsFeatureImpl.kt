@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui
 
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.libui.nav.OnLeaving
 import androidx.navigation.NavBackStackEntry
@@ -24,7 +25,7 @@ import io.projectmagnest.collections.ui.screen.CollectionsScreen
  * @param imageRoute the item view of one image, by its id and the grid it is opened from.
  */
 class CollectionsFeatureImpl(
-    private val rememberAddImages: @Composable (id: String?, name: String?) -> (() -> Unit)?,
+    private val rememberAddImages: @Composable (id: String?, name: String?, section: NamedSection?) -> (() -> Unit)?,
     private val imageRoute: (id: String, grid: ImageGrid) -> String,
 ) : CollectionsFeatureApi {
 

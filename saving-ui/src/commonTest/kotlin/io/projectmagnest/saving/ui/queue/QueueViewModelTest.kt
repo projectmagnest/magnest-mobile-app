@@ -57,7 +57,7 @@ class QueueViewModelTest {
                 Instant.fromEpochSeconds(0),
                 state,
                 missing,
-                Screenshot("Instagram"),
+                screenshot = Screenshot("Instagram"),
             )
         }
         interactor.content.value = interactor.content.value.copy(uploads = uploads)
@@ -106,6 +106,23 @@ class QueueViewModelTest {
         assertEquals(listOf("2", "0"), state.finished.map { it.id })
         assertEquals(QueueRowState.Finished(late.at, "item", "Night skies"), state.finished.first().state)
         assertFalse(state.waitsForServer)
+    }
+
+    @Test
+    fun `a section is named and one that was deleted is worth a look`() = runMainTest {
+        val image = LocalImage(ImageFormat.PNG, 5, 4, 3, isAnimated = false)
+        val at = Instant.fromEpochSeconds(1)
+        val waiting = QueuedUpload("0", UploadTarget("m", "Mountains", "p", "Peaks"), image, null, null, at, UploadState.Waiting)
+        val finished =
+            QueuedUpload("1", UploadTarget("m", "Mountains"), image, null, null, at, UploadState.Finished(at, "i"), missingSection = "Snow")
+        interactor.content.value = interactor.content.value.copy(uploads = listOf(waiting, finished))
+        val state = QueueViewModel(interactor).uiState.value
+
+        assertEquals("Mountains" to "Peaks", state.open.single().let { it.collection to it.section })
+        val row = state.finished.single().state as QueueRowState.Finished
+        assertEquals("Snow", row.missingSection)
+        assertTrue(row.isElsewhere)
+        assertFalse(row.copy(missingSection = null).isElsewhere)
     }
 
     @Test

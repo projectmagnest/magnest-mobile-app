@@ -7,7 +7,7 @@ import io.projectmagnest.saving.ui.sheet.ImageProblem
 import io.projectmagnest.uploadqueue.UploadProblem
 import kotlin.time.Instant
 
-/** @param collection `null` for Unsorted. @param screenshot `null` for an ordinary image. @param area what of [picture] is saved; `null`: all. */
+/** @param collection `null` for Unsorted. @param section `null` for none. @param screenshot `null` for an ordinary image. @param area what of [picture] is saved; `null`: all. */
 data class QueueRow(
     val id: String,
     val picture: String?,
@@ -15,6 +15,7 @@ data class QueueRow(
     val state: QueueRowState,
     val screenshot: Screenshot? = null,
     val area: ImageArea? = null,
+    val section: String? = null,
 )
 
 sealed interface QueueRowState {
@@ -28,8 +29,16 @@ sealed interface QueueRowState {
     /** @param limit the exact numbers, when they are known. */
     data class Failed(val problem: UploadProblem, val limit: ImageProblem?) : QueueRowState
 
-    /** @param missingCollection the one the user chose, if it was deleted. */
-    data class Finished(val at: Instant, val itemId: String?, val missingCollection: String?) : QueueRowState
+    /** @param missingCollection the one the user chose, if it was deleted. @param missingSection the same, if only that is gone. */
+    data class Finished(
+        val at: Instant,
+        val itemId: String?,
+        val missingCollection: String?,
+        val missingSection: String? = null,
+    ) : QueueRowState {
+        /** Not where the user wanted it: worth a look. */
+        val isElsewhere: Boolean get() = missingCollection != null || missingSection != null
+    }
 }
 
 /**

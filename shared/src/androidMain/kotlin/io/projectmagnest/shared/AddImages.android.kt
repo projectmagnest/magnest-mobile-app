@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.saving.domain.choices.SaveSection
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -29,6 +30,8 @@ private const val ACTION_ADD = "io.projectmagnest.action.ADD_IMAGES"
 private const val EXTRA_HAS_PLACE = "io.projectmagnest.extra.HAS_PLACE"
 private const val EXTRA_COLLECTION_ID = "io.projectmagnest.extra.COLLECTION_ID"
 private const val EXTRA_COLLECTION_NAME = "io.projectmagnest.extra.COLLECTION_NAME"
+private const val EXTRA_SECTION_ID = "io.projectmagnest.extra.SECTION_ID"
+private const val EXTRA_SECTION_NAME = "io.projectmagnest.extra.SECTION_NAME"
 
 /** From here on, images of the picker and shared ones go the same way. */
 private fun Context.shareWithItself(images: List<Uri>, into: SaveInto?) = startActivity(
@@ -38,16 +41,15 @@ private fun Context.shareWithItself(images: List<Uri>, into: SaveInto?) = startA
         .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(images))
         .putExtra(EXTRA_HAS_PLACE, into != null)
         .putExtra(EXTRA_COLLECTION_ID, into?.collectionId)
-        .putExtra(EXTRA_COLLECTION_NAME, into?.name),
+        .putExtra(EXTRA_COLLECTION_NAME, into?.name)
+        .putExtra(EXTRA_SECTION_ID, into?.section?.id)
+        .putExtra(EXTRA_SECTION_NAME, into?.section?.name),
 )
 
-internal fun Intent.saveInto(): SaveInto? =
-    if (getBooleanExtra(
-            EXTRA_HAS_PLACE,
-            false,
-        )
-    ) {
-        SaveInto(getStringExtra(EXTRA_COLLECTION_ID), getStringExtra(EXTRA_COLLECTION_NAME))
-    } else {
-        null
-    }
+internal fun Intent.saveInto(): SaveInto? {
+    if (!getBooleanExtra(EXTRA_HAS_PLACE, false)) return null
+    val sectionId = getStringExtra(EXTRA_SECTION_ID)
+    val sectionName = getStringExtra(EXTRA_SECTION_NAME)
+    val section = if (sectionId != null && sectionName != null) SaveSection(sectionId, sectionName) else null
+    return SaveInto(getStringExtra(EXTRA_COLLECTION_ID), getStringExtra(EXTRA_COLLECTION_NAME), section)
+}

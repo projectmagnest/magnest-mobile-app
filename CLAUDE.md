@@ -63,7 +63,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:images` `io.projectmagnest.images` — Coil image loading and the remote-image / avatar composables
 - `:local-images` `io.projectmagnest.localimages` — images on the phone that are not on the server yet: real format, size, animation, small pictures, cropping, HEIC to JPEG, whether it is a screenshot and of which app; no UI, no Compose
 - `:upload-queue` `io.projectmagnest.uploadqueue` — images that were saved and are not on the server yet: kept, sent in the background; no UI, no Compose
-- `:content` `io.projectmagnest.content` — the user's images as the server lists them (library, Unsorted, collections), whose they are, lists that load themselves again, changing and compressing them, and the image files kept on the phone; no UI, no Compose
+- `:content` `io.projectmagnest.content` — the user's images as the server lists them (library, Unsorted, collections), whose they are, lists that load themselves again, the sections kept on the phone, changing and compressing them, and the image files kept on the phone; no UI, no Compose
 - `:editing` `io.projectmagnest.editing` — what several features show to change content: the list of collections with a new one, moving images to a section, two versions of a text, the question before leaving, the message with "Undo", selecting several images, the question before compressing
 - `:connectivity` `io.projectmagnest.connectivity` — changes of the phone's network; no UI, no Compose
 - `:server` `io.projectmagnest.server` — the user's server: addresses, proof of identity, plain HTTP only at home, access to the home network, getting back on Tailscale; no UI, no Compose

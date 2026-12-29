@@ -1,5 +1,9 @@
 package io.projectmagnest.saving.ui.sheet
 
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
+import io.projectmagnest.saving.domain.choices.SaveSections
+import io.projectmagnest.saving.domain.choices.SaveSection
 import io.projectmagnest.libui.ui.text.fileSize
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
@@ -51,7 +55,13 @@ private val Rules = SaveRules(35 * MB, 100_000_000, 1024, 95, originalsAllowed =
 
 /** Copies come when the test hands them out. */
 private class FakeSavingInteractor(private val connected: Boolean = true) : SavingInteractor {
-    data class Save(val draft: String, val files: List<String>, val collection: SaveCollection?, val quality: SaveQuality)
+    data class Save(
+        val draft: String,
+        val files: List<String>,
+        val collection: SaveCollection?,
+        val quality: SaveQuality,
+        val section: SaveSection? = null,
+    )
 
     val savedCrops = mutableListOf<List<CropRect?>>()
 
@@ -89,9 +99,20 @@ private class FakeSavingInteractor(private val connected: Boolean = true) : Savi
         created += name
         return creation.await()
     }
-    override suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean {
+
+    /** By the collection; what is missing is not known yet. */
+    val sections = MutableStateFlow(emptyMap<String, SaveSections>())
+    override fun sections(collectionId: String) = sections.mapNotNull { it[collectionId] }.distinctUntilChanged()
+
+    override suspend fun save(
+        draft: String,
+        images: List<DraftImage>,
+        collection: SaveCollection?,
+        section: SaveSection?,
+        quality: SaveQuality,
+    ): Boolean {
         savedCrops += images.map { it.crop }
-        if (hasRoom) saves += Save(draft, images.map { it.file.name }, collection, quality)
+        if (hasRoom) saves += Save(draft, images.map { it.file.name }, collection, quality, section)
         return hasRoom
     }
     fun answer(address: String, result: DraftResult) = copies.getOrPut(address, ::CompletableDeferred).complete(result)
@@ -722,6 +743,131 @@ class SaveSheetViewModelTest {
         assertEquals(listOf<String?>(null), vm.selected())
         vm.onCollectionPicked("m")
         assertEquals(listOf<String?>("Mountains"), vm.selected())
+    }
+}
+
+/** CORE-SEC-9 and MOB-IMG-2: the section of the chosen collection. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SaveSheetSectionTest {
+
+    private val savedState = SavedStateHandle()
+    private val peaks = SaveSection("p", "Peaks")
+    private val lakes = SaveSection("l", "Lakes")
+    private val interactor = FakeSavingInteractor().apply {
+        answer("a", ready(0))
+        sections.value =
+            mapOf("m" to SaveSections(listOf(peaks, lakes), isCurrent = true), "s" to SaveSections(emptyList(), isCurrent = true))
+    }
+
+    private fun vm(into: SaveInto? = null) = SaveSheetViewModel(savedState, interactor).apply { onImagesShared(listOf("a"), into) }
+    private val SaveSheetViewModel.sheet get() = assertIs<SaveSheetUxState.Images>(uiState.value)
+    private fun SaveSheetViewModel.pick(id: String?) {
+        onSectionsToggled()
+        onSectionPicked(id)
+    }
+
+    private fun knows(vararg sections: SaveSection, isCurrent: Boolean = true) {
+        interactor.sections.value = mapOf("m" to SaveSections(sections.toList(), isCurrent))
+    }
+
+    @Test
+    fun `it starts with no section and only for a collection that has some`() = runMainTest {
+        val vm = vm()
+        assertEquals(SectionChoice("Mountains"), vm.sheet.section)
+
+        vm.onCollectionPicked("s")
+        assertNull(vm.sheet.section)
+        vm.onCollectionPicked(null)
+        assertNull(vm.sheet.section)
+        vm.onCollectionPicked("m")
+        vm.onNewCollection()
+        assertNull(vm.sheet.section)
+    }
+
+    @Test
+    fun `the image goes to the picked section and the message says so`() = runMainTest {
+        val vm = vm()
+        vm.onSectionsToggled()
+        assertEquals(listOf(null, "Peaks", "Lakes"), vm.sheet.section?.picker?.rows?.map { it.name })
+        vm.onSectionPicked("p")
+        assertEquals(SectionChoice("Mountains", "Peaks"), vm.sheet.section)
+
+        vm.onSave()
+        assertEquals(peaks, interactor.saves.single().section)
+        assertEquals(SaveSheetUxState.Saved(1, "Mountains", "Peaks"), vm.uiState.value)
+    }
+
+    @Test
+    fun `another collection forgets the section and the same one keeps it`() = runMainTest {
+        val vm = vm()
+        vm.pick("p")
+        vm.onCollectionPicked("m")
+        assertEquals("Peaks", vm.sheet.section?.picked)
+        vm.onCollectionPicked("s")
+        vm.onCollectionPicked("m")
+        assertNull(vm.sheet.section?.picked)
+    }
+
+    @Test
+    fun `saving does not wait for the sections`() = runMainTest {
+        interactor.sections.value = emptyMap()
+        val vm = vm()
+        assertNull(vm.sheet.section)
+        vm.onSave()
+        assertEquals(listOf(Mountains to null), interactor.saves.map { it.collection to it.section })
+    }
+
+    @Test
+    fun `from the page of a section it is chosen before anything is known about it`() = runMainTest {
+        interactor.sections.value = emptyMap()
+        val vm = vm(SaveInto("m", "Mountains", peaks))
+        assertEquals(SectionChoice("Mountains", "Peaks", canChoose = false), vm.sheet.section)
+        // What is remembered can be older than the section.
+        knows(lakes, isCurrent = false)
+        assertEquals("Peaks", vm.sheet.section?.picked)
+        vm.onSave()
+        assertEquals(peaks, interactor.saves.single().section)
+    }
+
+    @Test
+    fun `a section that is deleted meanwhile becomes no section with a note`() = runMainTest {
+        val vm = vm()
+        vm.pick("p")
+        knows(lakes)
+        assertEquals(SectionChoice("Mountains", picked = null, gone = "Peaks"), vm.sheet.section)
+        knows()
+        assertEquals(SectionChoice("Mountains", picked = null, gone = "Peaks", canChoose = false), vm.sheet.section)
+        vm.onSave()
+        assertNull(interactor.saves.single().section)
+    }
+
+    @Test
+    fun `a renamed section keeps being chosen`() = runMainTest {
+        val vm = vm()
+        vm.pick("p")
+        knows(SaveSection("p", "Summits"), lakes)
+        assertEquals("Summits", vm.sheet.section?.picked)
+    }
+
+    @Test
+    fun `more than ten sections can be searched`() = runMainTest {
+        knows(*Array(200) { SaveSection("$it", "Section $it") })
+        val vm = vm()
+        vm.onSectionsToggled()
+        assertEquals(201, vm.sheet.section?.picker?.rows?.size)
+        vm.onSectionSearch("section 19")
+        assertEquals(11, vm.sheet.section?.picker?.rows?.size)
+        vm.onSectionPicked("19")
+        assertEquals("Section 19", vm.sheet.section?.picked)
+    }
+
+    @Test
+    fun `the choice is still there after Android closed the app`() = runMainTest {
+        vm().pick("l")
+        assertEquals("Lakes", vm().sheet.section?.picked)
+        // Also one that was taken back: "+" on the page of the section must not choose it again.
+        vm().pick(null)
+        assertNull(vm(SaveInto("m", "Mountains", peaks)).sheet.section?.picked)
     }
 }
 

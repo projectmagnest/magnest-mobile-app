@@ -1,5 +1,7 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.localimages.CropRect
+import io.projectmagnest.uploadqueue.UploadProblem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -209,5 +211,44 @@ class UploadStoreTest {
 
         assertEquals(listOf("two"), restarted.uploads.value.orEmpty().map { it.content() })
         assertTrue(SystemFileSystem.exists(Path(folder, "0")))
+    }
+
+    @Test
+    fun `the section is still there after a restart`() = runTest {
+        val target = UploadTarget("c", "Mountains", "p", "Peaks")
+        queue().add(share("d", "one"), batch("0", target = target))
+        val queue = queue().apply { load() }
+        assertEquals(target, queue.uploads.value.orEmpty().single().target)
+
+        queue.update(queue.uploads.value.orEmpty().single().id) { it.copy(target = target.withoutSection(), missingSection = "Peaks") }
+        val after = queue().apply { load() }.uploads.value.orEmpty().single()
+        assertEquals(UploadTarget("c", "Mountains") to "Peaks", after.target to after.missingSection)
+    }
+
+    /** Exactly what version 53faf4e of the app wrote: an update must keep every image and its key. */
+    @Test
+    fun `images saved with the version before sections are still there`() = runTest {
+        queue().add(share("d", "waiting", "cropped", "saved already", "failed", "finished"), batch("0", "1", "2", "3", "4"))
+        val folder = SystemFileSystem.list(Path(root, "uploads")).single()
+        fun old(rest: String) = """{"key":"k","serverId":"key/1","userId":"alex","collectionId":"c","collectionName":"Mountains",""" +
+            """"quality":"COMPRESSED","format":"PNG","sizeBytes":5,"width":4,"height":3,"name":"Shot.png","addedAt":"2026-12-28T10:00:00Z"$rest}"""
+        listOf(
+            "",
+            ""","isScreenshot":true,"screenshotApp":"Instagram","crop":{"left":1,"top":0,"width":2,"height":2}""",
+            ""","outcome":{"type":"duplicate","itemId":"i"}""",
+            ""","missingCollection":"Dunes","isTold":true,"outcome":{"type":"failed","problem":"DISK_FULL"}""",
+            ""","outcome":{"type":"finished","at":"2026-12-28T11:00:00Z","itemId":"i"}""",
+        ).forEachIndexed { index, rest ->
+            SystemFileSystem.sink(Path(folder, "$index.json")).buffered().use { it.writeString(old(rest)) }
+        }
+
+        val all = queue().apply { load() }.uploads.value.orEmpty()
+
+        assertEquals(5, all.size)
+        all.forEach { assertEquals(Triple("k", UploadTarget("c", "Mountains"), null), Triple(it.key, it.target, it.missingSection)) }
+        assertEquals(CropRect(1, 0, 2, 2) to Screenshot("Instagram"), all[1].crop to all[1].screenshot)
+        assertEquals(Outcome.Duplicate("i"), all[2].outcome)
+        assertEquals(Outcome.Failed(UploadProblem.DISK_FULL) to "Dunes", all[3].outcome to all[3].missingCollection)
+        assertEquals(Outcome.Finished(Instant.parse("2026-12-28T11:00:00Z"), "i"), all[4].outcome)
     }
 }

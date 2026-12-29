@@ -12,10 +12,10 @@ updated with the code.
 | Unsorted | Every image that is in no collection. It is always there, also when it is empty |
 | The list is there without a server | The first 100 collections stay on the phone, as they were the last time the server answered. Signing out, or another user, removes them |
 
-A tap opens a collection: its name, the number of images, the description, and the same grid as in the library, the newest addition first.
-A tap on an image opens the [item view](item-view.md).
-"+" adds images from the phone, and the sheet opens with this collection chosen; in Unsorted, with Unsorted chosen. The bar at the bottom
-stays, and a tap on "Collections" leads back to the list.
+A tap opens a collection: its name, the number of images, the description, and the same grid as in the library, the newest addition first. A
+tap on an image opens the [item view](item-view.md). "+" adds images from the phone, and the sheet opens with this collection chosen; on the
+page of a section, with the section as well; in Unsorted, with Unsorted chosen. The bar at the bottom stays, and a tap on "Collections"
+leads back to the list.
 
 A collection can have **sections**: "Mountains" with "Peaks" and "Lakes". Its page shows them as cards with the newest image, the name and
 the number, in the order of the web app. The first two rows are there at once, "Show all 9 sections" opens the rest. Below them, under "Not in

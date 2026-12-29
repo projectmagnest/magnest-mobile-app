@@ -1,5 +1,7 @@
 package io.projectmagnest.saving.ui.queue
 
+import io.projectmagnest.saving.ui.sheet.placeText
+import io.projectmagnest.savingui.resources.saving_queue_finished_no_section
 import io.projectmagnest.saving.ui.SharedPicture
 import io.projectmagnest.saving.ui.imageTitle
 import io.projectmagnest.savingui.resources.saving_queue_waiting_wifi
@@ -57,7 +59,6 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 import io.projectmagnest.saving.ui.sheet.ImageProblem
 import io.projectmagnest.saving.ui.sheet.describe
 import io.projectmagnest.savingui.resources.Res
-import io.projectmagnest.savingui.resources.saving_collection_unsorted
 import io.projectmagnest.savingui.resources.saving_queue_already_saved
 import io.projectmagnest.savingui.resources.saving_queue_delete
 import io.projectmagnest.savingui.resources.saving_queue_empty_message
@@ -194,8 +195,7 @@ private fun RowActions(row: QueueRow, actions: QueueViewModelContract, onOpenIma
     val state = row.state
     if (state is QueueRowState.Uploading) return
     if (state is QueueRowState.Finished) {
-        // It went somewhere else than the user wanted: worth a look.
-        if (state.missingCollection != null && state.itemId != null) {
+        if (state.isElsewhere && state.itemId != null) {
             MagnestButton(
                 text = stringResource(Res.string.saving_queue_open),
                 onClick = { onOpenImage(state.itemId) },
@@ -224,7 +224,7 @@ private fun RowButton(text: StringResource, onClick: () -> Unit) =
 
 @Composable
 private fun QueueRow.describe(): String {
-    val collection = collection ?: stringResource(Res.string.saving_collection_unsorted)
+    val collection = placeText(collection, section)
     return when (state) {
         is QueueRowState.Uploading -> stringResource(Res.string.saving_queue_uploading, collection, state.percent)
         QueueRowState.Waiting -> stringResource(Res.string.saving_queue_waiting, collection)
@@ -235,10 +235,11 @@ private fun QueueRow.describe(): String {
         is QueueRowState.Failed -> stringResource(Res.string.saving_queue_failed, state.describe())
         is QueueRowState.Finished -> {
             val at = timeText(state.at).let { if (it.isToday) it.time else stringResource(Res.string.saving_queue_yesterday, it.time) }
-            if (state.missingCollection == null) {
-                stringResource(Res.string.saving_queue_finished, collection, at)
-            } else {
-                stringResource(Res.string.saving_queue_finished_unsorted, state.missingCollection, at)
+            when {
+                state.missingCollection != null -> stringResource(Res.string.saving_queue_finished_unsorted, state.missingCollection, at)
+                state.missingSection != null ->
+                    stringResource(Res.string.saving_queue_finished_no_section, state.missingSection, collection, at)
+                else -> stringResource(Res.string.saving_queue_finished, collection, at)
             }
         }
     }
@@ -265,7 +266,7 @@ private fun QueueRowState.color(): Color = when (this) {
     is QueueRowState.Uploading -> MagnestTheme.colors.primary
     is QueueRowState.AlreadySaved -> MagnestTheme.colors.warning
     is QueueRowState.Failed -> MagnestTheme.colors.errorText
-    is QueueRowState.Finished -> if (missingCollection == null) MagnestTheme.colors.success else MagnestTheme.colors.warning
+    is QueueRowState.Finished -> if (isElsewhere) MagnestTheme.colors.warning else MagnestTheme.colors.success
     else -> MagnestTheme.colors.textSecondary
 }
 

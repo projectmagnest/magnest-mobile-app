@@ -87,5 +87,5 @@ class DefaultUploadQueue internal constructor(
     }
 
     private fun Upload.toQueued(state: UploadState) =
-        QueuedUpload(id, target, image, name, file, addedAt, state, missingCollection, screenshot, crop)
+        QueuedUpload(id, target, image, name, file, addedAt, state, missingCollection, missingSection, screenshot, crop)
 }

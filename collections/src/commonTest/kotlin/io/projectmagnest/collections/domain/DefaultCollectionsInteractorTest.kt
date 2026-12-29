@@ -26,6 +26,7 @@ import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.SectionEditor
+import io.projectmagnest.content.Section
 import io.projectmagnest.content.SectionLists
 import io.projectmagnest.content.SectionResult
 import io.projectmagnest.content.SectionsResult
@@ -78,6 +79,7 @@ class DefaultCollectionsInteractorTest {
             }
         }
         val sections = object : SectionLists {
+            override fun kept(collectionId: String) = MutableStateFlow<List<Section>?>(null)
             override suspend fun sections(collectionId: String) = SectionsResult.Failed(ListFailure.Gone)
             override suspend fun section(collectionId: String, id: String) = SectionResult.Failed(ListFailure.SectionGone)
         }

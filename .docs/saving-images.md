@@ -13,10 +13,10 @@ updated with the code.
 | One bad image does not stop the others | The sheet says which reason it has |
 
 The sheet asks for the collection and for the original or a compressed image, and starts with the last choice. A new collection is created
-on "Save". After "Save" a short message replaces the sheet, and the other app can be used again. The images are in the upload queue on the
-phone, also when the server cannot be reached. They are sent one after another, also when the app
-is closed or the phone was restarted, and wait as long as it takes. "See uploads" and Settings lead to the upload queue: what waits and why,
-what needs the user, and what arrived in the last day.
+on "Save". If the collection has sections, one can be chosen as well; "+" on the page of a section has it chosen already. After "Save" a
+short message replaces the sheet, and the other app can be used again. The images are in the upload queue on the phone, also when the server
+cannot be reached. They are sent one after another, also when the app is closed or the phone was restarted, and wait as long as it takes.
+"See uploads" and Settings lead to the upload queue: what waits and why, what needs the user, and what arrived in the last day.
 
 With "Upload on Wi-Fi only" in Settings, images wait until the phone is on Wi-Fi; any Wi-Fi counts, also the hotspot of another phone.
 A mark in the library shows how many images are not there yet, and opens the queue.
@@ -25,7 +25,8 @@ While images are sent, one quiet notification shows the progress. A second one c
 never while the queue is on the screen. The phone asks whether Magnest may show notifications after the first "Save". Uploads work without.
 
 An image that is in the library already is not saved twice: the queue offers to open it, to save it anyway or to delete it. If the chosen
-collection was deleted meanwhile, the image goes to Unsorted, and the queue says so. HEIC photos become JPEG on the phone, because the
+collection was deleted meanwhile, the image goes to Unsorted, and the queue says so. If only the section was
+deleted, it goes to the collection, in no section. HEIC photos become JPEG on the phone, because the
 server does not accept HEIC. Everything else is sent as it is.
 
 Magnest recognises screenshots by the name of the file, by what Samsung phones write into it, or by the exact size of the screen, as long as
@@ -104,6 +105,14 @@ Without a server the sheet offers to connect, and the images are not kept.
 | 41 | Several images, screenshots among them | Marks and "2 screenshots cropped, 1 to check, 1 photo" | `SaveSheetViewModelTest` |
 | 42 | Swiping through a batch, then "Done" | Every frame that was on the screen counts; an undone crop stays undone | `SaveSheetViewModelTest` |
 | 43 | "Remove from this save" | It is not saved; without any image left the sheet closes | `SaveSheetViewModelTest` |
+| 44 | The chosen collection has sections | "Section in Mountains" below the collections, with "No section" at first, also when the last image went to a section. A tap opens the list, with a search above ten | `SaveSheetSectionTest` |
+| 45 | The collection has no sections, is new, or the server is older than 0.1.0-alpha.4 | No such choice; the sheet looks as always | `SaveSheetSectionTest`, `DefaultSavingInteractorTest` |
+| 46 | "Save" before the sections are loaded | It does not wait: the image goes to no section | `SaveSheetSectionTest` |
+| 47 | No connection | The sections are offered if the collection was opened or chosen on this phone before; the last 100 collections are kept | `KeptSectionsTest`, `DefaultSavingInteractorTest` |
+| 48 | The section is deleted while the sheet is open | "No section", with a note | `SaveSheetSectionTest` |
+| 49 | The section was deleted while the image waited | It is sent again without it, once: "The section “Peaks” was deleted. Saved to Mountains, in no section" with "Open" | `UploadEngineTest`, `ImageSenderTest` |
+| 50 | Section and collection were deleted | Unsorted, as in 21 | `UploadEngineTest` |
+| 51 | An update of the app while images wait | All of them are still there and are sent once | `UploadStoreTest`, by hand |
 
 A phone puts apps that are hardly ever used to sleep and cuts them off from the network. Images then leave with a delay, or when the app is
 opened. A freshly installed app on an emulator is such an app: `adb shell am set-standby-bucket io.projectmagnest.app active`.
@@ -129,6 +138,7 @@ opened. A freshly installed app on an emulator is such an app: `adb shell am set
 | Cutting and metadata, on a device | `CropOnDeviceTest` (`./gradlew :local-images:connectedAndroidDeviceTest`) |
 | The frame and the crop screen | `CropFrameTest`, `SaveSheetViewModelTest`, `DefaultFrameFinderTest`, `PictureSearchTest` |
 | Copies and their end | `FileDraftsTest` |
+| Sections in the sheet and on the phone | `SaveSheetSectionTest`, `KeptSectionsTest` |
 | Collections, rules, last choice | `DefaultSavingInteractorTest`, `SaveChoicesServiceTest` |
 | The queue on the disk | `UploadStoreTest` |
 | Order, pauses, outcomes, other users | `UploadEngineTest` |

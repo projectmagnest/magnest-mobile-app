@@ -9,6 +9,7 @@ The skill was installed from the architecture spec; the installed spec version i
 
 ## 2026-12-29 — capture, amend
 - PRJ-DATA-07: `SectionEditor`, `PlaceInCollection` (CORE-SEC-4 to 8: "Undo" returns an image to its section); PRJ-DATA-09: `SectionChoosing`
+- PRJ-SAVE-06, 11, 16: the section of an image that is saved; PRJ-DATA-12: `KeptSections` (MOB-IMG-2, 10)
 - PRJ-DATA-12: grids of sections, `ContentChanges.onPlaced`; PRJ-DATA-02: `SectionLists` (MOB-LIB-14)
 - PRJ-SRV-15: `ServerVersion`, features that only a later API has (MOB-LIB-14, 15)
 - PRJ-NET-01: `optionalFields`, so that a client from a later description still reads the answers of an older server

@@ -138,4 +138,11 @@
     <string name="saving_connect">Connect</string>
     <string name="saving_cancel">Cancel</string>
     <string name="saving_close">Close</string>
+    <string name="saving_section_in">Section in %1$s</string>
+    <string name="saving_section_none">No section</string>
+    <string name="saving_section_list_open">List is open</string>
+    <string name="saving_section_list_closed">List is closed</string>
+    <string name="saving_section_gone">The section “%1$s” was deleted. The images will be in no section.</string>
+    <string name="saving_place_in_section">%1$s › %2$s</string>
+    <string name="saving_queue_finished_no_section">The section “%1$s” was deleted. Saved to %2$s, in no section · %3$s</string>
 </resources>

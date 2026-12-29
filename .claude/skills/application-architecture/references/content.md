@@ -13,7 +13,8 @@ images; features may not depend on each other (MOD-11), and a second copy of "wh
 **PRJ-DATA-12** — An `ImageGrid` names which images a grid shows; a collection with sections is shown as `OutsideSections` below its cards, a
 section as `Section`. Which of them is right is decided by `ContentSession.knowsSections`: never ask a server for sections that does not know
 them. Where an image went is published with `ContentChanges.onPlaced(collectionId, itemId → sectionId or null)`; `applyTo` then leaves it out of
-every other section grid of that collection. An image is in at most one section per collection, so the old section need not be known. *Why:* a
+every other section grid of that collection. An image is in at most one section per collection, so the old section need not be known. `ApiSectionLists` keeps what it reads (`KeptSections`, the 100 collections read last), so every
+screen gets the sections without a connection from `SectionLists.kept`; `null` there means "not known", not "none". *Why:* a
 grid that is not told keeps the image until its next reload, and the caller often knows only the new place (MOB-LIB-14, CORE-SEC-5).
 <!-- origin: project -->
 

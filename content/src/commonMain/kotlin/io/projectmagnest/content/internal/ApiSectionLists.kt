@@ -1,5 +1,13 @@
 package io.projectmagnest.content.internal
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import io.projectmagnest.auth.owner
+import io.projectmagnest.auth.AuthManager
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -19,16 +27,29 @@ import kotlinx.serialization.json.Json
 /** `GET /api/v1/collections/{id}/sections`, page after page, and `/sections/{id}`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiSectionLists internal constructor(private val api: ApiClient, private val changes: ContentChanges) : SectionLists {
+class ApiSectionLists internal constructor(
+    private val api: ApiClient,
+    private val changes: ContentChanges,
+    private val auth: AuthManager,
+    private val kept: KeptSections,
+) : SectionLists {
 
     override suspend fun sections(collectionId: String): SectionsResult {
         val mark = changes.mark()
+        val owner = auth.authState.value.owner
         return api.exchange(onFailure = { SectionsResult.Failed(ListFailure.Unavailable) }) { server ->
             sections(server.baseUrl, collectionId, api.json)
         }.also { result ->
-            if (result is SectionsResult.Loaded) changes.onListed(result.sections.map { it.id }, mark)
+            if (result is SectionsResult.Loaded) {
+                changes.onListed(result.sections.map { it.id }, mark)
+                if (owner != null) kept.write(owner, collectionId, result.sections)
+            }
         }
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun kept(collectionId: String): Flow<List<Section>?> = auth.authState.map { it.owner }.distinctUntilChanged()
+        .flatMapLatest { owner -> owner?.let { kept.of(it, collectionId) } ?: flowOf(null) }
 
     override suspend fun section(collectionId: String, id: String): SectionResult {
         val mark = changes.mark()

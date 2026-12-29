@@ -41,11 +41,11 @@ class KeptContent<T : Any>(
 
     suspend fun write(owner: SessionOwner, content: T) = guard.withLock { store(owner, content) }
 
-    /** Changes what is kept, if there is something. */
-    suspend fun update(owner: SessionOwner, change: (T) -> T) = guard.withLock {
-        val before = of(owner).first() ?: return@withLock
-        val after = change(before)
-        if (after != before) store(owner, after)
+    /** Changes what is kept. @param orElse what to start from while there is nothing; `null`: then nothing happens. */
+    suspend fun update(owner: SessionOwner, orElse: T? = null, change: (T) -> T) = guard.withLock {
+        val known = of(owner).first()
+        val after = change(known ?: orElse ?: return@withLock)
+        if (after != known) store(owner, after)
     }
 
     private suspend fun store(owner: SessionOwner, content: T) {

@@ -62,7 +62,7 @@ After "Save" the sheet is replaced by a message, and the activity shrinks its wi
 
 **PRJ-SAVE-16** — Every way into the app for images ends in this window: "+" (`rememberAddImages` in the host) opens Android's photo picker and
 sends the result to an `activity-alias` of the share entry that is **not exported** (see the manifest): only there the intent may name the collection to
-choose (`SaveInto`), because everybody can fill the intent of the exported one. Features get "+" from the host as a constructor argument. *Why:* one place copies, checks and
+choose, and its section (`SaveInto`), because everybody can fill the intent of the exported one. Features get "+" from the host as a constructor argument. *Why:* one place copies, checks and
 saves; the picker needs no permission. Its file names are not the real ones on newer phones (seen on Android 17: `25.png`).
 <!-- origin: project -->
 
@@ -104,7 +104,8 @@ whole. *Why:* MOB-IMG-7; swiping past an image whose crop was undone must not cr
 
 **PRJ-SAVE-06** — What the sheet offers (collections, the server's rules, the last choice) is remembered per `SessionOwner` in `LocalFiles` and
 shown at once; then the server is asked. `RememberedChoices` deletes the file of every other owner. A new collection is created on "Save",
-after the images are copied, and becomes an ordinary picked one before the queue is asked. *Why:* saving has to work without a connection;
+after the images are copied, and becomes an ordinary picked one before the queue is asked. The sections of the chosen collection come from `SectionLists.kept`, then from
+the server; "Save" never waits for them, and a picked section is not remembered. *Why:* saving has to work without a connection;
 names of collections are private; "Cancel" must not leave a collection behind, and a second "Save" must not create it twice.
 <!-- origin: project -->
 
@@ -133,7 +134,8 @@ a home server needs no internet; and a job may start the process, when the graph
 <!-- origin: project -->
 
 **PRJ-SAVE-11** — Every answer becomes a `SendResult`; only an answer with the server's own error code can refuse an image. Everything else
-(no code, 401, 429, 5xx, a page of a hotel's login) is `NotNow`. Uploads go through `HttpRequestBuilder.sendTo(server)` with the proved
+(no code, 401, 429, 5xx, a page of a hotel's login) is `NotNow`. `SectionGone` and `CollectionGone` change the target and send the image
+again under the same key; the queue keeps the lost name for its message. Uploads go through `HttpRequestBuilder.sendTo(server)` with the proved
 server, not through `ApiClient`, and stream the file. *Why:* an image that is given up is lost, one more try costs nothing: the key
 prevents the second copy.
 <!-- origin: project -->

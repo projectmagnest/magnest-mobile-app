@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import kotlinx.coroutines.flow.flowOf
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.Section
 import io.projectmagnest.content.SectionLists
@@ -76,6 +77,8 @@ internal class FakeSections : SectionCalls, SectionLists {
             known.mapValues { this.places[it.key] }.also { this.places += known }
         }
     }
+
+    override fun kept(collectionId: String) = flowOf<List<Section>?>(null)
 
     override suspend fun sections(collectionId: String): SectionsResult = when {
         !canRead -> SectionsResult.Failed(ListFailure.Unavailable)

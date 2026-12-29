@@ -1,5 +1,6 @@
 package io.projectmagnest.uploadqueue.internal
 
+import io.projectmagnest.uploadqueue.UploadTarget
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -50,6 +51,9 @@ sealed interface SendResult {
 
     /** The collection was deleted. The same image may be sent again without one. */
     data object CollectionGone : SendResult
+
+    /** Only the section was deleted. Nothing was saved, and the same image may be sent again without it. */
+    data object SectionGone : SendResult
     data class Refused(val problem: UploadProblem) : SendResult
 
     /** No answer, or none about the image. @param after the server said when to come back. */
@@ -85,6 +89,7 @@ internal suspend fun HttpClient.sendImage(server: Server, upload: Upload, json: 
         endpoint("api", "v1", "images")
         parameter("mode", if (upload.quality == SaveQuality.ORIGINAL) "original" else "compressed")
         upload.target.collectionId?.let { parameter("collectionId", it) }
+        upload.target.sectionId?.let { parameter("sectionId", it) }
         if (upload.savesDuplicate) parameter("duplicates", "save")
         upload.name?.let { parameter("fileName", it.take(MAX_NAME_LENGTH)) }
         upload.screenshot?.let { screenshot ->
@@ -98,7 +103,7 @@ internal suspend fun HttpClient.sendImage(server: Server, upload: Upload, json: 
         timeout { socketTimeoutMillis = SILENCE.inWholeMilliseconds }
         setBody(FileContent(upload.file, onProgress))
     }
-    response.toResult(json, hasCollection = upload.target.collectionId != null)
+    response.toResult(json, upload.target)
 } catch (e: CancellationException) {
     // Ktor may report a timeout as a cancellation. If the caller itself is alive, the request failed.
     currentCoroutineContext().ensureActive()
@@ -110,7 +115,7 @@ internal suspend fun HttpClient.sendImage(server: Server, upload: Upload, json: 
     SendResult.NotNow()
 }
 
-private suspend fun HttpResponse.toResult(json: Json, hasCollection: Boolean): SendResult {
+private suspend fun HttpResponse.toResult(json: Json, target: UploadTarget): SendResult {
     if (status.isSuccess()) {
         val result = decode<ImageUploadResult>(json)
         val item = result.item
@@ -125,7 +130,8 @@ private suspend fun HttpResponse.toResult(json: Json, hasCollection: Boolean): S
     val problem = PROBLEMS[code]
     return when {
         problem != null -> SendResult.Refused(problem)
-        code == "content.collection-not-found" && hasCollection -> SendResult.CollectionGone
+        code == "content.collection-not-found" && target.collectionId != null -> SendResult.CollectionGone
+        code == "content.section-not-found" && target.sectionId != null -> SendResult.SectionGone
         code == "content.upload-in-progress" -> SendResult.NotNow(headers[HttpHeaders.RetryAfter]?.toLongOrNull()?.seconds)
         // A proxy in front of the server has a limit of its own.
         status.value == PAYLOAD_TOO_LARGE -> SendResult.Refused(UploadProblem.TOO_LARGE)

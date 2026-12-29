@@ -9,7 +9,7 @@ The skill was installed from the architecture spec; the installed spec version i
 
 ## 2026-12-29 — amend
 - images-ui: `MagnestImageGrid(above)` with `GridPart` replaces `header` (cards of sections, MOB-LIB-14)
-- uikit: `MagnestRadioRow(note)`, `MagnestChip(action)`, icon `Section` (CORE-SEC-5)
+- uikit: `MagnestRadioRow(note)`, `MagnestChip(action)`, icons `Section`, `ChevronDown` (CORE-SEC-5, 9)
 
 ## 2026-12-27 — amend
 - DS-14: project override, variant `QuietNegative` (the quiet red "Move to trash" in the details, MOB-LIB-12)

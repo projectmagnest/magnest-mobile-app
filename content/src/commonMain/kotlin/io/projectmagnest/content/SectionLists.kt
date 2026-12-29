@@ -1,5 +1,7 @@
 package io.projectmagnest.content
 
+import kotlinx.coroutines.flow.Flow
+
 /** A named part of one collection (CORE-SEC-1). @param newestImage the id of the image on its card; `null` when it is empty. */
 data class Section(
     val id: String,
@@ -13,6 +15,9 @@ data class Section(
 interface SectionLists {
     /** All of them in the server's order. A few requests at most: a collection has some hundred sections, not thousands. */
     suspend fun sections(collectionId: String): SectionsResult
+
+    /** Those that were read last, while they are kept on the phone; `null`: nothing is known about this collection. */
+    fun kept(collectionId: String): Flow<List<Section>?>
 
     /** One as it is now. */
     suspend fun section(collectionId: String, id: String): SectionResult
