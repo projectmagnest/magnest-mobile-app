@@ -30,6 +30,7 @@ import io.projectmagnest.server.HomeNetworkAccess
 import io.projectmagnest.server.ServerAddress
 import io.projectmagnest.server.internal.CertificateProblems
 import io.projectmagnest.server.internal.DefaultServerManager
+import io.projectmagnest.server.internal.DefaultServerVersion
 import io.projectmagnest.server.internal.HomeNetworkGuard
 import io.projectmagnest.server.internal.NameLookup
 import io.projectmagnest.server.internal.ServerProbe
@@ -152,6 +153,10 @@ class ServerTestEnv(scope: CoroutineScope, dispatcher: CoroutineDispatcher, val 
     val isForeground = MutableStateFlow(true)
     var drops = 0
 
+    private val watch = object : AppForegroundWatch {
+        override val isForeground = this@ServerTestEnv.isForeground
+    }
+
     val manager = DefaultServerManager(
         store = ServerStore(disk, TestJson),
         monitor = object : ConnectivityMonitor {
@@ -164,9 +169,9 @@ class ServerTestEnv(scope: CoroutineScope, dispatcher: CoroutineDispatcher, val 
         },
         probe = { network.probe },
         homeNetwork = homeNetwork.guard,
-        foreground = object : AppForegroundWatch {
-            override val isForeground = this@ServerTestEnv.isForeground
-        },
+        foreground = watch,
         scope = scope,
     ).also { it.start() }
+
+    val version = DefaultServerVersion(disk, TestJson, manager, manager, { network.probe }, watch, scope).also { it.start() }
 }

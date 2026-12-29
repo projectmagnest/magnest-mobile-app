@@ -1,6 +1,8 @@
 package io.projectmagnest.item.ui.screen
 
 import io.projectmagnest.editing.CompressQuestion
+import io.projectmagnest.editing.SectionChooser
+import io.projectmagnest.editing.SectionChooserIntents
 import io.projectmagnest.content.CompressionDetails
 import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.item.domain.export.SharedImage
@@ -11,6 +13,9 @@ import io.projectmagnest.content.TextField
 import io.projectmagnest.content.GridPlace
 import kotlinx.coroutines.flow.StateFlow
 
+/** Between a collection and its section, such as "Mountains › Peaks". */
+internal const val SECTION_SEPARATOR = " › "
+
 /** Where the user came from. */
 sealed interface ItemOrigin {
     data object Library : ItemOrigin
@@ -18,6 +23,9 @@ sealed interface ItemOrigin {
 
     /** @param name `null` until it is known. */
     data class Collection(val name: String?) : ItemOrigin
+
+    /** One section of a collection. Both names are `null` until they are known. */
+    data class Section(val collection: String?, val name: String?) : ItemOrigin
 
     /** One image on its own, such as from the upload queue. */
     data object Nowhere : ItemOrigin
@@ -102,12 +110,13 @@ sealed interface ItemLeaving {
     data class Question(val problem: TextsProblem) : ItemLeaving
 }
 
-/** @param isBusy it is being put in or taken out. */
-data class CollectionChip(val id: String, val name: String, val isBusy: Boolean = false)
+/** @param isBusy it is being put in or taken out. @param section the one the image is in there. */
+data class CollectionChip(val id: String, val name: String, val isBusy: Boolean = false, val section: String? = null)
 
 /**
  * The collections of the image, to be changed.
  *
+ * @param canMoveToSection a tap on one opens "Move to section": the server knows sections.
  * @param isOpening the list of all collections is on its way.
  * @param removedFrom the collection it was just taken out of, as long as "Undo" is offered.
  */
@@ -117,6 +126,7 @@ data class ItemCollections(
     val isOpening: Boolean = false,
     val problem: CollectionProblem? = null,
     val removedFrom: RemovedFrom? = null,
+    val canMoveToSection: Boolean = false,
 )
 
 /** @param number tells one removal from the next. */
@@ -135,6 +145,9 @@ data class ItemChooser(
 interface ItemCollectionIntents {
     fun onRemovedFrom(collectionId: String)
     fun onRemovalUndone()
+
+    /** "Move to section", from the collection in the details. */
+    fun onSectionsOpened(collectionId: String)
     fun onRemovalNoticeSeen(number: Long)
     fun onChooserOpened()
     fun onChooserRetry()
@@ -198,6 +211,7 @@ enum class ItemHint {
  * @param isClosed no image is left to show.
  * @param collections what the image is in, to be changed; `null` like [texts].
  * @param chooser every collection to tick, in the place of the details.
+ * @param canMoveToSection the user came from a collection with sections.
  * @param saveChoice the open sheet "Save to phone".
  * @param isPreparingShare the file is on its way to the phone.
  * @param toShare ready for the phone's share menu, see [ItemViewModelContract.onShareOpened].
@@ -216,6 +230,7 @@ data class ItemUxState(
     val leaving: ItemLeaving? = null,
     val collections: ItemCollections? = null,
     val chooser: ItemChooser? = null,
+    val canMoveToSection: Boolean = false,
     val saveChoice: ItemSaveChoice? = null,
     val isPreparingShare: Boolean = false,
     val isMovingToTrash: Boolean = false,
@@ -232,6 +247,13 @@ data class ItemUxState(
 
 interface ItemViewModelContract : ItemCollectionIntents, ItemCompressIntents {
     val uiState: StateFlow<ItemUxState>
+
+    /** The open sheet "Move to section" for the image on screen; `null` while it is closed. */
+    val sectionChooser: StateFlow<SectionChooser?>
+    val sectionChooserIntents: SectionChooserIntents
+
+    /** From the menu, for the collection the user came from. */
+    fun onMoveToSection()
 
     /** The user swiped to this image. */
     fun onShown(id: String)

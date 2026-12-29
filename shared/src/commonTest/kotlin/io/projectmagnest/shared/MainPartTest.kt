@@ -13,7 +13,7 @@ class MainPartTest {
     @Test
     fun `the bar stays inside a collection and marks its part`() {
         assertEquals(MainPart.Library, MainPart.of(LibraryRoutes.MAIN))
-        listOf(CollectionsRoutes.MAIN, CollectionsRoutes.COLLECTION, CollectionsRoutes.UNSORTED).forEach {
+        listOf(CollectionsRoutes.MAIN, CollectionsRoutes.COLLECTION, CollectionsRoutes.SECTION, CollectionsRoutes.UNSORTED).forEach {
             assertEquals(MainPart.Collections, MainPart.of(it))
         }
         assertNull(MainPart.of(SavingRoutes.QUEUE))

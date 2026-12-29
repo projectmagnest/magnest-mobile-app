@@ -1,5 +1,13 @@
 package io.projectmagnest.saving.domain
 
+import io.projectmagnest.content.ServerContact
+import io.projectmagnest.content.ContentSource
+import io.projectmagnest.content.ContentSession
+import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.SectionsResult
+import io.projectmagnest.content.Section
+import io.projectmagnest.content.SectionLists
+import io.projectmagnest.content.PlaceInCollection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.io.files.Path
 import io.projectmagnest.auth.AuthManager
@@ -10,7 +18,6 @@ import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.NameProblem
 import io.projectmagnest.content.SaveCollectionResult
-import kotlin.time.Instant
 import io.projectmagnest.saving.domain.choices.SaveChoicesService
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveRules
@@ -30,6 +37,10 @@ internal val Skies = SaveCollection("s", "Night skies")
 internal val SignedIn = AuthState.Authenticated("key/1", "alex")
 internal val Ended = AuthState.Unauthenticated("key/1", AuthState.Reason.SESSION_REVOKED, userId = "alex")
 internal val SignedOut = AuthState.Unauthenticated("key/1", AuthState.Reason.SIGNED_OUT)
+
+internal val Reached: ServerConnection = ServerAddress.ofBaseUrl("http://192.168.1.20/")!!.let {
+    ServerConnection.Connected(it, it.toServer("key/1"))
+}
 
 internal class FakeAuth(state: AuthState = SignedIn) : AuthManager {
     override val authState = MutableStateFlow(state)
@@ -67,10 +78,12 @@ internal class FakeCollectionEditor : CollectionEditor {
     override suspend fun collectionNames() = error("not used")
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
-    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun checkTrash(id: String) = error("not used")
+    override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
-    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
 }
 
@@ -107,4 +120,22 @@ internal class FakeServerManager : ServerManager {
     override suspend fun move(address: ServerAddress, by: Int) = Unit
     override suspend fun forget() = Unit
     override fun tryAgain() = Unit
+}
+
+/** Sections of any collection: what is kept, and what the server says. */
+internal class FakeSectionLists : SectionLists {
+    val kept = MutableStateFlow<List<Section>?>(null)
+    var answer: SectionsResult = SectionsResult.Failed(ListFailure.Unavailable)
+    var requests = 0
+    override fun kept(collectionId: String) = kept
+    override suspend fun sections(collectionId: String) = answer.also { requests++ }
+    override suspend fun section(collectionId: String, id: String) = error("not used")
+}
+
+internal class FakeSession : ContentSession {
+    override val source = MutableStateFlow<ContentSource?>(null)
+    override val contact = MutableStateFlow(ServerContact())
+    override val canEdit = MutableStateFlow(true)
+    override val knowsSections = MutableStateFlow(true)
+    override fun findServer() = Unit
 }

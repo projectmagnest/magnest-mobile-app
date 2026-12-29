@@ -1,5 +1,7 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.content.HiddenTrash
+import io.projectmagnest.content.PlaceInCollection
 import kotlin.test.assertIs
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.EstimateResult
@@ -15,6 +17,7 @@ import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.NameProblem
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.ShownNotice
 import kotlinx.coroutines.CompletableDeferred
@@ -27,12 +30,19 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 /** MOB-LIB-4: selecting several images. */
 class ImageSelectingTest {
 
     private class FakeActions : EditActions {
+        override suspend fun moveToSection(
+            ids: List<String>,
+            collection: NamedCollection,
+            to: NamedSection?,
+            from: String?,
+            onProgress: (Int) -> Unit,
+        ) = error("not used")
+        override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
         val trashed = mutableListOf<Pair<List<String>, CompletableDeferred<Set<String>>>>()
         val added = mutableListOf<Pair<List<String>, List<NamedCollection>>>()
         var progress: (Int) -> Unit = {}
@@ -46,7 +56,8 @@ class ImageSelectingTest {
             return ids.toSet()
         }
         override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
-        override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+        override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
+        override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?) = error("not used")
         override fun onNoticeAction(number: Long) = Unit
         override fun onNoticeSeen(number: Long) = Unit
     }
@@ -66,17 +77,19 @@ class ImageSelectingTest {
     }
 
     private class FakeEditor : CollectionEditor {
-        var names: List<NamedCollection>? = listOf(NamedCollection("m", "Mountains"), NamedCollection("n", "Night"))
+        var names: List<NamedCollection>? = listOf(NamedCollection("m", "Mountains"), NamedCollection("n", "Night", isHidden = true))
         var refusal: NameProblem? = null
         override suspend fun collectionNames() = names
         override suspend fun createCollection(texts: CollectionTexts) = refusal?.let { SaveCollectionResult.BadName(it) }
             ?: SaveCollectionResult.Saved(CollectionEntry.Collection("new", texts.name, null, 0, emptyList()))
         override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
         override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
-        override suspend fun trashCollection(id: String) = error("not used")
+        override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
+        override suspend fun checkTrash(id: String) = error("not used")
+        override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
         override suspend fun restoreCollection(id: String) = error("not used")
-        override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
-        override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+        override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
+        override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
         override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     }
 
@@ -175,6 +188,8 @@ class ImageSelectingTest {
         val selecting = selecting()
         selecting.onSelected(setOf("a", "b"))
         selecting.onChoose()
+        // MOB-LIB-15.
+        assertEquals(listOf("Night"), selecting.now.chooser?.toPicker()?.rows?.filter { it.isHidden }?.map { it.name })
         selecting.onPicked("n")
         selecting.onNewCollection()
         selecting.onNameChange("Lakes")

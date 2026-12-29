@@ -110,6 +110,13 @@ class ImageSenderTest {
         assertEquals(SendResult.Duplicate("i"), send(200, answer))
     }
 
+    /** CORE-HID-5. */
+    @Test
+    fun `a hidden duplicate brings its collection too`() = runTest {
+        val answer = """{"duplicateOf":{"itemId":"i","savedAt":"2026-12-25T10:00:00Z","collectionId":"h"}}"""
+        assertEquals(SendResult.Duplicate("i", collectionId = "h"), send(200, answer))
+    }
+
     @Test
     fun `refusals about the image are final`() = runTest {
         assertEquals(SendResult.Refused(UploadProblem.TOO_LARGE), problem(422, "storage.image-too-large"))
@@ -126,6 +133,16 @@ class ImageSenderTest {
         val gone = """{"code":"content.collection-not-found"}"""
         assertEquals(SendResult.CollectionGone, send(404, gone))
         assertEquals(SendResult.Refused(UploadProblem.REFUSED), send(404, gone, upload.copy(target = UploadTarget())))
+    }
+
+    @Test
+    fun `the section goes along and may be missing on its own`() = runTest {
+        val inPeaks = upload.copy(target = UploadTarget("m", "Mountains", "p", "Peaks"))
+        val gone = """{"code":"content.section-not-found"}"""
+        assertEquals(SendResult.SectionGone, send(404, gone, inPeaks))
+        assertEquals("m" to "p", Url(url).parameters["collectionId"] to Url(url).parameters["sectionId"])
+        assertEquals(SendResult.CollectionGone, send(404, """{"code":"content.collection-not-found"}""", inPeaks))
+        assertEquals(SendResult.Refused(UploadProblem.REFUSED), send(404, gone))
     }
 
     @Test

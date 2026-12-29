@@ -22,6 +22,7 @@ class ItemFeatureImpl : ItemFeatureApi {
                 navArgument(ItemRoutes.ARG_ID) { type = NavType.StringType },
                 optional(ItemRoutes.ARG_IN),
                 optional(ItemRoutes.ARG_COLLECTION),
+                optional(ItemRoutes.ARG_SECTION),
             ),
         ) { entry ->
             // At every swipe and not on leaving: the system's back gesture does not ask this screen.

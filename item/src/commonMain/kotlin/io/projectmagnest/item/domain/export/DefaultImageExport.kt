@@ -100,7 +100,7 @@ private fun ListFailure.toExport() = when (this) {
     ListFailure.Gone -> ExportFailure.Gone
     ListFailure.NotAllowed -> ExportFailure.NotAllowed
     ListFailure.SessionExpired -> ExportFailure.SignedOut
-    ListFailure.Unavailable -> ExportFailure.NoConnection
+    ListFailure.Unavailable, ListFailure.SectionGone -> ExportFailure.NoConnection
 }
 
 /** Files on the phone end in the server's name of their format. */

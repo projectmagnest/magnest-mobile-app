@@ -1,6 +1,9 @@
 package io.projectmagnest.collections.ui
 
+import io.projectmagnest.content.NamedSection
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.libui.nav.OnLeaving
+import androidx.navigation.NavBackStackEntry
 import androidx.savedstate.read
 import io.projectmagnest.images.ui.rememberReturn
 import androidx.compose.runtime.Composable
@@ -19,11 +22,11 @@ import io.projectmagnest.collections.ui.screen.CollectionsScreen
  *
  * @param rememberAddImages lets the user pick images of the phone and opens the sheet for them with a collection chosen, given by its id
  *   (`null` for Unsorted) and name; `null` where that does not exist yet.
- * @param imageRoute the item view of one image, by its id and that of the collection it is opened from, `null` for Unsorted.
+ * @param imageRoute the item view of one image, by its id and the grid it is opened from.
  */
 class CollectionsFeatureImpl(
-    private val rememberAddImages: @Composable (id: String?, name: String?) -> (() -> Unit)?,
-    private val imageRoute: (id: String, collectionId: String?) -> String,
+    private val rememberAddImages: @Composable (id: String?, name: String?, section: NamedSection?) -> (() -> Unit)?,
+    private val imageRoute: (id: String, grid: ImageGrid) -> String,
 ) : CollectionsFeatureApi {
 
     override fun registerGraph(navGraphBuilder: NavGraphBuilder, navController: NavHostController) {
@@ -37,22 +40,29 @@ class CollectionsFeatureImpl(
                 },
             )
         }
-        val onOpenImage: (String, String?) -> Unit = { id, collectionId ->
-            navController.navigate(imageRoute(id, collectionId)) { launchSingleTop = true }
+        val onOpenImage: (String, ImageGrid) -> Unit = { id, grid ->
+            navController.navigate(imageRoute(id, grid)) { launchSingleTop = true }
         }
-        navGraphBuilder.composable(route = CollectionsRoutes.UNSORTED) { entry ->
-            CollectionScreen(onBack, rememberAddImages, {
-                onOpenImage(it, null)
-            }, entry.rememberReturn(), { navController.OnLeaving(entry, it) })
+        val page: @Composable (NavBackStackEntry, () -> Unit) -> Unit = { entry, onBackFrom ->
+            val collectionId = entry.arguments?.read { getStringOrNull(CollectionsRoutes.ARG_ID) }
+            CollectionScreen(
+                onBack = onBackFrom,
+                rememberAddImages = rememberAddImages,
+                onOpenImage = onOpenImage,
+                onOpenSection = { id ->
+                    if (collectionId != null) navController.navigate(CollectionsRoutes.section(collectionId, id)) { launchSingleTop = true }
+                },
+                gridReturn = entry.rememberReturn(),
+                onLeaving = { navController.OnLeaving(entry, it) },
+            )
         }
-        navGraphBuilder.composable(
-            route = CollectionsRoutes.COLLECTION,
-            arguments = listOf(navArgument(CollectionsRoutes.ARG_ID) { type = NavType.StringType }),
-        ) { entry ->
-            val collectionId = entry.arguments?.read { getString(CollectionsRoutes.ARG_ID) }
-            CollectionScreen(onBack, rememberAddImages, {
-                onOpenImage(it, collectionId)
-            }, entry.rememberReturn(), { navController.OnLeaving(entry, it) })
+        val id = navArgument(CollectionsRoutes.ARG_ID) { type = NavType.StringType }
+        val section = navArgument(CollectionsRoutes.ARG_SECTION) { type = NavType.StringType }
+        navGraphBuilder.composable(route = CollectionsRoutes.UNSORTED) { page(it, onBack) }
+        navGraphBuilder.composable(route = CollectionsRoutes.COLLECTION, arguments = listOf(id)) { page(it, onBack) }
+        // A section is opened from its collection only.
+        navGraphBuilder.composable(route = CollectionsRoutes.SECTION, arguments = listOf(id, section)) { entry ->
+            page(entry) { navController.popBackStack(CollectionsRoutes.SECTION, inclusive = true) }
         }
     }
 }

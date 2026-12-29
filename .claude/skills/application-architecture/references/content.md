@@ -3,11 +3,35 @@
 What `:content` offers to every feature that shows or changes images, and the rules for lists, changes and texts. How it is kept on the phone:
 PRJ-DATA-01 in the data-and-errors reference.
 
-**PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection),
-`CollectionLists`, both with a `ListPageResult`,
+**PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection, a section),
+`CollectionLists`, `SectionLists`, both with a `ListPageResult`,
 `ContentSession` (whose they are, and when the server is worth asking again) and `LiveList`, the paged list that loads itself again. A
 feature's interactor extends `ContentSession` by delegation and adds what is its own. *Why:* three grids and the item view show the same
 images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.
+<!-- origin: project -->
+
+**PRJ-DATA-12** — An `ImageGrid` names which images a grid shows; a collection with sections is shown as `OutsideSections` below its cards, a
+section as `Section`. Which of them is right is decided by `ContentSession.knowsSections`: never ask a server for sections that does not know
+them. Where an image went is published with `ContentChanges.onPlaced(collectionId, itemId → sectionId or null)`; `applyTo` then leaves it out of
+every other section grid of that collection. An image is in at most one section per collection, so the old section need not be known. `ApiSectionLists` keeps what it reads (`KeptSections`, the 100 collections read last), so every
+screen gets the sections without a connection from `SectionLists.kept`; `null` there means "not known", not "none". A page shows them until the server has
+answered once, and never again afterwards. *Why:* a
+grid that is not told keeps the image until its next reload, and the caller often knows only the new place (MOB-LIB-14, CORE-SEC-5).
+<!-- origin: project -->
+
+**PRJ-DATA-13** — Which images the library shows, only the server decides (hidden collections, CORE-HID-1): never work it out in the app, not even
+for one image. A request that may take images out of the library runs inside `LibraryDoubt.during` (`:content`), which writes a mark to the phone
+**before** it. While the mark is there nothing kept of the library is shown; `LibraryKeeper` settles it with a list that was asked for after the
+change (`mark()` before the request, `settle` after writing). `ContentChanges.libraryTurns` tells a library on screen to call
+`LiveList.replace()`: loaded again however far down the user is, and dropped if the server does not answer. `isHidden` comes with every
+collection and is shown with `hiddenTag()` (`:editing`). *Why:* an image may be in several collections, and the phone knows them only in part; a
+lost answer or a closed app must not leave hidden images in the kept library (MOB-LIB-15).
+<!-- origin: project -->
+
+**PRJ-DATA-14** — A hidden collection goes to the trash only after the question with the server's numbers (`CollectionEditor.checkTrash`,
+`HiddenTrash`), and restoring always asks for the images that went with it (`withImages`): the server knows them by their time. Which images
+these are, the app does not learn, so `onFilesOutdated(null)` deletes the files of all images kept on the phone. *Why:* they must not stay
+readable on the phone, and listing them could take a hundred requests (CORE-HID-6, PRJ-DATA-08).
 <!-- origin: project -->
 
 **PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids
@@ -46,7 +70,8 @@ there when they were asked; something thrown away meanwhile must not go with it 
 **PRJ-DATA-09** — Changes of several images go through `EditActions`, which cuts them into groups of `IMAGES_AT_ONCE` (500, the server's limit), reports
 progress and returns the ids that are done. A failed group ends the work: what is done stays done and can be undone, the others stay selected.
 A ViewModel with a grid has one `ImageSelecting` (`:editing`; the trash, with other actions, its base `Selecting`) and hands its `SelectionContract` to the screen, which shows `selectionStatusBar` and
-`SelectionOverlay`; it ends when the user leaves (`OnLeaving` in the FeatureImpl). *Why:* selecting is the same everywhere (MOB-LIB-4), and an
+`SelectionOverlay`; it ends when the user leaves (`OnLeaving` in the FeatureImpl).
+"Move to section" has one sheet as well: `SectionChoosing` with `SectionChooserSheet` (`:editing`), for a grid and for the item view. *Why:* selecting is the same everywhere (MOB-LIB-4), and an
 entry's lifecycle cannot tell leaving from rotation.
 <!-- origin: project -->
 
@@ -55,7 +80,8 @@ entry's lifecycle cannot tell leaving from rotation.
 the change. *Why:* trashed content must not stay visible or readable in the phone's copies (MOB-LIB-12).
 <!-- origin: project -->
 
-**PRJ-DATA-07** — Collections are changed through `CollectionEditor`. A change that has begun is finished in the content scope (`finish`), also when
+**PRJ-DATA-07** — Collections are changed through `CollectionEditor`, their sections through `SectionEditor`. What takes an image away
+returns where it was (`PlaceInCollection`, `MoveImagesResult.Moved.before`), and "Undo" sends exactly that. A change that has begun is finished in the content scope (`finish`), also when
 its screen closes. What offers "Undo" after its screen is gone goes through `EditActions`; the host shows its `editNotice` (`EditMessages`), no
 screen does. After an unknown outcome `EditActions`
 looks at the server and never carries the change out later by itself. The one change shown before the server confirmed it is the tick in the list of collections: it is marked as being saved and

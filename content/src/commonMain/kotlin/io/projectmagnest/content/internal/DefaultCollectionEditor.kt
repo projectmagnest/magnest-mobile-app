@@ -1,5 +1,9 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheckResult
+import io.projectmagnest.content.SetHiddenResult
+import io.projectmagnest.content.LibraryDoubt
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.AddImagesResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -25,7 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.time.Instant
 
 /** Changes collections on the server and tells [ContentChanges] once that is certain (PRJ-DATA-05, 06). */
 @Inject
@@ -35,6 +38,7 @@ class DefaultCollectionEditor internal constructor(
     private val calls: CollectionCalls,
     private val lists: CollectionLists,
     private val changes: ContentChanges,
+    private val doubt: LibraryDoubt,
     @param:ContentScope private val scope: CoroutineScope,
 ) : CollectionEditor {
 
@@ -104,8 +108,22 @@ class DefaultCollectionEditor internal constructor(
         }
     }
 
-    override suspend fun trashCollection(id: String): EditFailure? = scope.finish {
-        when (val answer = calls.trash(id)) {
+    override suspend fun checkTrash(id: String): TrashCheckResult = when (val answer = calls.checkTrash(id)) {
+        is EditAnswer.Done -> TrashCheckResult.Loaded(answer.value)
+        is EditAnswer.Refused -> TrashCheckResult.Failed(answer.failure).also { if (answer.failure == ListFailure.Gone) changes.onGone(id) }
+        EditAnswer.Lost -> TrashCheckResult.Failed(ListFailure.Unavailable)
+    }
+
+    override suspend fun trashCollection(id: String, withImages: Boolean): EditFailure? = mayHide({ it?.isKnown == true }) {
+        val failure = sendToTrash(id, withImages)
+        // Which images went with it, only the server knows. None of them may stay readable on the phone.
+        val isInTrash = failure == null || failure.failure == ListFailure.Gone
+        if (withImages && isInTrash) changes.onFilesOutdated(ids = null)
+        failure
+    }
+
+    private suspend fun sendToTrash(id: String, withImages: Boolean): EditFailure? =
+        when (val answer = calls.trash(id, withImages)) {
             is EditAnswer.Done -> null.also { changes.onRemoved(listOf(id)) }
             is EditAnswer.Refused -> EditFailure(answer.failure).also { if (answer.failure == ListFailure.Gone) changes.onGone(id) }
             EditAnswer.Lost -> when (val now = lists.entry(id)) {
@@ -118,14 +136,17 @@ class DefaultCollectionEditor internal constructor(
                     }
             }
         }
-    }
 
-    override suspend fun restoreCollection(id: String): RestoreCollectionResult = scope.finish {
+    // It may have been a hidden one: that shows only afterwards.
+    override suspend fun restoreCollection(id: String): RestoreCollectionResult = mayHide(
+        { it is RestoreCollectionResult.Failed && it.reason.isKnown },
+        isCertain = true,
+    ) {
         val answer = calls.restore(id)
-        if (answer is EditAnswer.Done) return@finish restored(answer.value)
+        if (answer is EditAnswer.Done) return@mayHide restored(answer.value)
         // Refused as not in the trash: it may be back already.
         val now = lists.entry(id)
-        if (now is CollectionEntryResult.Loaded) return@finish restored(now.entry as CollectionEntry.Collection)
+        if (now is CollectionEntryResult.Loaded) return@mayHide restored(now.entry as CollectionEntry.Collection)
         val seen = (now as CollectionEntryResult.Failed).failure
         RestoreCollectionResult.Failed(
             when {
@@ -137,7 +158,9 @@ class DefaultCollectionEditor internal constructor(
         )
     }
 
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>): EditFailure? = scope.finish {
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>): EditFailure? = mayHide({
+        it?.isKnown == true
+    }) {
         // Once more after a lost answer: the server ignores what is in the collection already.
         when (val answer = calls.add(id, images).takeIf { it != EditAnswer.Lost } ?: calls.add(id, images)) {
             is EditAnswer.Done -> null.also { changes.onAdded(id, images.keys) }
@@ -146,7 +169,7 @@ class DefaultCollectionEditor internal constructor(
         }
     }
 
-    override suspend fun addImages(id: String, images: Map<String, Instant?>): AddImagesResult = scope.finish {
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>): AddImagesResult = mayHide({ false }) {
         val missing = mutableSetOf<String>()
         val added = mutableListOf<String>()
         val reason = addInParts(id, images.toList(), added, missing)
@@ -159,7 +182,7 @@ class DefaultCollectionEditor internal constructor(
     /** The server refuses all of them because of one that is deleted, and does not say which: halves find it. */
     private suspend fun addInParts(
         id: String,
-        images: List<Pair<String, Instant?>>,
+        images: List<Pair<String, PlaceInCollection?>>,
         added: MutableList<String>,
         missing: MutableSet<String>,
     ): EditFailure? {
@@ -175,7 +198,9 @@ class DefaultCollectionEditor internal constructor(
         }
     }
 
-    override suspend fun removeFromCollection(id: String, images: List<String>): RemoveImagesResult = scope.finish {
+    override suspend fun removeFromCollection(id: String, images: List<String>): RemoveImagesResult = mayHide(
+        { it is RemoveImagesResult.Failed && it.reason.isKnown },
+    ) {
         val first = calls.remove(id, images)
         when (val answer = if (first == EditAnswer.Lost) calls.remove(id, images) else first) {
             is EditAnswer.Done -> {
@@ -188,6 +213,43 @@ class DefaultCollectionEditor internal constructor(
             EditAnswer.Lost -> RemoveImagesResult.Failed(EditFailure(ListFailure.Unavailable, isKnown = false))
         }
     }
+
+    override suspend fun setHidden(id: String, isHidden: Boolean): SetHiddenResult =
+        if (isHidden) {
+            mayHide({ it is SetHiddenResult.Failed && it.reason.isKnown }, isCertain = true) { sendHidden(id, isHidden = true) }
+        } else {
+            // What is kept lacks images then, but shows none it must not.
+            scope.finish { sendHidden(id, isHidden = false).also { if (it is SetHiddenResult.Done) changes.onLibraryChanged() } }
+        }
+
+    private suspend fun sendHidden(id: String, isHidden: Boolean): SetHiddenResult = when (val answer = calls.setHidden(id, isHidden)) {
+        is EditAnswer.Done -> hidden(isHidden, answer.value)
+        is EditAnswer.Refused -> notHidden(id, EditFailure(answer.failure))
+        EditAnswer.Lost -> when (val now = lists.entry(id)) {
+            is CollectionEntryResult.Loaded ->
+                if ((now.entry as CollectionEntry.Collection).isHidden == isHidden) {
+                    hidden(isHidden, images = null)
+                } else {
+                    SetHiddenResult.Failed(EditFailure(ListFailure.Unavailable))
+                }
+            is CollectionEntryResult.Failed -> notHidden(id, EditFailure(now.failure, isKnown = now.failure == ListFailure.Gone))
+        }
+    }
+
+    private suspend fun hidden(isHidden: Boolean, images: Long?): SetHiddenResult {
+        doubt.onListed(hasHidden = isHidden)
+        changes.onChanged()
+        return SetHiddenResult.Done(images)
+    }
+
+    private fun notHidden(id: String, reason: EditFailure): SetHiddenResult {
+        if (reason.failure == ListFailure.Gone) changes.onGone(id)
+        return SetHiddenResult.Failed(reason)
+    }
+
+    /** Which images the library shows depends on all collections of an image, so most changes can hide some (see [LibraryDoubt]). */
+    private suspend fun <T> mayHide(isUndone: (T) -> Boolean, isCertain: Boolean = false, change: suspend () -> T): T =
+        scope.finish { doubt.during(isCertain, isUndone, change) }
 
     private fun saved(collection: CollectionEntry.Collection): SaveCollectionResult {
         unanswered.update { it - collection.name }

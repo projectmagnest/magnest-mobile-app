@@ -9,8 +9,15 @@ import kotlinx.coroutines.flow.StateFlow
  * @param id `null` for Unsorted.
  * @param name empty for Unsorted: the screen has the word.
  * @param previewUrls at most four.
+ * @param isHidden from the library.
  */
-data class CollectionCard(val id: String?, val name: String, val imageCount: Int, val previewUrls: List<String?>)
+data class CollectionCard(
+    val id: String?,
+    val name: String,
+    val imageCount: Int,
+    val previewUrls: List<String?>,
+    val isHidden: Boolean = false,
+)
 
 sealed interface CollectionsBody {
     data object Loading : CollectionsBody

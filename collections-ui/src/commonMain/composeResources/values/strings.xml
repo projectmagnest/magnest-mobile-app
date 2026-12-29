@@ -31,7 +31,29 @@
     <string name="collections_new">New collection</string>
     <string name="collections_menu">More actions for this collection</string>
     <string name="collections_menu_edit">Edit name and description</string>
+    <string name="collections_menu_hide">Hide from library</string>
+    <string name="collections_menu_show">Show in library</string>
+    <string name="collections_hidden_notice">Hidden from the library. Its images are only shown here.</string>
+    <string name="collections_hidden_show">Show</string>
     <string name="collections_menu_trash">Move collection to trash</string>
+    <string name="collections_hidden_trash_title">Move “%1$s” to the trash?</string>
+    <string name="collections_hidden_trash_checking">Checking its images…</string>
+    <string name="collections_hidden_trash_check_failed">Its images could not be checked.</string>
+    <plurals name="collections_hidden_trash_only_here">
+        <item quantity="one">%1$d of its images is in no other collection. It would go to Unsorted and appear in your library.</item>
+        <item quantity="other">%1$d of its images are in no other collection. They would go to Unsorted and appear in your library.</item>
+    </plurals>
+    <string name="collections_hidden_trash_none">All of its images are also in other collections. They stay where they are.</string>
+    <string name="collections_hidden_trash_empty">It has no images.</string>
+    <plurals name="collections_hidden_trash_also">
+        <item quantity="one">Also move this image to the trash</item>
+        <item quantity="other">Also move these %1$d images to the trash</item>
+    </plurals>
+    <plurals name="collections_hidden_trash_also_hint">
+        <item quantity="one">The %1$d image that is also in other collections stays where it is.</item>
+        <item quantity="other">The %1$d images that are also in other collections stay where they are.</item>
+    </plurals>
+    <string name="collections_hidden_trash_confirm">Move to trash</string>
     <string name="collections_offline">Changes need your server.</string>
     <string name="collections_menu_offline">These need your server.</string>
     <string name="collections_form_new">New collection</string>
@@ -51,4 +73,35 @@
     <string name="collections_form_deleted">Not saved: this collection was deleted for good. You can still copy your text.</string>
     <string name="collections_form_failed">Not saved. Try again.</string>
     <string name="collections_form_restore">Restore and save</string>
+    <plurals name="collections_section_count">
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
+    </plurals>
+    <string name="collections_sections">Sections</string>
+    <string name="collections_sections_all">Show all %1$d sections</string>
+    <string name="collections_sections_fewer">Show fewer</string>
+    <string name="collections_sections_failed">The sections could not be loaded.</string>
+    <string name="collections_outside">Not in a section</string>
+    <plurals name="collections_outside_count">
+        <item quantity="one">Not in a section · %1$d image</item>
+        <item quantity="other">Not in a section · %1$d images</item>
+    </plurals>
+    <string name="collections_outside_none">Every image of this collection is in a section.</string>
+    <string name="collections_section_empty_title">Nothing here yet</string>
+    <string name="collections_section_empty_message">Move images here from the collection, or add images.</string>
+    <string name="collections_section_gone_title">This section no longer exists</string>
+    <string name="collections_section_gone_message">It was deleted, for example in the web app. Its images are still in “%1$s”.</string>
+    <string name="collections_section_gone_message_unnamed">It was deleted, for example in the web app. Its images are still in the collection.</string>
+    <string name="collections_section_gone_action">Back to the collection</string>
+    <string name="collections_section_new">New section</string>
+    <string name="collections_section_rename">Rename section</string>
+    <string name="collections_section_delete">Delete section</string>
+    <string name="collections_section_menu">More actions for this section</string>
+    <string name="collections_section_open_menu">Show the actions for this section</string>
+    <string name="collections_section_form_new">New section in %1$s</string>
+    <string name="collections_section_form_rename">Rename section</string>
+    <string name="collections_section_form_create">Create</string>
+    <string name="collections_section_form_leaving">The name of the section is not saved yet.</string>
+    <string name="collections_section_form_gone">Not saved: the section or its collection was deleted in the meantime.</string>
+    <string name="collections_section_name_taken">This collection already has a section with this name.</string>
 </resources>

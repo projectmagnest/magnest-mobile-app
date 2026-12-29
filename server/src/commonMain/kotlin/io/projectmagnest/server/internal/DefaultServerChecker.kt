@@ -5,6 +5,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.withTimeoutOrNull
 import io.projectmagnest.apiclient.models.ServerInfo
+import io.projectmagnest.server.ApiVersion
 import io.projectmagnest.server.ServerAddress
 import io.projectmagnest.server.ServerCheck
 import io.projectmagnest.server.ServerChecker
@@ -70,13 +71,8 @@ class DefaultServerChecker internal constructor(
         const val TIMEOUT_MILLIS = 5_000L
 
         /** The first API that lets this app sign in. A later major version stays compatible for the app, by the server's own promise. */
-        private const val MIN_MAJOR = 1
-        private const val MIN_MINOR = 4
+        private val MinApi = ApiVersion(1, 4)
 
-        fun knowsThisApp(apiVersion: String): Boolean {
-            val (major, minor) = apiVersion.split('.').map { it.toIntOrNull() }.let { it.getOrNull(0) to it.getOrNull(1) }
-            if (major == null || minor == null) return false
-            return major > MIN_MAJOR || (major == MIN_MAJOR && minor >= MIN_MINOR)
-        }
+        fun knowsThisApp(apiVersion: String): Boolean = ApiVersion.parse(apiVersion)?.let { it >= MinApi } == true
     }
 }

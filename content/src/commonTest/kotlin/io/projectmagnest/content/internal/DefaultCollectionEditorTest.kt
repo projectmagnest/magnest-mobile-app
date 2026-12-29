@@ -1,5 +1,15 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.TrashCheckResult
+import io.projectmagnest.content.TrashCheck
+import kotlin.test.assertFalse
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
+import io.projectmagnest.content.SetHiddenResult
+import io.projectmagnest.content.LibraryDoubt
+import io.projectmagnest.content.PlaceInCollection
 import kotlin.test.assertTrue
 import io.projectmagnest.content.AddImagesResult
 import io.projectmagnest.content.CollectionEntry
@@ -31,7 +41,8 @@ class DefaultCollectionEditorTest {
 
     private val server = FakeCollections()
     private val changes = ContentChanges()
-    private val editor = DefaultCollectionEditor(server, server, changes, CoroutineScope(Dispatchers.Unconfined))
+    private val doubt = LibraryDoubt(FakeAuth(Alex.signedIn()), changes, FakeLocalFiles(), Json)
+    private val editor = DefaultCollectionEditor(server, server, changes, doubt, CoroutineScope(Dispatchers.Unconfined))
     private val base = CollectionTexts("Mountains", "Ridges")
     private val unknown = EditFailure(ListFailure.Unavailable, isKnown = false)
     private val notDone = EditFailure(ListFailure.Unavailable)
@@ -197,10 +208,10 @@ class DefaultCollectionEditorTest {
         assertEquals(setOf("a"), changes.state.value.left[ImageGrid.Unsorted])
 
         val removed = assertIs<RemoveImagesResult.Removed>(editor.removeFromCollection("m", listOf("a")))
-        assertEquals(mapOf<String, Instant?>("a" to FakeCollections.Added), removed.addedAt)
+        assertEquals(mapOf<String, PlaceInCollection?>("a" to FakeCollections.Added), removed.places)
         assertEquals(setOf("a"), changes.state.value.left[ImageGrid.Collection("m")])
 
-        editor.addToCollection("m", removed.addedAt)
+        editor.addToCollection("m", removed.places)
         assertEquals(FakeCollections.Added, server.images.getValue("m")["a"])
         assertEquals(emptySet(), changes.state.value.left[ImageGrid.Collection("m")])
     }
@@ -240,4 +251,143 @@ class DefaultCollectionEditorTest {
         assertTrue(server.adds.size < 40)
         assertEquals(setOf("i7", "i300"), changes.state.value.gone)
     }
+
+    // region hiding (CORE-HID-1, 2)
+
+    private suspend fun isInDoubt() = doubt.isOpen(Alex).first()
+
+    @Test
+    fun `hiding tells how many images left and what is kept of the library is in doubt`() = runTest {
+        server.onlyHere = 2
+        assertEquals(SetHiddenResult.Done(2), editor.setHidden("m", true))
+
+        assertEquals(setOf("m"), server.hidden)
+        assertEquals(1, changes.state.value.times)
+        assertEquals(1, changes.state.value.libraryTurns)
+        assertTrue(isInDoubt())
+    }
+
+    @Test
+    fun `the doubt is there before the server is asked`() = runTest {
+        var before: Boolean? = null
+        server.gate = CompletableDeferred()
+        val hiding = async { editor.setHidden("m", true) }
+        runCurrent()
+        before = isInDoubt()
+        server.gate?.complete(Unit)
+        hiding.await()
+
+        assertEquals(true, before)
+    }
+
+    @Test
+    fun `showing leaves nothing in doubt`() = runTest {
+        server.hidden += "m"
+        server.onlyHere = 2
+        assertEquals(SetHiddenResult.Done(2), editor.setHidden("m", false))
+
+        assertEquals(emptySet(), server.hidden)
+        assertEquals(1, changes.state.value.libraryTurns)
+        assertFalse(isInDoubt())
+    }
+
+    @Test
+    fun `after a lost answer the collection itself tells whether it is hidden`() = runTest {
+        server.losesOnce = true
+        assertEquals(SetHiddenResult.Done(null), editor.setHidden("m", true))
+
+        server.hidden.clear()
+        server.losesOnce = true
+        server.doesIt = false
+        assertEquals(SetHiddenResult.Failed(notDone), editor.setHidden("m", true))
+        assertEquals(1, changes.state.value.times)
+    }
+
+    @Test
+    fun `what is not known stays in doubt and what was refused does not`() = runTest {
+        server.refusal = "auth.scope-missing"
+        assertIs<SetHiddenResult.Failed>(editor.setHidden("m", true))
+        assertFalse(isInDoubt())
+
+        server.refusal = null
+        server.loses = true
+        server.canRead = false
+        assertEquals(SetHiddenResult.Failed(unknown), editor.setHidden("m", true))
+        assertTrue(isInDoubt())
+    }
+
+    @Test
+    fun `a collection that is gone cannot be hidden and every screen learns of it`() = runTest {
+        server.trashed += "m"
+        assertEquals(SetHiddenResult.Failed(EditFailure(ListFailure.Gone)), editor.setHidden("m", true))
+        assertEquals(setOf("m"), changes.state.value.gone)
+        assertFalse(isInDoubt())
+    }
+
+    /** An image leaves the library when its last collection that is shown does not hold it any more. */
+    @Test
+    fun `other changes raise a doubt only for a user with hidden collections`() = runTest {
+        suspend fun changeAll() {
+            editor.addImages("m", mapOf("a" to null))
+            editor.removeFromCollection("m", listOf("a"))
+            editor.trashCollection("m")
+        }
+        changeAll()
+        assertFalse(isInDoubt())
+        assertEquals(0, changes.state.value.libraryTurns)
+
+        server.trashed.clear()
+        doubt.onListed(hasHidden = true)
+        changeAll()
+        assertTrue(isInDoubt())
+        assertEquals(3, changes.state.value.libraryTurns)
+    }
+
+    // endregion
+
+    // region a hidden collection and the trash (CORE-HID-6)
+
+    @Test
+    fun `the server says what would happen to the images`() = runTest {
+        server.put("m", CollectionTexts("Memes"), images = 23)
+        server.onlyHere = 21
+        assertEquals(TrashCheckResult.Loaded(TrashCheck(images = 23, onlyHere = 21)), editor.checkTrash("m"))
+
+        server.canRead = false
+        assertEquals(TrashCheckResult.Failed(ListFailure.Unavailable), editor.checkTrash("m"))
+        assertEquals(emptySet(), changes.state.value.gone)
+
+        server.canRead = true
+        assertEquals(TrashCheckResult.Failed(ListFailure.Gone), editor.checkTrash("x"))
+        assertEquals(setOf("x"), changes.state.value.gone)
+    }
+
+    /** Which images these are, only the server knows, so no file of any image stays. */
+    @Test
+    fun `images that go with it do not stay readable on the phone`() = runTest {
+        val outdated = mutableListOf<Set<String>?>()
+        backgroundScope.launch(Dispatchers.Unconfined) { changes.outdatedFiles.collect { outdated += it } }
+
+        editor.trashCollection("m")
+        assertEquals(emptySet(), server.trashedWithImages)
+        assertEquals(emptyList(), outdated.toList())
+        editor.restoreCollection("m")
+
+        assertNull(editor.trashCollection("m", withImages = true))
+        assertEquals(setOf("m"), server.trashedWithImages)
+        assertEquals(listOf<Set<String>?>(null), outdated.toList())
+    }
+
+    @Test
+    fun `images that did not go with it keep their files`() = runTest {
+        val outdated = mutableListOf<Set<String>?>()
+        backgroundScope.launch(Dispatchers.Unconfined) { changes.outdatedFiles.collect { outdated += it } }
+        server.loses = true
+        server.doesIt = false
+
+        assertEquals(notDone, editor.trashCollection("m", withImages = true))
+        assertEquals(emptyList(), outdated.toList())
+    }
+
+    // endregion
 }

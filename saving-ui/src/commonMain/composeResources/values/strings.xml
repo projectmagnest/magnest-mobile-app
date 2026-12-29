@@ -104,6 +104,11 @@
         <item quantity="other">Saving %1$d images to %2$s</item>
     </plurals>
 
+    <plurals name="saving_saved_hidden">
+        <item quantity="one">Saving image to %2$s, hidden from the library</item>
+        <item quantity="other">Saving %1$d images to %2$s, hidden from the library</item>
+    </plurals>
+
     <string name="saving_see_uploads">See uploads</string>
 
     <string name="saving_refused_too_many_pixels_anywhere">it has too many pixels</string>
@@ -120,6 +125,7 @@
     <string name="saving_queue_waiting_wifi">Waiting for Wi-Fi · to %1$s</string>
     <string name="saving_queue_waiting_sign_in">Waiting until you sign in · to %1$s</string>
     <string name="saving_queue_already_saved">Already saved in your library</string>
+    <string name="saving_queue_already_saved_hidden">Already saved, in a hidden collection</string>
     <string name="saving_queue_failed">Could not be saved: %1$s</string>
     <string name="saving_queue_finished">Saved to %1$s · %2$s</string>
     <string name="saving_queue_finished_unsorted">Saved to Unsorted, because “%1$s” was deleted · %2$s</string>
@@ -138,4 +144,11 @@
     <string name="saving_connect">Connect</string>
     <string name="saving_cancel">Cancel</string>
     <string name="saving_close">Close</string>
+    <string name="saving_section_in">Section in %1$s</string>
+    <string name="saving_section_none">No section</string>
+    <string name="saving_section_list_open">List is open</string>
+    <string name="saving_section_list_closed">List is closed</string>
+    <string name="saving_section_gone">The section “%1$s” was deleted. The images will be in no section.</string>
+    <string name="saving_place_in_section">%1$s › %2$s</string>
+    <string name="saving_queue_finished_no_section">The section “%1$s” was deleted. Saved to %2$s, in no section · %3$s</string>
 </resources>

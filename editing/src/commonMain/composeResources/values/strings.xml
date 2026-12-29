@@ -214,4 +214,89 @@
         <item quantity="one">Compressing: %1$d of %2$d image</item>
         <item quantity="other">Compressing: %1$d of %2$d images</item>
     </plurals>
+    <plurals name="editing_section_deleted">
+        <item quantity="one">“%1$s” deleted. Its %2$d image is back under Not in a section.</item>
+        <item quantity="other">“%1$s” deleted. Its %2$d images are back under Not in a section.</item>
+    </plurals>
+    <string name="editing_section_deleted_empty">“%1$s” deleted.</string>
+    <string name="editing_section_deleted_unknown">“%1$s” deleted. Its images are back under Not in a section.</string>
+    <string name="editing_section_delete_failed">“%1$s” was not deleted.</string>
+    <string name="editing_section_delete_unknown">The connection was lost, so it is not known yet whether “%1$s” was deleted.</string>
+    <string name="editing_section_restored">“%1$s” is back.</string>
+    <string name="editing_section_restore_failed">“%1$s” was not put back.</string>
+    <string name="editing_section_restore_gone">“%1$s” can no longer be put back. Its images are under Not in a section.</string>
+    <string name="editing_section_restore_unknown">The connection was lost, so it is not known yet whether “%1$s” is back.</string>
+    <string name="editing_sections_title">Move to section</string>
+    <plurals name="editing_sections_images">
+        <item quantity="one">%1$d image in %2$s</item>
+        <item quantity="other">%1$d images in %2$s</item>
+    </plurals>
+    <string name="editing_sections_no_section">No section</string>
+    <string name="editing_sections_now">now</string>
+    <string name="editing_sections_search">Search sections</string>
+    <string name="editing_sections_none_found">No section with this name</string>
+    <string name="editing_sections_new">New section</string>
+    <string name="editing_sections_new_name">Name of the new section</string>
+    <string name="editing_sections_new_dismiss">Do not create a section</string>
+    <string name="editing_sections_new_no_answer">The section was not created. Try again, or pick another one.</string>
+    <string name="editing_sections_new_unknown">The connection was lost, so it is not known yet whether the section was created. Try again when your server answers.</string>
+    <string name="editing_sections_name_taken">This collection already has a section with this name.</string>
+    <string name="editing_sections_not_loaded">The sections could not be loaded.</string>
+    <string name="editing_sections_leaving">The new section has not been created yet.</string>
+    <string name="editing_sections_move">Move</string>
+    <string name="editing_sections_cancel">Cancel</string>
+    <string name="editing_hidden">Hidden</string>
+    <plurals name="editing_hidden_done">
+        <item quantity="one">“%1$s” is hidden. %2$d image left the library.</item>
+        <item quantity="other">“%1$s” is hidden. %2$d images left the library.</item>
+    </plurals>
+    <string name="editing_hidden_none">“%1$s” is hidden. Its images are also in collections that are shown, so they stay in the library.</string>
+    <string name="editing_hidden_unknown_count">“%1$s” is hidden.</string>
+    <string name="editing_hidden_trashed">“%1$s” moved to the trash. Its images stay in their other collections.</string>
+    <string name="editing_hidden_trashed_empty">“%1$s” moved to the trash.</string>
+    <plurals name="editing_hidden_trashed_with_images">
+        <item quantity="one">“%1$s” and %2$d image moved to the trash.</item>
+        <item quantity="other">“%1$s” and %2$d images moved to the trash.</item>
+    </plurals>
+    <plurals name="editing_hidden_trashed_to_unsorted">
+        <item quantity="one">“%1$s” moved to the trash. %2$d image is now in Unsorted and your library.</item>
+        <item quantity="other">“%1$s” moved to the trash. %2$d images are now in Unsorted and your library.</item>
+    </plurals>
+    <plurals name="editing_shown_done">
+        <item quantity="one">“%1$s” is shown in the library again, with %2$d image.</item>
+        <item quantity="other">“%1$s” is shown in the library again, with %2$d images.</item>
+    </plurals>
+    <string name="editing_shown_unknown_count">“%1$s” is shown in the library again.</string>
+    <string name="editing_hide_failed">“%1$s” was not hidden.</string>
+    <string name="editing_show_failed">“%1$s” is still hidden.</string>
+    <string name="editing_hide_unknown">The connection was lost. The app checks whether “%1$s” was hidden as soon as your server answers.</string>
+    <string name="editing_show_unknown">The connection was lost. The app checks whether “%1$s” is shown again as soon as your server answers.</string>
+    <string name="editing_section_gone">The section was deleted in the meantime.</string>
+    <string name="editing_working_move">Moving…</string>
+    <plurals name="editing_images_moved">
+        <item quantity="one">Moved to “%2$s”.</item>
+        <item quantity="other">%1$d images moved to “%2$s”.</item>
+    </plurals>
+    <plurals name="editing_images_moved_out">
+        <item quantity="one">Moved to Not in a section.</item>
+        <item quantity="other">%1$d images moved to Not in a section.</item>
+    </plurals>
+    <string name="editing_images_partly_moved">%1$d of %2$d images moved. The others were not.</string>
+    <plurals name="editing_images_move_missing">
+        <item quantity="one">%1$d image is no longer in this collection.</item>
+        <item quantity="other">%1$d images are no longer in this collection.</item>
+    </plurals>
+    <plurals name="editing_images_moved_back">
+        <item quantity="one">The image is back where it was.</item>
+        <item quantity="other">%1$d images are back where they were.</item>
+    </plurals>
+    <plurals name="editing_images_moved_back_section_gone">
+        <item quantity="one">The section was deleted in the meantime. The image is under Not in a section.</item>
+        <item quantity="other">The section was deleted in the meantime. %1$d images are under Not in a section.</item>
+    </plurals>
+    <plurals name="editing_images_move_failed">
+        <item quantity="one">The image was not moved.</item>
+        <item quantity="other">%1$d images were not moved.</item>
+    </plurals>
+    <string name="editing_images_move_unknown">The connection was lost, so it is not known yet whether the images were moved.</string>
 </resources>

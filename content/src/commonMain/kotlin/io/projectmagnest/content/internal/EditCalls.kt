@@ -118,6 +118,7 @@ internal suspend fun <T> HttpResponse.toEditAnswer(json: Json, read: suspend (Ht
     return when {
         code == SCOPE_MISSING -> EditAnswer.Refused(ListFailure.NotAllowed, code)
         code == ITEM_NOT_FOUND || code == COLLECTION_NOT_FOUND -> EditAnswer.Refused(ListFailure.Gone, code)
+        code == SECTION_NOT_FOUND -> EditAnswer.Refused(ListFailure.SectionGone, code)
         // Without a code of the server it was somebody else's answer, such as a proxy's.
         code == null || status.value >= SERVER_ERRORS -> EditAnswer.Lost
         else -> EditAnswer.Refused(ListFailure.Unavailable, code)

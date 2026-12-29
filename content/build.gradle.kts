@@ -3,6 +3,7 @@
 plugins {
     alias(libs.plugins.projectmagnest.kmp.library)
     alias(libs.plugins.projectmagnest.kmp.metro)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {

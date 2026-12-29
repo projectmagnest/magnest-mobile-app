@@ -1,5 +1,7 @@
 package io.projectmagnest.content
 
+data class NamedSection(val id: String, val name: String)
+
 /** Where an image is in a grid. @param number counted from 1. */
 data class GridPlace(val number: Int, val count: Int)
 
@@ -26,6 +28,7 @@ data class ScreenshotOf(val app: String?)
  * @param sourceUrl the page it was saved from.
  * @param screenshot `null` for every other image.
  * @param collections the user's collections it is in, their names by their ids.
+ * @param sections the section it is in, by the id of the collection. Without an entry it is in none of that collection's sections.
  * @param previousId the image before it in the grid that was asked about, and [nextId] the one after it. `null` at the ends of the grid.
  * @param place `null` when the image is not (or no longer) in that grid, or no grid was asked about.
  */
@@ -41,6 +44,7 @@ data class ImageDetails(
     val sourceUrl: String? = null,
     val screenshot: ScreenshotOf? = null,
     val collections: Map<String, String> = emptyMap(),
+    val sections: Map<String, NamedSection> = emptyMap(),
     val previousId: String? = null,
     val nextId: String? = null,
     val place: GridPlace? = null,
@@ -54,6 +58,6 @@ sealed interface ImageDetailsResult {
 }
 
 interface ImageDetailsSource {
-    /** @param grid where the user came from; `null` when that does not matter. A collection that was deleted meanwhile counts as `null`. */
+    /** @param grid where the user came from; `null` when that does not matter. A collection or section that was deleted meanwhile counts as `null`. */
     suspend fun details(id: String, grid: ImageGrid?): ImageDetailsResult
 }

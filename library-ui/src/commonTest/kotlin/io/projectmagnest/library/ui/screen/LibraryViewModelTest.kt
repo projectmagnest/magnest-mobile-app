@@ -288,4 +288,52 @@ class LibraryViewModelTest {
         interactor.trashed.single().second.complete(setOf("i1", "i2"))
         assertFalse(vm.selection.state.value.isActive)
     }
+
+    // region hidden collections (MOB-LIB-15)
+
+    private fun hide() {
+        interactor.isInDoubt.value = true
+        interactor.changes.value = ChangedContent(times = 1, libraryTurns = 1)
+        interactor.reach()
+    }
+
+    @Test
+    fun `after hiding the library is loaded again and the kept images do not fill it up`() = runMainTest {
+        interactor.keptImages.value = (0..8).map(::image)
+        val vm = vm()
+        interactor.answer(0..4, next = "c")
+        assertEquals((0..8).toList(), vm.shown)
+
+        hide()
+        assertEquals((0..4).toList(), vm.shown)
+        interactor.answer(ListPageResult.Loaded(listOf(0, 3).map(::image), null))
+
+        assertEquals(listOf(0, 3), vm.shown)
+    }
+
+    @Test
+    fun `when the server does not answer after hiding the library is empty and says why`() = runMainTest {
+        interactor.keptImages.value = (0..8).map(::image)
+        val vm = vm()
+        interactor.answer(0..4, next = null)
+        hide()
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
+        assertEquals(LibraryUxState.Failure(isWaitingForHidden = true), vm.uiState.value)
+
+        interactor.reach()
+        interactor.answer(ListPageResult.Loaded(listOf(0, 3).map(::image), null))
+        assertEquals(listOf(0, 3), vm.shown)
+    }
+
+    @Test
+    fun `it also says why after a restart without a connection`() = runMainTest {
+        interactor.keptImages.value = (0..8).map(::image)
+        interactor.isInDoubt.value = true
+        val vm = vm()
+        interactor.answer(ListPageResult.Failed(ListFailure.Unavailable))
+
+        assertEquals(LibraryUxState.Failure(isWaitingForHidden = true), vm.uiState.value)
+    }
+
+    // endregion
 }

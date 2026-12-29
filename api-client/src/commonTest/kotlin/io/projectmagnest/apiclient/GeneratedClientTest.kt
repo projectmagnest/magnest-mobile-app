@@ -10,6 +10,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import io.projectmagnest.apiclient.apis.LibraryApi
+import io.projectmagnest.apiclient.models.Collection
 import io.projectmagnest.apiclient.models.ImageFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,6 +35,17 @@ class GeneratedClientTest {
 
         assertEquals(ImageFormat.UNKNOWN_DEFAULT_OPEN_API, page.items.single().format)
         assertNull(page.nextCursor)
+    }
+
+    @Test
+    fun `a collection of a server with API 1_4_0 can be read`() {
+        val collection = Json.decodeFromString<Collection>(
+            """{"id":"c","name":"Mountains","imageCount":3,"newestImages":[],"createdAt":"2026-12-25T10:00:00Z"}""",
+        )
+
+        assertNull(collection.hidden)
+        assertNull(collection.sectionCount)
+        assertNull(collection.imagesOutsideSections)
     }
 
     private companion object {

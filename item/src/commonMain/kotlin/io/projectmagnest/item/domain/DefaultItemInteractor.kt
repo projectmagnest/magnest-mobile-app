@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.first
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.StoredImages
 import io.projectmagnest.content.StoredImageResult
+import io.projectmagnest.content.SectionEditor
+import io.projectmagnest.content.SectionLists
 import io.projectmagnest.content.StoredFile
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -37,6 +39,8 @@ class DefaultItemInteractor internal constructor(
     private val export: ImageExport,
     private val editor: ImageEditor,
     private val collectionEditor: CollectionEditor,
+    sectionEditor: SectionEditor,
+    private val sectionLists: SectionLists,
     actions: EditActions,
     compressing: CompressActions,
 ) : ItemInteractor,
@@ -44,6 +48,7 @@ class DefaultItemInteractor internal constructor(
     ImageExport by export,
     ImageEditor by editor,
     CollectionEditor by collectionEditor,
+    SectionEditor by sectionEditor,
     EditActions by actions,
     CompressActions by compressing {
 
@@ -52,6 +57,8 @@ class DefaultItemInteractor internal constructor(
     override fun takeOpened(grid: ImageGrid, imageId: String) = opened.take(grid, imageId)
 
     override suspend fun details(imageId: String, grid: ImageGrid?) = images.details(imageId, grid)
+
+    override suspend fun sections(collectionId: String) = sectionLists.sections(collectionId)
 
     override suspend fun stored(imageId: String, file: StoredFile?): StoredImageResult {
         val owner = session.source.first()?.owner ?: return StoredImageResult.Failed(ListFailure.Unavailable)

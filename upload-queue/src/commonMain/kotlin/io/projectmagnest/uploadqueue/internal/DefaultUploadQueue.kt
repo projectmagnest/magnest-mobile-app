@@ -48,7 +48,7 @@ class DefaultUploadQueue internal constructor(
     ) { uploads, session, common, running, paused ->
         uploads.filter { it.owner == session.owner }.map { upload ->
             val state = when (val outcome = upload.outcome) {
-                is Outcome.Duplicate -> UploadState.AlreadySaved(outcome.itemId)
+                is Outcome.Duplicate -> UploadState.AlreadySaved(outcome.itemId, outcome.collectionId)
                 is Outcome.Failed -> UploadState.Failed(outcome.problem)
                 is Outcome.Finished -> UploadState.Finished(outcome.at, outcome.itemId)
                 null -> when {
@@ -87,5 +87,5 @@ class DefaultUploadQueue internal constructor(
     }
 
     private fun Upload.toQueued(state: UploadState) =
-        QueuedUpload(id, target, image, name, file, addedAt, state, missingCollection, screenshot, crop)
+        QueuedUpload(id, target, image, name, file, addedAt, state, missingCollection, missingSection, screenshot, crop)
 }

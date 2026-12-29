@@ -205,7 +205,7 @@ private fun LazyStaggeredGridState.imageAt(finger: Offset, startPadding: Float):
     val x = (finger.x - startPadding).toInt()
     val y = finger.y.toInt() - layoutInfo.beforeContentPadding
     return layoutInfo.visibleItemsInfo.find {
-        x in it.offset.x until it.offset.x + it.size.width && y in it.offset.y until it.offset.y + it.size.height
+        it.contentType == IMAGE && x in it.offset.x until it.offset.x + it.size.width && y in it.offset.y until it.offset.y + it.size.height
     }?.key as? String
 }
 

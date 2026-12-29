@@ -19,6 +19,7 @@ import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageDetailsSource
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.libcommon.logging.Reporter
 import io.projectmagnest.network.ApiClient
 import io.projectmagnest.network.HttpStatus
@@ -33,7 +34,7 @@ import kotlinx.serialization.json.Json
  * `GET /api/v1/items/{id}`, written by hand: the generated class does not compile (PRJ-NET-01).
  *
  * 401 → SessionExpired · 403 `auth.scope-missing` → NotAllowed · 404 `content.item-not-found` → Gone ·
- * 404 `content.collection-not-found` → once more without the grid · everything else → Unavailable.
+ * 404 `content.collection-not-found` and `content.section-not-found` → once more without the grid · everything else → Unavailable.
  */
 @Inject
 @ContributesBinding(AppScope::class)
@@ -64,13 +65,15 @@ internal fun ImageGrid?.toParameters(): Map<String, String> = when (this) {
     ImageGrid.Library -> mapOf("in" to GridContext.LIBRARY.value)
     ImageGrid.Unsorted -> mapOf("in" to GridContext.UNSORTED.value)
     is ImageGrid.Collection -> mapOf("in" to GridContext.COLLECTION.value, "collectionId" to id)
+    is ImageGrid.OutsideSections -> mapOf("in" to GridContext.OUTSIDE_SECTIONS.value, "collectionId" to collectionId)
+    is ImageGrid.Section -> mapOf("in" to GridContext.SECTION.value, "collectionId" to collectionId, "sectionId" to id)
 }
 
 internal suspend fun HttpResponse.toDetails(json: Json): ImageDetailsResult? {
     if (status.isSuccess()) return ImageDetailsResult.Loaded(decode<ItemDetail>(json).toDomain())
     if (status.value == HttpStatus.UNAUTHORIZED) return ImageDetailsResult.Failed(ListFailure.SessionExpired)
     return when (val code = apiErrorCode(json)) {
-        COLLECTION_NOT_FOUND -> null
+        COLLECTION_NOT_FOUND, SECTION_NOT_FOUND -> null
         ITEM_NOT_FOUND -> ImageDetailsResult.Failed(ListFailure.Gone)
         SCOPE_MISSING -> ImageDetailsResult.Failed(ListFailure.NotAllowed)
         else -> ImageDetailsResult.Failed(ListFailure.Unavailable)
@@ -92,6 +95,7 @@ internal fun ItemDetail.toDomain() = ImageDetails(
     sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },
     screenshot = if (screenshot) ScreenshotOf(screenshotApp) else null,
     collections = collections.associate { it.id to it.name },
+    sections = collections.mapNotNull { of -> of.section?.let { of.id to NamedSection(it.id, it.name) } }.toMap(),
     previousId = previousId,
     nextId = nextId,
     place = position?.let { number -> count?.let { GridPlace(number.toInt(), it.toInt()) } },

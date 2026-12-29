@@ -131,4 +131,14 @@ class CollectionsViewModelTest {
 
         assertEquals(listOf(null, "c2"), vm.ids)
     }
+
+    /** MOB-LIB-15. */
+    @Test
+    fun `a hidden collection keeps its place and is marked`() = runMainTest {
+        val vm = vm()
+        interactor.answer(Unsorted, collection(1), collection(2).copy(isHidden = true), collection(3))
+
+        assertEquals(listOf(null, "c1", "c2", "c3"), vm.ids)
+        assertEquals(listOf(false, false, true, false), vm.content.cards.map { it.isHidden })
+    }
 }

@@ -1,5 +1,8 @@
 package io.projectmagnest.saving.ui.sheet
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import io.projectmagnest.saving.domain.choices.SaveSections
+import io.projectmagnest.saving.domain.choices.SaveSection
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -69,7 +72,10 @@ class SaveSheetViewModel(
     }
 
     /** What the user picked; before that, the last choice counts. */
-    private data class Pick(val collectionId: String?)
+    private data class Pick(val collectionId: String?, val section: SaveSection? = null)
+
+    /** What is known about the sections of one collection. */
+    private data class Known(val collectionId: String, val sections: SaveSections)
 
     private data class State(
         val isConnected: Boolean? = null,
@@ -89,6 +95,9 @@ class SaveSheetViewModel(
         val pick: Pick? = null,
         val quality: SaveQuality? = null,
         val search: String = "",
+        val knownSections: Known? = null,
+        val areSectionsOpen: Boolean = false,
+        val sectionSearch: String = "",
         val newCollection: NewCollectionField? = null,
         val isSaving: Boolean = false,
         val isPhoneFull: Boolean = false,
@@ -99,6 +108,15 @@ class SaveSheetViewModel(
         /** A collection that was deleted meanwhile is not offered any more: then it is Unsorted. */
         val collection: SaveCollection? =
             (if (pick != null) pick.collectionId else lastCollectionId).let { id -> known.collections.find { it.id == id } }
+
+        private val sections: SaveSections? = knownSections?.takeIf { it.collectionId == collection?.id }?.sections
+        private val pickedSection: SaveSection? = pick?.section?.takeIf { collection != null && pick.collectionId == collection.id }
+
+        /** What is only remembered may be older than a section the user comes from. */
+        val section: SaveSection? =
+            pickedSection?.let { picked ->
+                sections?.sections?.find { it.id == picked.id } ?: picked.takeIf { sections?.isCurrent != true }
+            }
 
         val effectiveQuality: SaveQuality =
             if (known.rules?.originalsAllowed == false) SaveQuality.COMPRESSED else quality ?: known.lastQuality
@@ -132,6 +150,7 @@ class SaveSheetViewModel(
                 images = places.map { images[it].toSheetImage(known.rules, crops[it], isDecided = it in decided) },
                 places = places,
                 collections = picker(),
+                section = sectionChoice(),
                 quality = known.rules.let { rules ->
                     QualityChoice(effectiveQuality, rules?.originalsAllowed != false, rules?.maxSide, rules?.compressionQuality)
                 },
@@ -147,13 +166,37 @@ class SaveSheetViewModel(
             )
         }
 
+        private fun sectionChoice(): SectionChoice? {
+            // A new collection has none.
+            if (collection == null || newCollection != null) return null
+            val all = sections?.sections.orEmpty()
+            val gone = pickedSection?.takeIf { section == null }?.name
+            if (all.isEmpty() && section == null && gone == null) return null
+            return SectionChoice(collection.name, section?.name, gone, all.isNotEmpty(), if (areSectionsOpen) sectionPicker(all) else null)
+        }
+
+        private fun sectionPicker(all: List<SaveSection>): CollectionPicker {
+            val hasSearch = all.size > CollectionPicker.SEARCH_ABOVE
+            val wanted = sectionSearch.trim()
+            val rows = all.filter { !hasSearch || it.name.contains(wanted, ignoreCase = true) }
+                .map { CollectionRow(it.id, it.name, isSelected = it.id == section?.id) }
+            val none = CollectionRow(null, null, isSelected = section == null)
+            return CollectionPicker(
+                rows = if (hasSearch && wanted.isNotEmpty()) rows else listOf(none) + rows,
+                search = sectionSearch.takeIf { hasSearch },
+                canCreate = false,
+            )
+        }
+
         private fun picker(): CollectionPicker {
             val hasSearch = known.collections.size > CollectionPicker.SEARCH_ABOVE
             val wanted = search.trim()
             val unsorted = CollectionRow(null, null, isSelected = newCollection == null && collection == null)
             val rows = known.inOrder(first = lastCollectionId)
                 .filter { !hasSearch || it.name.contains(wanted, ignoreCase = true) }
-                .map { CollectionRow(it.id, it.name, isSelected = newCollection == null && it.id == collection?.id) }
+                .map {
+                    CollectionRow(it.id, it.name, isSelected = newCollection == null && it.id == collection?.id, isHidden = it.isHidden)
+                }
             return CollectionPicker(
                 rows = if (hasSearch && wanted.isNotEmpty()) rows else listOf(unsorted) + rows,
                 search = search.takeIf { hasSearch },
@@ -167,7 +210,7 @@ class SaveSheetViewModel(
     private var addresses: List<String>? = null
     private var copyJob: Job? = null
 
-    private val mState = MutableStateFlow(State())
+    private val mState = MutableStateFlow(State(pick = restoredPick()))
 
     override val uiState: StateFlow<SaveSheetUxState> = mState
         .map { it.toUxState() }
@@ -191,6 +234,7 @@ class SaveSheetViewModel(
             if (!isConnected) return@launch
             copyJob = viewModelScope.launch { copyAll(addresses) }
             launch { followChoices(into) }
+            launch { followSections() }
             followServer()
         }
     }
@@ -199,7 +243,41 @@ class SaveSheetViewModel(
 
     override fun onCollectionPicked(id: String?) {
         if (mState.value.isSaving) return
-        mState.upd { copy(pick = Pick(id), newCollection = null) }
+        // The other collection starts with "No section", also when the user comes back to this one.
+        mState.upd {
+            if (id == collection?.id) {
+                copy(pick = pick ?: Pick(id), newCollection = null)
+            } else {
+                copy(pick = Pick(id), newCollection = null, areSectionsOpen = false, sectionSearch = "")
+            }
+        }
+        rememberPick()
+    }
+
+    override fun onSectionsToggled() {
+        if (mState.value.isSaving) return
+        mState.upd { copy(areSectionsOpen = !areSectionsOpen, sectionSearch = "") }
+    }
+
+    override fun onSectionSearch(text: String) = mState.upd { copy(sectionSearch = text) }
+
+    override fun onSectionPicked(id: String?) {
+        if (mState.value.isSaving) return
+        mState.upd {
+            val picked = knownSections?.sections?.sections?.find { it.id == id }
+            copy(pick = Pick(collection?.id, picked), areSectionsOpen = false, sectionSearch = "")
+        }
+        rememberPick()
+    }
+
+    /** Android may close the app behind an open sheet, and bring the sheet back later. */
+    private fun rememberPick() {
+        val pick = mState.value.pick ?: return
+        savedState[PICK] = arrayListOf(pick.collectionId.orEmpty(), pick.section?.id.orEmpty(), pick.section?.name.orEmpty())
+    }
+
+    private fun restoredPick(): Pick? = savedState.get<ArrayList<String>>(PICK)?.takeIf { it.size == 3 }?.let { (collection, id, name) ->
+        Pick(collection.ifEmpty { null }, if (id.isEmpty()) null else SaveSection(id, name))
     }
 
     override fun onNewCollection() {
@@ -295,8 +373,21 @@ class SaveSheetViewModel(
         mState.value.newCollection?.let { field -> if (!create(field.name)) return }
         val state = mState.value
         val images = state.savable
-        if (!interactor.save(draft, images, state.collection, state.effectiveQuality)) return mState.upd { copy(isPhoneFull = true) }
-        mState.upd { copy(saved = SaveSheetUxState.Saved(images.size, state.collection?.name)) }
+        if (!interactor.save(draft, images, state.collection, state.section, state.effectiveQuality)) {
+            return mState.upd {
+                copy(isPhoneFull = true)
+            }
+        }
+        mState.upd {
+            copy(
+                saved = SaveSheetUxState.Saved(
+                    images.size,
+                    state.collection?.name,
+                    state.section?.name,
+                    state.collection?.isHidden == true,
+                ),
+            )
+        }
         // The message must not go away below the question.
         if (interactor.shouldAskForNotifications()) uiCallbacks?.askForNotifications() ?: closeLater() else closeLater()
     }
@@ -351,11 +442,16 @@ class SaveSheetViewModel(
                 into != null -> copy(
                     choices = known.knowing(into),
                     lastCollectionId = into.collectionId,
-                    pick = pick ?: Pick(into.collectionId),
+                    pick = pick ?: Pick(into.collectionId, into.section),
                 )
                 else -> copy(choices = known, lastCollectionId = known.lastCollectionId)
             }
         }
+    }
+
+    /** Never waited for: a collection is saved into like before while its sections are not known. */
+    private suspend fun followSections() = mState.map { it.collection?.id }.distinctUntilChanged().collectLatest { id ->
+        if (id != null) interactor.sections(id).collect { mState.upd { copy(knownSections = Known(id, it)) } }
     }
 
     /** A new collection may be missing in what the phone remembers, until the server has answered. */
@@ -372,6 +468,7 @@ class SaveSheetViewModel(
 
     private companion object {
         const val DRAFT = "draft"
+        const val PICK = "pick"
         val MESSAGE_TIME = 7.seconds
 
         /** A copy that takes longer is worth showing. */

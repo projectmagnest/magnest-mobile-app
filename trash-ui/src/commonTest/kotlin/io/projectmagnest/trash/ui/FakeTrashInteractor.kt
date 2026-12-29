@@ -29,6 +29,7 @@ internal class FakeTrashInteractor : TrashInteractor {
     override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val canEdit = MutableStateFlow(true)
+    override val knowsSections = MutableStateFlow(true)
     override val changes = MutableStateFlow(ChangedContent())
     var searches = 0
     override fun findServer() {

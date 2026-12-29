@@ -152,6 +152,21 @@ class ItemViewModelTest {
         assertTrue(interactor.asked.all { it.second == collection })
     }
 
+    /** MOB-LIB-14: swiping stays inside the section, or among the images in none. */
+    @Test
+    fun `an image from a section knows its section and its collection`() = runMainTest {
+        val section = ImageGrid.Section("c", "s")
+        interactor.opened = OpenedGrid(section, listOf(image("i1")), name = "Peaks")
+        val place = state("i1", ItemRoutes.IN_SECTION, "c").also { it[ItemRoutes.ARG_SECTION] = "s" }
+        assertEquals(ItemOrigin.Section("Mountains", "Peaks"), ItemViewModel(place, interactor).uiState.value.origin)
+        assertTrue(interactor.asked.isNotEmpty() && interactor.asked.all { it.second == section })
+
+        interactor.asked.clear()
+        val outside = ItemViewModel(state("i1", ItemRoutes.IN_OUTSIDE_SECTIONS, "c"), interactor)
+        assertEquals(ItemOrigin.Collection("Mountains"), outside.uiState.value.origin)
+        assertTrue(interactor.asked.all { it.second == ImageGrid.OutsideSections("c") })
+    }
+
     @Test
     fun `without a server the images of the grid stay and it goes on by itself later`() = runMainTest {
         interactor.failure = ListFailure.Unavailable

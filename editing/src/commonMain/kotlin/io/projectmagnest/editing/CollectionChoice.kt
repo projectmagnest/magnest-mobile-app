@@ -2,15 +2,26 @@ package io.projectmagnest.editing
 
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.NameProblem
+import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.SaveCollectionResult
+import io.projectmagnest.content.SaveSectionResult
 
 /**
- * One line in the list of collections to choose from.
+ * One line in the list of collections or sections to choose from.
  *
- * @param id `null` for Unsorted, which has no [name] of its own.
+ * @param id `null` for Unsorted or "No section", which have no [name] of their own.
  * @param isBusy the choice is being saved.
+ * @param isNow it is so already.
+ * @param isHidden a collection that is hidden from the library.
  */
-data class CollectionRow(val id: String?, val name: String?, val isSelected: Boolean, val isBusy: Boolean = false)
+data class CollectionRow(
+    val id: String?,
+    val name: String?,
+    val isSelected: Boolean,
+    val isBusy: Boolean = false,
+    val isNow: Boolean = false,
+    val isHidden: Boolean = false,
+)
 
 /** The field for a new collection. */
 data class NewCollectionField(val name: String, val problem: NewCollectionProblem? = null, val isCreating: Boolean = false)
@@ -26,15 +37,25 @@ sealed interface NewCollectionProblem {
     data object NotAllowed : NewCollectionProblem
 }
 
+/** `null` when the section was created. */
+fun SaveSectionResult.toNewCollectionProblem(): NewCollectionProblem? = when (this) {
+    is SaveSectionResult.Saved -> null
+    is SaveSectionResult.BadName -> NewCollectionProblem.Name(problem)
+    is SaveSectionResult.Failed -> reason.toNewCollectionProblem()
+    is SaveSectionResult.Conflict, SaveSectionResult.Gone -> NewCollectionProblem.NoAnswer
+}
+
+private fun EditFailure.toNewCollectionProblem() = when {
+    !isKnown -> NewCollectionProblem.Unknown
+    failure == ListFailure.NotAllowed -> NewCollectionProblem.NotAllowed
+    else -> NewCollectionProblem.NoAnswer
+}
+
 /** `null` when the collection was created. */
 fun SaveCollectionResult.toNewCollectionProblem(): NewCollectionProblem? = when (this) {
     is SaveCollectionResult.Saved -> null
     is SaveCollectionResult.BadName -> NewCollectionProblem.Name(problem)
-    is SaveCollectionResult.Failed -> when {
-        !reason.isKnown -> NewCollectionProblem.Unknown
-        reason.failure == ListFailure.NotAllowed -> NewCollectionProblem.NotAllowed
-        else -> NewCollectionProblem.NoAnswer
-    }
+    is SaveCollectionResult.Failed -> reason.toNewCollectionProblem()
     is SaveCollectionResult.Conflict, SaveCollectionResult.Gone -> NewCollectionProblem.NoAnswer
 }
 

@@ -63,6 +63,7 @@ class DefaultImageExportTest {
         override val source = MutableStateFlow(source)
         override val contact = MutableStateFlow(ServerContact(times = 1))
         override val canEdit = MutableStateFlow(true)
+        override val knowsSections = MutableStateFlow(true)
         override fun findServer() = Unit
     }
 

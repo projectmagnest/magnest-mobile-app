@@ -11,8 +11,15 @@ import kotlin.time.Instant
 /** What the server keeps. Animated images are never compressed; that is the server's rule. */
 enum class SaveQuality { ORIGINAL, COMPRESSED }
 
-/** The collection the user chose. Without an id: Unsorted. The name is what the user saw, for messages. */
-data class UploadTarget(val collectionId: String? = null, val collectionName: String? = null)
+/** The collection the user chose, and its section. Without an id: Unsorted, or no section. The names are what the user saw, for messages. */
+data class UploadTarget(
+    val collectionId: String? = null,
+    val collectionName: String? = null,
+    val sectionId: String? = null,
+    val sectionName: String? = null,
+) {
+    fun withoutSection() = copy(sectionId = null, sectionName = null)
+}
 
 /**
  * @param fileName of the image in the folder that is handed over.
@@ -37,6 +44,7 @@ data class NewBatch(val owner: SessionOwner, val target: UploadTarget, val quali
  * @param picture a file that shows the image: the image itself while it waits, a small one afterwards. `null`: there is none.
  * @param crop the part of [picture] that is saved; `null`: all of it.
  * @param missingCollection the name of the collection the user chose, when it was deleted meanwhile and the image goes to Unsorted.
+ * @param missingSection the name of the section the user chose, when only that was deleted and the image goes to no section.
  */
 data class QueuedUpload(
     val id: String,
@@ -47,6 +55,7 @@ data class QueuedUpload(
     val addedAt: Instant,
     val state: UploadState,
     val missingCollection: String? = null,
+    val missingSection: String? = null,
     val screenshot: Screenshot? = null,
     val crop: CropRect? = null,
 )
@@ -67,8 +76,12 @@ sealed interface UploadState {
     /** The session has ended. It goes on when the same user has signed in again. */
     data object WaitingForSignIn : UploadState
 
-    /** The user has this very file in the library as [itemId]. Nothing was saved. */
-    data class AlreadySaved(val itemId: String) : UploadState
+    /**
+     * The user has this very file already as [itemId]. Nothing was saved.
+     *
+     * @param collectionId only when it is hidden from the library: the hidden collection it is in.
+     */
+    data class AlreadySaved(val itemId: String, val collectionId: String? = null) : UploadState
 
     data class Failed(val problem: UploadProblem) : UploadState
 

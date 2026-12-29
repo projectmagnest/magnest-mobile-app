@@ -5,6 +5,7 @@ import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.collections.ui.collection.CollectionBody
 import io.projectmagnest.collections.ui.collection.CollectionMenu
 import io.projectmagnest.collections.ui.collection.CollectionViewModel
+import io.projectmagnest.collections.ui.collection.PageKind
 import io.projectmagnest.collections.ui.screen.CollectionsViewModel
 import io.projectmagnest.collections.ui.screen.FakeCollectionsInteractor
 import io.projectmagnest.collections.ui.screen.collection
@@ -181,7 +182,7 @@ class CollectionFormTest {
         interactor.keptEntries.value = listOf(collection(1))
         val vm = page()
 
-        assertEquals(CollectionMenu(canChange = false, canSelect = false), vm.uiState.value.menu)
+        assertEquals(CollectionMenu(canChange = false, canSelect = false, hasSections = true, isHidden = false), vm.uiState.value.menu)
         vm.onEdit()
         assertNull(vm.form)
     }
@@ -233,6 +234,6 @@ class CollectionFormTest {
 
     @Test
     fun `Unsorted can be neither edited nor trashed`() = runMainTest {
-        assertEquals(false, page(SavedStateHandle()).uiState.value.menu?.isCollection)
+        assertEquals(PageKind.Unsorted, page(SavedStateHandle()).uiState.value.menu?.kind)
     }
 }

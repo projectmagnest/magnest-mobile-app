@@ -1,5 +1,11 @@
 package io.projectmagnest.saving.domain
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.launch
+import io.projectmagnest.saving.domain.choices.SaveSections
+import io.projectmagnest.saving.domain.choices.SaveSection
+import io.projectmagnest.content.SectionsResult
+import io.projectmagnest.content.Section
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -40,6 +46,8 @@ class DefaultSavingInteractorTest {
     private val files = FakeLocalFiles()
     private val service = FakeChoicesService()
     private val editor = FakeCollectionEditor()
+    private val sections = FakeSectionLists()
+    private val session = FakeSession()
     private val queue = FakeQueue()
     private val server = FakeServerManager()
     private val image = LocalImage(ImageFormat.PNG, 5, 4, 3, isAnimated = false)
@@ -47,7 +55,13 @@ class DefaultSavingInteractorTest {
     /** Every call is a restart of the app: only the files stay. */
     private fun TestScope.interactor(): DefaultSavingInteractor {
         val remembered = RememberedChoices(auth, files, Json { ignoreUnknownKeys = true }, backgroundScope).apply { start() }
-        return DefaultSavingInteractor(auth, FakeDrafts(), remembered, service, editor, queue, NotificationQuestion(files), server)
+        return DefaultSavingInteractor(
+            auth, FakeDrafts(), remembered, service, editor, sections, session, queue,
+            NotificationQuestion(
+                files,
+            ),
+            server,
+        )
     }
 
     // region connected
@@ -117,7 +131,7 @@ class DefaultSavingInteractorTest {
 
     @Test
     fun `the last choice is remembered`() = runTest {
-        interactor().save("d", listOf(DraftImage(Path("/drafts/d/0"), null, image)), Skies, SaveQuality.ORIGINAL)
+        interactor().save("d", listOf(DraftImage(Path("/drafts/d/0"), null, image)), Skies, null, SaveQuality.ORIGINAL)
 
         val choices = interactor().choices.first()
 
@@ -175,15 +189,64 @@ class DefaultSavingInteractorTest {
         assertEquals(listOf(Mountains, Skies), interactor.choices.first().collections)
     }
 
+    private fun peaks(name: String = "Peaks") = Section("p", "m", name, 3, null)
+
+    @Test
+    fun `sections are remembered first and then as the server says`() = runTest {
+        server.connection.value = Reached
+        sections.kept.value = listOf(peaks("Peak"))
+        sections.answer = SectionsResult.Loaded(listOf(peaks()))
+
+        val seen = mutableListOf<SaveSections>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { interactor().sections("m").collect { seen += it } }
+
+        assertEquals(
+            listOf(
+                SaveSections(listOf(SaveSection("p", "Peak")), isCurrent = false),
+                SaveSections(listOf(SaveSection("p", "Peaks")), isCurrent = true),
+            ),
+            seen,
+        )
+    }
+
+    @Test
+    fun `without a connection the remembered sections are there and nobody is asked`() = runTest {
+        server.connection.value = ServerConnection.Unreachable(offline = true, attempts = emptyList())
+        sections.kept.value = listOf(peaks())
+
+        assertEquals(SaveSections(listOf(SaveSection("p", "Peaks")), isCurrent = false), interactor().sections("m").first())
+        assertEquals(0, sections.requests)
+    }
+
+    @Test
+    fun `an older server is not asked for sections`() = runTest {
+        session.knowsSections.value = false
+        server.connection.value = Reached
+
+        assertEquals(SaveSections(emptyList(), isCurrent = true), interactor().sections("m").first())
+        assertEquals(0, sections.requests)
+    }
+
     // endregion
 
     // region save
 
     @Test
+    fun `the section goes along and is not remembered`() = runTest {
+        val interactor = interactor()
+        val images = listOf(DraftImage(Path("/drafts/d/0"), null, image))
+
+        interactor.save("d", images, Mountains, SaveSection("p", "Peaks"), SaveQuality.COMPRESSED)
+
+        assertEquals(UploadTarget("m", "Mountains", "p", "Peaks"), queue.added.single().second.target)
+        assertFalse(files.files.values.any { "Peaks" in it })
+    }
+
+    @Test
     fun `save hands everything to the queue for the current user`() = runTest {
         val draft = DraftImage(Path("/drafts/d/2"), "Shot.png", image, Screenshot("Instagram"), crop = CropRect(1, 0, 2, 2))
 
-        assertTrue(interactor().save("d", listOf(draft), Mountains, SaveQuality.COMPRESSED))
+        assertTrue(interactor().save("d", listOf(draft), Mountains, null, SaveQuality.COMPRESSED))
 
         val expected = NewBatch(
             SessionOwner("key/1", "alex"),
@@ -199,7 +262,7 @@ class DefaultSavingInteractorTest {
         queue.hasRoom = false
         val interactor = interactor()
 
-        assertFalse(interactor.save("d", listOf(DraftImage(Path("/drafts/d/0"), null, image)), Mountains, SaveQuality.ORIGINAL))
+        assertFalse(interactor.save("d", listOf(DraftImage(Path("/drafts/d/0"), null, image)), Mountains, null, SaveQuality.ORIGINAL))
 
         assertEquals(null, interactor.choices.first().lastCollectionId)
     }
@@ -208,7 +271,7 @@ class DefaultSavingInteractorTest {
     fun `after signing out nothing can be saved`() = runTest {
         auth.authState.value = SignedOut
 
-        assertFalse(interactor().save("d", listOf(DraftImage(Path("/drafts/d/0"), null, image)), null, SaveQuality.ORIGINAL))
+        assertFalse(interactor().save("d", listOf(DraftImage(Path("/drafts/d/0"), null, image)), null, null, SaveQuality.ORIGINAL))
         assertEquals(emptyList(), queue.added)
     }
 

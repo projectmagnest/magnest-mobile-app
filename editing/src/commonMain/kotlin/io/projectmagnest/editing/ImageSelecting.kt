@@ -14,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class SelectionWork { Add, TakeOut, Trash, BringBack, Delete, Compress }
+enum class SelectionWork { Add, Move, TakeOut, Trash, BringBack, Delete, Compress }
 
 /** @param done images so far. Worth showing only when there is more than one group. */
 data class SelectionProgress(val work: SelectionWork, val done: Int, val total: Int)
@@ -37,7 +37,7 @@ data class SelectionChooser(
         val hasSearch = all.size > CollectionPicker.SEARCH_ABOVE
         CollectionPicker(
             rows = all.filter { !hasSearch || it.name.contains(search.trim(), ignoreCase = true) }
-                .map { CollectionRow(it.id, it.name, it.id in picked) },
+                .map { CollectionRow(it.id, it.name, it.id in picked, isHidden = it.isHidden) },
             search = search.takeIf { hasSearch },
             newCollection = newCollection,
         )
@@ -132,7 +132,7 @@ class ImageSelecting(
     }
 
     /** What is no longer in the grid is no longer selected. */
-    fun onContentChanged(changes: ChangedContent, grid: ImageGrid) = drop(changes.gone + changes.left[grid].orEmpty())
+    fun onContentChanged(changes: ChangedContent, grid: ImageGrid) = drop(changes.missing(state.value.ids, grid))
 
     override fun onEnded() {
         loading?.cancel()

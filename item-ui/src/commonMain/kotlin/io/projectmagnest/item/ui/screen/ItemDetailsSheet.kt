@@ -110,6 +110,7 @@ internal fun ItemDetailsSheet(
             actions,
             collections,
             onRemoveFrom = collectionActions::onRemovedFrom,
+            onSections = collectionActions::onSectionsOpened,
             onAddTo = collectionActions::onChooserOpened,
             compressing = compressing,
             canChange = canChange,
@@ -130,6 +131,7 @@ private fun Details(
     actions: TextActions = TextActions(),
     collections: ItemCollections? = null,
     onRemoveFrom: (id: String) -> Unit = {},
+    onSections: (id: String) -> Unit = {},
     onAddTo: () -> Unit = {},
     compressing: ItemCompressing = ItemCompressing(),
     canChange: Boolean = true,
@@ -158,7 +160,7 @@ private fun Details(
             if (about.description != null) Section(stringResource(Res.string.item_description)) { Body(about.description) }
         }
         if (collections != null) {
-            Section(stringResource(Res.string.item_collections)) { ItemCollectionChips(collections, onRemoveFrom, onAddTo) }
+            Section(stringResource(Res.string.item_collections)) { ItemCollectionChips(collections, onRemoveFrom, onSections, onAddTo) }
         }
         if (texts != null || about.title != null || about.collections != null) {
             HorizontalDivider(thickness = dimens.borderWidth, color = MagnestTheme.colors.outline)

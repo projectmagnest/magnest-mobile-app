@@ -26,6 +26,9 @@ enum class ListFailure {
 
     /** The collection does not exist any more, or never did. */
     Gone,
+
+    /** The section does not exist any more. Its collection does. */
+    SectionGone,
 }
 
 /** For a [LiveList]. */

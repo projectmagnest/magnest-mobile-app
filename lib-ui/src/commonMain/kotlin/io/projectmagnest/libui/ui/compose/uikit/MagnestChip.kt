@@ -23,9 +23,12 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
 /** A way to take the thing away. @param label read out, such as "Remove from Mountains". */
 data class ChipRemoval(val label: String, val isBusy: Boolean = false, val isEnabled: Boolean = true, val onClick: () -> Unit)
 
+/** A tap on the name. @param label read out, such as "Move to section". */
+data class ChipAction(val label: String, val isEnabled: Boolean = true, val onClick: () -> Unit)
+
 /** The name of something that belongs to the thing on screen. **Stateless.** */
 @Composable
-fun MagnestChip(text: String, modifier: Modifier = Modifier, removal: ChipRemoval? = null) {
+fun MagnestChip(text: String, modifier: Modifier = Modifier, action: ChipAction? = null, removal: ChipRemoval? = null) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     Row(
@@ -33,6 +36,14 @@ fun MagnestChip(text: String, modifier: Modifier = Modifier, removal: ChipRemova
             .heightIn(min = dimens.buttonHeightSmall)
             .background(colors.surfaceVariant, CircleShape)
             .border(dimens.borderWidth, colors.outline, CircleShape)
+            .clip(CircleShape)
+            .then(
+                if (action == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(action.isEnabled, onClickLabel = action.label, role = Role.Button, onClick = action.onClick)
+                },
+            )
             .padding(start = dimens.spaceMedium, end = if (removal == null) dimens.spaceMedium else dimens.spaceTiny),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -129,6 +129,35 @@ object MagnestIcons {
         moveTo(9f, 13.2f); lineTo(15f, 13.2f)
     }
 
+    /** One part of a collection: two shelves, the lower one with things on it. */
+    val Section: ImageVector = strokeIcon("Section") {
+        roundedSquare(3.5f, 3.5f, size = 17f, r = 2.5f)
+        moveTo(3.5f, 10f); lineTo(20.5f, 10f)
+        moveTo(12f, 10f); lineTo(12f, 20.5f)
+    }
+
+    val Eye: ImageVector = strokeIcon("Eye") {
+        moveTo(3f, 12f); curveTo(3f, 12f, 7f, 6f, 12f, 6f); curveTo(17f, 6f, 21f, 12f, 21f, 12f)
+        curveTo(21f, 12f, 17f, 18f, 12f, 18f); curveTo(7f, 18f, 3f, 12f, 3f, 12f); close()
+        moveTo(15f, 12f); curveTo(15f, 13.66f, 13.66f, 15f, 12f, 15f); curveTo(10.34f, 15f, 9f, 13.66f, 9f, 12f)
+        curveTo(9f, 10.34f, 10.34f, 9f, 12f, 9f); curveTo(13.66f, 9f, 15f, 10.34f, 15f, 12f); close()
+    }
+
+    /** Hidden from the library. */
+    val EyeOff: ImageVector = strokeIcon("EyeOff") {
+        moveTo(3f, 3f); lineTo(21f, 21f)
+        moveTo(10.6f, 6.1f); curveTo(11.06f, 6.03f, 11.53f, 6f, 12f, 6f); curveTo(17f, 6f, 21f, 12f, 21f, 12f)
+        curveTo(20.13f, 13.26f, 19.12f, 14.4f, 18f, 15.4f)
+        moveTo(6.6f, 6.6f); curveTo(4.3f, 8.1f, 3f, 12f, 3f, 12f); curveTo(3f, 12f, 7f, 18f, 12f, 18f)
+        curveTo(13.55f, 18f, 15.07f, 17.62f, 16.4f, 16.9f)
+        moveTo(9.9f, 9.9f); curveTo(8.74f, 11.06f, 8.74f, 12.94f, 9.9f, 14.1f); curveTo(11.06f, 15.26f, 12.94f, 15.26f, 14.1f, 14.1f)
+    }
+
+    /** Something opens below. */
+    val ChevronDown: ImageVector = strokeIcon("ChevronDown") {
+        moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f)
+    }
+
     val Check: ImageVector = strokeIcon("Check") {
         moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
     }

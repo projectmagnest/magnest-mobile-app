@@ -71,6 +71,20 @@ class ApiTrashTest {
         assertEquals(listOf("1", "2", "3", "4"), page.items.single().newestImages)
         assertEquals(Instant.parse(purgeAt), page.items.single().purgeAt)
         assertEquals(null, page.next)
+        assertEquals(false, page.items.single().isHidden)
+        assertEquals(0, page.items.single().imagesTrashedWithIt)
+    }
+
+    /** CORE-HID-6. */
+    @Test
+    fun `a hidden collection says so and how many images went with it`() = runTest {
+        val body = """{"items":[{"id":"m","name":"Memes","imageCount":2,"newestImages":[],"deletedAt":"$deletedAt",
+            "purgeAt":"$purgeAt","hidden":true,"imagesTrashedWithIt":21}]}"""
+
+        val page = assertIs<ListPageResult.Loaded<TrashedCollection>>(client(body).trashedCollections("http://nas/", null, 50, json))
+
+        assertEquals(true, page.items.single().isHidden)
+        assertEquals(21, page.items.single().imagesTrashedWithIt)
     }
 
     @Test

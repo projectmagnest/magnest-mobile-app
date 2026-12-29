@@ -38,6 +38,8 @@
     </plurals>
     <string name="trash_delete_collection_title">Delete “%1$s” forever?</string>
     <string name="trash_delete_collection_text">The collection cannot be restored. Its images stay in your library.</string>
+    <string name="trash_delete_hidden_collection_text">The collection cannot be restored. This deletes none of its images.</string>
+    <string name="trash_with_it">%1$s, %2$d more in the trash</string>
     <string name="trash_empty_title">Empty the trash?</string>
     <string name="trash_empty_text">To be deleted forever: %1$s. This cannot be undone.</string>
     <string name="trash_nothing_title">The trash is empty</string>

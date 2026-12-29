@@ -1,5 +1,18 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_hidden_trashed_to_unsorted
+import io.projectmagnest.editing.resources.editing_hidden_trashed_with_images
+import io.projectmagnest.editing.resources.editing_hidden_trashed_empty
+import io.projectmagnest.editing.resources.editing_hidden_trashed
+import io.projectmagnest.editing.resources.editing_show_unknown
+import io.projectmagnest.editing.resources.editing_hide_unknown
+import io.projectmagnest.editing.resources.editing_show_failed
+import io.projectmagnest.editing.resources.editing_hide_failed
+import io.projectmagnest.editing.resources.editing_shown_unknown_count
+import io.projectmagnest.editing.resources.editing_shown_done
+import io.projectmagnest.editing.resources.editing_hidden_unknown_count
+import io.projectmagnest.editing.resources.editing_hidden_none
+import io.projectmagnest.editing.resources.editing_hidden_done
 import io.projectmagnest.editing.resources.editing_compressing_partly
 import io.projectmagnest.editing.resources.editing_compress_summary
 import io.projectmagnest.editing.resources.editing_compressing
@@ -48,6 +61,15 @@ import io.projectmagnest.editing.resources.editing_images_trash_failed
 import io.projectmagnest.editing.resources.editing_images_added
 import io.projectmagnest.editing.resources.editing_images_restore_unknown
 import io.projectmagnest.editing.resources.editing_images_partly_added
+import io.projectmagnest.editing.resources.editing_images_move_failed
+import io.projectmagnest.editing.resources.editing_images_move_missing
+import io.projectmagnest.editing.resources.editing_images_move_unknown
+import io.projectmagnest.editing.resources.editing_images_moved
+import io.projectmagnest.editing.resources.editing_images_moved_back
+import io.projectmagnest.editing.resources.editing_images_moved_back_section_gone
+import io.projectmagnest.editing.resources.editing_images_moved_out
+import io.projectmagnest.editing.resources.editing_images_partly_moved
+import io.projectmagnest.editing.resources.editing_section_gone
 import io.projectmagnest.editing.resources.editing_images_add_failed
 import io.projectmagnest.editing.resources.editing_images_taken_out
 import io.projectmagnest.editing.resources.editing_images_trashed
@@ -79,6 +101,15 @@ import io.projectmagnest.editing.resources.editing_restore_failed
 import io.projectmagnest.editing.resources.editing_restore_gone
 import io.projectmagnest.editing.resources.editing_restore_unknown
 import io.projectmagnest.editing.resources.editing_retry
+import io.projectmagnest.editing.resources.editing_section_deleted
+import io.projectmagnest.editing.resources.editing_section_deleted_empty
+import io.projectmagnest.editing.resources.editing_section_deleted_unknown
+import io.projectmagnest.editing.resources.editing_section_delete_failed
+import io.projectmagnest.editing.resources.editing_section_delete_unknown
+import io.projectmagnest.editing.resources.editing_section_restored
+import io.projectmagnest.editing.resources.editing_section_restore_failed
+import io.projectmagnest.editing.resources.editing_section_restore_gone
+import io.projectmagnest.editing.resources.editing_section_restore_unknown
 import io.projectmagnest.editing.resources.editing_signed_out
 import io.projectmagnest.editing.resources.editing_trash_failed
 import io.projectmagnest.editing.resources.editing_trash_unknown
@@ -126,14 +157,18 @@ class EditMessages(private val actions: EditActions) {
 private fun ShownNotice.toMessage(): BottomMessageData {
     val undo = stringResource(Res.string.editing_undo)
     return when (val notice = notice) {
-        is EditNotice.CollectionTrashed -> BottomMessageData(
-            number,
-            stringResource(Res.string.editing_collection_trashed, notice.name),
-            undo,
-        )
+        is EditNotice.CollectionTrashed -> BottomMessageData(number, notice.text(), undo)
         is EditNotice.CollectionRestored -> {
             val isSame = notice.name == notice.oldName
             val text = if (isSame) Res.string.editing_collection_restored else Res.string.editing_collection_restored_as
+            BottomMessageData(number, stringResource(text, notice.name))
+        }
+        is EditNotice.CollectionHidden -> BottomMessageData(number, notice.text(), undo)
+        is EditNotice.CollectionShown -> BottomMessageData(number, notice.text())
+        is EditNotice.SectionDeleted -> BottomMessageData(number, notice.text(), undo)
+        is EditNotice.SectionRestored -> {
+            val isSame = notice.name == notice.oldName
+            val text = if (isSame) Res.string.editing_section_restored else Res.string.editing_collection_restored_as
             BottomMessageData(number, stringResource(text, notice.name))
         }
         is EditNotice.ImagesTrashed -> BottomMessageData(number, notice.text(), undo)
@@ -209,7 +244,15 @@ private fun ShownNotice.toMessage(): BottomMessageData {
             } else {
                 pluralStringResource(Res.plurals.editing_images_taken_out, notice.count, notice.count, name)
             }
-            BottomMessageData(number, text, undo.takeIf { notice.addedAt.isNotEmpty() })
+            BottomMessageData(number, text, undo.takeIf { notice.places.isNotEmpty() })
+        }
+        is EditNotice.ImagesMoved -> BottomMessageData(number, notice.text(), undo.takeIf { notice.before.isNotEmpty() })
+        is EditNotice.ImagesMovedBack -> {
+            val text = when {
+                notice.isSectionGone -> Res.plurals.editing_images_moved_back_section_gone
+                else -> Res.plurals.editing_images_moved_back
+            }
+            BottomMessageData(number, counted(text, notice.ids.size))
         }
         is EditNotice.ImagesPutBack ->
             BottomMessageData(
@@ -223,6 +266,41 @@ private fun ShownNotice.toMessage(): BottomMessageData {
 
 @Composable
 private fun counted(text: PluralStringResource, count: Int) = pluralStringResource(text, count, count)
+
+/** Of a hidden collection it says where its images are now (CORE-HID-6). */
+@Composable
+private fun EditNotice.CollectionTrashed.text(): String {
+    val hidden = hidden ?: return stringResource(Res.string.editing_collection_trashed, name)
+    val count = hidden.check.onlyHere.toCount()
+    return when {
+        hidden.check.images == 0L -> stringResource(Res.string.editing_hidden_trashed_empty, name)
+        count == 0 -> stringResource(Res.string.editing_hidden_trashed, name)
+        hidden.withImages -> pluralStringResource(Res.plurals.editing_hidden_trashed_with_images, count, name, count)
+        else -> pluralStringResource(Res.plurals.editing_hidden_trashed_to_unsorted, count, name, count)
+    }
+}
+
+@Composable
+private fun EditNotice.CollectionHidden.text(): String = when (val count = images?.toCount()) {
+    null -> stringResource(Res.string.editing_hidden_unknown_count, collection.name)
+    0 -> stringResource(Res.string.editing_hidden_none, collection.name)
+    else -> pluralStringResource(Res.plurals.editing_hidden_done, count, collection.name, count)
+}
+
+@Composable
+private fun EditNotice.CollectionShown.text(): String = when (val count = images?.toCount()) {
+    null, 0 -> stringResource(Res.string.editing_shown_unknown_count, name)
+    else -> pluralStringResource(Res.plurals.editing_shown_done, count, name, count)
+}
+
+private fun Long.toCount() = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+@Composable
+private fun EditNotice.SectionDeleted.text(): String = when (val count = imagesBack?.toCount()) {
+    null -> stringResource(Res.string.editing_section_deleted_unknown, section.name)
+    0 -> stringResource(Res.string.editing_section_deleted_empty, section.name)
+    else -> pluralStringResource(Res.plurals.editing_section_deleted, count, section.name, count)
+}
 
 @Composable
 private fun EditNotice.ImagesTrashed.text(): String {
@@ -244,6 +322,19 @@ private fun EditNotice.ImagesAdded.text(): String {
     return if (missing == 0) added else added + " " + counted(Res.plurals.editing_images_missing, missing)
 }
 
+@Composable
+private fun EditNotice.ImagesMoved.text(): String {
+    val count = before.size
+    val to = to?.name
+    if (count == 0) return counted(Res.plurals.editing_images_move_missing, missing)
+    val moved = when {
+        count + missing < asked -> stringResource(Res.string.editing_images_partly_moved, count, asked)
+        to != null -> pluralStringResource(Res.plurals.editing_images_moved, count, count, to)
+        else -> counted(Res.plurals.editing_images_moved_out, count)
+    }
+    return if (missing == 0) moved else moved + " " + counted(Res.plurals.editing_images_move_missing, missing)
+}
+
 /** The words for one kind of change that is not done. */
 private class NotDoneTexts(val failed: PluralStringResource, val unknown: StringResource)
 
@@ -251,12 +342,31 @@ private val TrashTexts = NotDoneTexts(Res.plurals.editing_images_trash_failed, R
 private val RestoreTexts = NotDoneTexts(Res.plurals.editing_images_restore_failed, Res.string.editing_images_restore_unknown)
 private val DeleteTexts = NotDoneTexts(Res.plurals.editing_images_delete_failed, Res.string.editing_images_delete_unknown)
 private val AddTexts = NotDoneTexts(Res.plurals.editing_images_add_failed, Res.string.editing_images_add_unknown)
+private val MoveTexts = NotDoneTexts(Res.plurals.editing_images_move_failed, Res.string.editing_images_move_unknown)
 private val TakeOutTexts = NotDoneTexts(Res.plurals.editing_images_take_out_failed, Res.string.editing_images_take_out_unknown)
 
 @Composable
 private fun EditNotice.NotDone.text(): String = when (val action = action) {
     is EditAction.TrashCollection -> collectionText(action.name, isTrash = true)
     is EditAction.RestoreCollection -> collectionText(action.name, isTrash = false)
+    is EditAction.SetHidden -> if (reason.isKnown) {
+        val failed = if (action.isHidden) Res.string.editing_hide_failed else Res.string.editing_show_failed
+        listOfNotNull(stringResource(failed, action.collection.name), reason.why()).joinToString(" ")
+    } else {
+        stringResource(if (action.isHidden) Res.string.editing_hide_unknown else Res.string.editing_show_unknown, action.collection.name)
+    }
+    is EditAction.DeleteSection -> if (reason.isKnown) {
+        listOfNotNull(stringResource(Res.string.editing_section_delete_failed, action.section.name), reason.why()).joinToString(" ")
+    } else {
+        stringResource(Res.string.editing_section_delete_unknown, action.section.name)
+    }
+    is EditAction.RestoreSection -> when {
+        !reason.isKnown -> stringResource(Res.string.editing_section_restore_unknown, action.section.name)
+        reason.failure == ListFailure.SectionGone -> stringResource(Res.string.editing_section_restore_gone, action.section.name)
+        reason.failure == ListFailure.Gone -> stringResource(Res.string.editing_collection_gone)
+        else ->
+            listOfNotNull(stringResource(Res.string.editing_section_restore_failed, action.section.name), reason.why()).joinToString(" ")
+    }
     is EditAction.TrashImages -> imagesText(TrashTexts, action.ids.size)
     is EditAction.RestoreImages -> imagesText(RestoreTexts, action.ids.size)
     is EditAction.AddImages -> imagesText(AddTexts, action.ids.size)
@@ -280,13 +390,19 @@ private fun EditNotice.NotDone.text(): String = when (val action = action) {
         else -> listOfNotNull(stringResource(Res.string.editing_empty_failed), reason.why()).joinToString(" ")
     }
     is EditAction.TakeOutImages -> imagesText(TakeOutTexts, action.ids.size)
-    is EditAction.PutBackImages -> imagesText(AddTexts, action.addedAt.size)
+    is EditAction.PutBackImages -> imagesText(AddTexts, action.places.size)
+    is EditAction.MoveImages -> imagesText(MoveTexts, action.ids.size)
+    is EditAction.MoveImagesBack -> imagesText(MoveTexts, action.places.size)
 }
 
 @Composable
 private fun EditNotice.NotDone.imagesText(texts: NotDoneTexts, count: Int): String {
     if (!reason.isKnown) return stringResource(texts.unknown)
-    val why = if (reason.failure == ListFailure.Gone) stringResource(Res.string.editing_collection_gone) else reason.why()
+    val why = when (reason.failure) {
+        ListFailure.Gone -> stringResource(Res.string.editing_collection_gone)
+        ListFailure.SectionGone -> stringResource(Res.string.editing_section_gone)
+        else -> reason.why()
+    }
     return listOfNotNull(counted(texts.failed, count), why).joinToString(" ")
 }
 
@@ -305,5 +421,5 @@ private fun EditFailure.why(): String? = failure.why()
 internal fun ListFailure.why(): String? = when (this) {
     ListFailure.NotAllowed -> stringResource(Res.string.editing_not_allowed)
     ListFailure.SessionExpired -> stringResource(Res.string.editing_signed_out)
-    ListFailure.Unavailable, ListFailure.Gone -> null
+    ListFailure.Unavailable, ListFailure.Gone, ListFailure.SectionGone -> null
 }

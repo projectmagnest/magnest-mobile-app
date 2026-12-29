@@ -11,6 +11,12 @@ import io.projectmagnest.content.ServerImage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
+/**
+ * @param images empty when nothing is kept, or while [isInDoubt].
+ * @param isInDoubt something was changed that may hide images, and the server has not listed the library since (MOB-LIB-15).
+ */
+data class KeptImagesOfLibrary(val images: List<ServerImage> = emptyList(), val isInDoubt: Boolean = false)
+
 /** The only thing the library ViewModel talks to. */
 interface LibraryInteractor : ContentSession, CollectionEditor, EditActions, CompressActions {
 
@@ -20,8 +26,8 @@ interface LibraryInteractor : ContentSession, CollectionEditor, EditActions, Com
     /** Images that turned out to be deleted on the server, see `ContentChanges`. */
     val changes: StateFlow<ChangedContent>
 
-    /** The newest images as they were kept on the phone, again after every change. Empty when nothing is kept. */
-    fun kept(owner: SessionOwner): Flow<List<ServerImage>>
+    /** The newest images as they were kept on the phone, again after every change. */
+    fun kept(owner: SessionOwner): Flow<KeptImagesOfLibrary>
 
     /** Newest first. The first page also renews what is kept on the phone, in the background. */
     suspend fun loadPage(cursor: String?, size: Int): ListPageResult<ServerImage>

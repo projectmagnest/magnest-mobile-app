@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
@@ -25,9 +24,18 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
  * One choice of a list in which exactly one is taken. The whole row reacts. Put the rows into a `selectableGroup()`.
  *
  * @param description what the choice means, below [text].
+ * @param note one word at the end, such as "now".
  */
 @Composable
-fun MagnestRadioRow(text: String, isSelected: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier, description: String? = null) {
+fun MagnestRadioRow(
+    text: String,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    note: String? = null,
+    tag: MagnestTagData? = null,
+) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     Row(
@@ -46,16 +54,11 @@ fun MagnestRadioRow(text: String, isSelected: Boolean, onSelect: () -> Unit, mod
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.outlineStrong),
         )
-        Column {
-            Text(
-                text = text,
-                style = MagnestTheme.typography.bodyLarge,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Column(Modifier.weight(1f)) {
+            NameWithTag(text, tag)
             if (description != null) Text(description, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)
         }
+        if (note != null) Text(note, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)
     }
 }
 

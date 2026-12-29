@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.PlaceInCollection
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.CollectionTexts
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Instant
 
 /** Why an image was not put into a collection, or not taken out of it. */
 enum class CollectionProblem {
@@ -42,7 +42,7 @@ internal data class TakenOut(val number: Long, val collection: NamedCollection)
  * @param imageId the image all of this is about.
  * @param names every collection of the user; `null` until the server has said.
  * @param pending what is being saved: the image will be in the collection, or not.
- * @param addedAt when the image had been added to collections it was taken out of: put back, it is in its old place.
+ * @param places where the image was in collections it was taken out of: put back, it is there again.
  * @param isLeaving the user wants to close the list with a name in the field.
  */
 internal data class ChoosingState(
@@ -52,7 +52,7 @@ internal data class ChoosingState(
     val hasNamesFailed: Boolean = false,
     val search: String = "",
     val pending: Map<NamedCollection, Boolean> = emptyMap(),
-    val addedAt: Map<String, Instant?> = emptyMap(),
+    val places: Map<String, PlaceInCollection?> = emptyMap(),
     val newCollection: NewCollectionField? = null,
     val problem: CollectionProblem? = null,
     val takenOut: TakenOut? = null,
@@ -155,14 +155,14 @@ internal class CollectionChoosing(
         change { copy(pending = pending + (collection to isIn), problem = null, takenOut = null) }
         scope.launch {
             val failure = if (isIn) {
-                editor.addToCollection(collection.id, mapOf(imageId to before.addedAt[collection.id]))
+                editor.addToCollection(collection.id, mapOf(imageId to before.places[collection.id]))
             } else {
                 when (val result = editor.removeFromCollection(collection.id, listOf(imageId))) {
                     is RemoveImagesResult.Failed -> result.reason
                     is RemoveImagesResult.Removed -> {
                         changeOf(imageId) {
                             copy(
-                                addedAt = addedAt + (collection.id to result.addedAt[imageId]),
+                                places = places + (collection.id to result.places[imageId]),
                                 takenOut = if (offerUndo) TakenOut(++removals, collection) else null,
                             )
                         }

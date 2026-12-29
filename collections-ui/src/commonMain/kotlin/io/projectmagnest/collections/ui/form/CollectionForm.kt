@@ -136,7 +136,7 @@ internal class CollectionFormEditing(
                 is SaveCollectionResult.Conflict ->
                     change { copy(isSaving = false, problem = FormProblem.Conflict, conflicts = result.fields, theirs = result.theirs) }
                 SaveCollectionResult.Gone -> fail(FormProblem.Gone)
-                is SaveCollectionResult.Failed -> fail(result.reason.toProblem())
+                is SaveCollectionResult.Failed -> fail(result.reason.toProblem(canEdit()))
             }
         }
     }
@@ -178,7 +178,7 @@ internal class CollectionFormEditing(
                     save()
                 }
                 is RestoreCollectionResult.Failed ->
-                    fail(if (result.reason.failure == ListFailure.Gone) FormProblem.Deleted else result.reason.toProblem())
+                    fail(if (result.reason.failure == ListFailure.Gone) FormProblem.Deleted else result.reason.toProblem(canEdit()))
             }
         }
     }
@@ -207,20 +207,20 @@ internal class CollectionFormEditing(
 
     fun onDiscarded() = set(null)
 
-    private fun EditFailure.toProblem() = when {
-        !isKnown -> FormProblem.Unknown
-        failure == ListFailure.NotAllowed -> FormProblem.NotAllowed
-        failure == ListFailure.SessionExpired -> FormProblem.SignedOut
-        !canEdit() -> FormProblem.NoConnection
-        else -> FormProblem.Failed
-    }
-
     private companion object {
         const val FORM = "collection-form"
 
         /** Typing on does not solve these. */
         val Lasting = setOf(FormProblem.Conflict, FormProblem.Gone, FormProblem.Deleted, FormProblem.NotAllowed)
     }
+}
+
+internal fun EditFailure.toProblem(canEdit: Boolean) = when {
+    !isKnown -> FormProblem.Unknown
+    failure == ListFailure.NotAllowed -> FormProblem.NotAllowed
+    failure == ListFailure.SessionExpired -> FormProblem.SignedOut
+    !canEdit -> FormProblem.NoConnection
+    else -> FormProblem.Failed
 }
 
 /** What the form reports, the same for both screens that have it. */

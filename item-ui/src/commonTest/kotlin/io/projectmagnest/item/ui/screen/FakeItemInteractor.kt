@@ -1,5 +1,7 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.HiddenTrash
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.CompressionSettings
 import io.projectmagnest.content.CompressionEstimate
@@ -11,6 +13,10 @@ import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.RemoveImagesResult
 import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
+import io.projectmagnest.content.SaveSectionResult
+import io.projectmagnest.content.Section
+import io.projectmagnest.content.SectionsResult
 import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.CompletableDeferred
 import io.projectmagnest.item.domain.export.SharedImage
@@ -45,6 +51,7 @@ internal class FakeItemInteractor : ItemInteractor {
     override val source = MutableStateFlow<ContentSource?>(ContentSource(SessionOwner("s1", "alex"), "http://home/"))
     override val contact = MutableStateFlow(ServerContact(times = 1))
     override val canEdit = MutableStateFlow(true)
+    override val knowsSections = MutableStateFlow(true)
     override val changes = MutableStateFlow(ChangedContent())
     var opened: OpenedGrid? = null
     var searches = 0
@@ -91,7 +98,7 @@ internal class FakeItemInteractor : ItemInteractor {
     var names: List<NamedCollection>? = listOf(NamedCollection("c", "Mountains"), NamedCollection("s", "Night skies"))
 
     /** Changes, answered by the test. */
-    val additions = mutableListOf<Triple<String, Map<String, Instant?>, CompletableDeferred<EditFailure?>>>()
+    val additions = mutableListOf<Triple<String, Map<String, PlaceInCollection?>, CompletableDeferred<EditFailure?>>>()
     val removals = mutableListOf<Pair<String, CompletableDeferred<RemoveImagesResult>>>()
     val creations = mutableListOf<Pair<String, CompletableDeferred<SaveCollectionResult>>>()
 
@@ -100,7 +107,7 @@ internal class FakeItemInteractor : ItemInteractor {
         namesGate.await()
         return names
     }
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) =
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) =
         CompletableDeferred<EditFailure?>().also { additions += Triple(id, images, it) }.await()
     override suspend fun removeFromCollection(id: String, images: List<String>) =
         CompletableDeferred<RemoveImagesResult>().also { removals += id to it }.await()
@@ -108,7 +115,9 @@ internal class FakeItemInteractor : ItemInteractor {
         CompletableDeferred<SaveCollectionResult>().also { creations += texts.name to it }.await()
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
-    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun checkTrash(id: String) = error("not used")
+    override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
 
     var change: (ImageDetails) -> ImageDetails = { it }
@@ -157,9 +166,35 @@ internal class FakeItemInteractor : ItemInteractor {
         CompletableDeferred<Set<String>>().also { trashed += Triple(ids, requireNotNull(inCollections), it) }.await()
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
-    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun countInCollections(ids: List<String>) = error("not used")
-    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+
+    /** Images on their way to a section: which, to where, from where; answered by the test. */
+    val moves = mutableListOf<MoveAsked>()
+    override suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit,
+    ) = MoveAsked(ids, collection, to, from).also { moves += it }.answer.await()
+
+    override suspend fun moveToSections(collectionId: String, places: Map<String, String?>, from: String?, wasDone: Boolean) = error(
+        "not used",
+    )
+    override suspend fun renameSection(collectionId: String, id: String, base: String, name: String) = error("not used")
+    override suspend fun checkSection(collectionId: String, id: String?, name: String) = error("not used")
+    override suspend fun deleteSection(collectionId: String, id: String) = error("not used")
+    override suspend fun restoreSection(collectionId: String, id: String) = error("not used")
+    override suspend fun createSection(collectionId: String, name: String) =
+        SaveSectionResult.Saved(Section("new", collectionId, name, 0, null))
+
+    var sections: SectionsResult = SectionsResult.Loaded(listOf(Section("p", "c", "Peaks", 14, null), Section("l", "c", "Lakes", 3, null)))
+    override suspend fun sections(collectionId: String) = sections
+
+    override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
+    override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 
@@ -196,4 +231,8 @@ internal class FakeItemInteractor : ItemInteractor {
 
     override fun smallUrl(imageId: String) = source.value?.let { "${it.address}$imageId/small" }
     override fun mediumUrl(imageId: String) = source.value?.let { "${it.address}$imageId/medium" }
+}
+
+internal class MoveAsked(val ids: List<String>, val collection: NamedCollection, val to: NamedSection?, val from: String?) {
+    val answer = CompletableDeferred<Set<String>>()
 }

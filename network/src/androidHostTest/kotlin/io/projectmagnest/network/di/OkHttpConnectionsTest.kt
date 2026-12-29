@@ -1,5 +1,6 @@
 package io.projectmagnest.network.di
 
+import io.ktor.client.request.put
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -25,6 +26,7 @@ class OkHttpConnectionsTest {
     private val connections = OkHttpConnections(TestDispatcherProvider(Dispatchers.IO))
     private val http = HttpClient(connections.createEngine())
     private val accepted = AtomicInteger()
+    private val lost = AtomicInteger()
     private val hangs = CompletableDeferred<Unit>()
     private val server = ServerSocket(0)
 
@@ -38,12 +40,17 @@ class OkHttpConnectionsTest {
         }
     }
 
-    /** Keeps the connection open, as a server does. `/hang` is never answered. */
+    /** Keeps the connection open, as a server does. `/hang` is never answered, and `/lost` loses the connection instead of an answer. */
     private fun answer(socket: Socket) {
         val reader = socket.getInputStream().bufferedReader()
         while (true) {
             val request = reader.readLine() ?: return
             while (reader.readLine().isNotEmpty()) Unit
+            if ("/lost" in request) {
+                lost.incrementAndGet()
+                socket.close()
+                return
+            }
             if ("/hang" in
                 request
             ) {
@@ -72,6 +79,20 @@ class OkHttpConnectionsTest {
 
         assertEquals("ok", get("/"))
         assertEquals(2, accepted.get())
+    }
+
+    @Test
+    fun `a change whose answer is lost is not sent again behind the app's back`() = runBlocking {
+        get("/")
+        assertTrue(runCatching { http.put("http://localhost:${server.localPort}/lost") }.isFailure)
+        assertEquals(1, lost.get())
+    }
+
+    @Test
+    fun `reading may be tried again`() = runBlocking {
+        get("/")
+        assertTrue(runCatching { get("/lost") }.isFailure)
+        assertTrue(lost.get() > 1)
     }
 
     @Test

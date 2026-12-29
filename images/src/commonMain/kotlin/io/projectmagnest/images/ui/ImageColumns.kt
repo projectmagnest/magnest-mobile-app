@@ -4,11 +4,15 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 
-/** Columns of equal width as in the web app: at least two, more only when each is at least [minWidth] wide. */
-internal data class ImageColumns(private val minWidth: Dp) : StaggeredGridCells {
+/** Columns of equal width as in the web app: at least two, more only when each is at least [minWidth] wide. @param onCounted how many there are. */
+internal class ImageColumns(private val minWidth: Dp, private val onCounted: (Int) -> Unit) : StaggeredGridCells {
 
     override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): IntArray =
-        columnWidths(availableSize, spacing, minWidth.roundToPx())
+        columnWidths(availableSize, spacing, minWidth.roundToPx()).also { onCounted(it.size) }
+
+    // The grid measures itself anew for other columns only.
+    override fun equals(other: Any?) = other is ImageColumns && other.minWidth == minWidth
+    override fun hashCode() = minWidth.hashCode()
 }
 
 internal fun columnWidths(available: Int, spacing: Int, minWidth: Int): IntArray {
@@ -18,4 +22,4 @@ internal fun columnWidths(available: Int, spacing: Int, minWidth: Int): IntArray
     return IntArray(count) { forImages / count + if (it < forImages % count) 1 else 0 }
 }
 
-private const val MIN_COLUMNS = 2
+internal const val MIN_COLUMNS = 2

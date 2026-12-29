@@ -27,6 +27,12 @@ interface ContentSession {
      */
     val canEdit: Flow<Boolean>
 
+    /**
+     * Whether the server knows sections and hidden collections (API 1.5.0), as far as it was heard last. Otherwise neither is offered
+     * and a collection shows all its images (MOB-LIB-14, 15).
+     */
+    val knowsSections: Flow<Boolean>
+
     /** The user asks for the server: does not wait for the next quiet try. Does nothing while it is reached. */
     fun findServer()
 }

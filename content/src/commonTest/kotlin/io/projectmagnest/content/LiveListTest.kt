@@ -124,4 +124,52 @@ class LiveListTest {
 
         assertFalse(list.state.value.isRestoring)
     }
+
+    // region replace (MOB-LIB-15)
+
+    @Test
+    fun `rows that must not stay are replaced however far down the user is`() = runMainTest {
+        val list = list()
+        repeat(101) { page ->
+            answer(page * 10 until page * 10 + 10, "after $page")
+            list.onLastVisibleIndex(page * 10 + 9)
+        }
+        answer(1010..1019, "end")
+        list.onLastVisibleIndex(1005)
+        val before = loads.size
+
+        list.replace()
+        // The contact that follows every change must not make it wait.
+        list.onContact(ServerContact(2))
+        assertTrue(loads.size > before)
+        assertEquals(1020, list.state.value.paging.items.size)
+        repeat(100) { page -> answer(page * 10 + 1 until page * 10 + 11, "new $page") }
+        answer(1001..1010, "new end")
+
+        assertEquals((1..1010).toList(), list.state.value.paging.items)
+    }
+
+    @Test
+    fun `rows that must not stay go when the server does not answer`() = runMainTest {
+        val list = list()
+        answer(0..2, null)
+        list.replace()
+        assertEquals(listOf(0, 1, 2), list.state.value.paging.items)
+        loads.last().second.complete(PageLoadOutcome.Failed("no"))
+        assertEquals(emptyList(), list.state.value.paging.items)
+
+        // Not even while it is tried again, or after another change.
+        list.retry()
+        assertEquals(emptyList(), list.state.value.paging.items)
+        list.replace()
+        assertEquals(emptyList(), list.state.value.paging.items)
+        answer(1..2, null)
+        assertEquals(listOf(1, 2), list.state.value.paging.items)
+
+        list.reload()
+        loads.last().second.complete(PageLoadOutcome.Failed("no"))
+        assertEquals(listOf(1, 2), list.state.value.paging.items)
+    }
+
+    // endregion
 }

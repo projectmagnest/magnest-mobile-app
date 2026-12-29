@@ -35,10 +35,10 @@ class SaveChoicesServiceTest {
     fun `the names keep the server's order`() = runTest {
         val names = CollectionsApi(
             "http://nas/",
-            client(200, """[{"id":"s","name":"Night skies"},{"id":"m","name":"Mountains"}]"""),
+            client(200, """[{"id":"s","name":"Night skies"},{"id":"m","name":"Mountains","hidden":true}]"""),
         ).names()
 
-        assertEquals(listOf(SaveCollection("s", "Night skies"), SaveCollection("m", "Mountains")), names)
+        assertEquals(listOf(SaveCollection("s", "Night skies"), SaveCollection("m", "Mountains", isHidden = true)), names)
         assertEquals("GET http://nas/api/v1/collection-names", request)
     }
 

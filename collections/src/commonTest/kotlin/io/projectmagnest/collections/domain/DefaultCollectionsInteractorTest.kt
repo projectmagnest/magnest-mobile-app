@@ -1,9 +1,11 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.HiddenTrash
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.NamedCollection
-import kotlin.time.Instant
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.CollectionTexts
@@ -24,6 +26,11 @@ import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.SectionEditor
+import io.projectmagnest.content.Section
+import io.projectmagnest.content.SectionLists
+import io.projectmagnest.content.SectionResult
+import io.projectmagnest.content.SectionsResult
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.files.FileUrlResolver
@@ -72,10 +79,16 @@ class DefaultCollectionsInteractorTest {
                 return ListPageResult.Failed(ListFailure.Gone)
             }
         }
+        val sections = object : SectionLists {
+            override fun kept(collectionId: String) = MutableStateFlow<List<Section>?>(null)
+            override suspend fun sections(collectionId: String) = SectionsResult.Failed(ListFailure.Gone)
+            override suspend fun section(collectionId: String, id: String) = SectionResult.Failed(ListFailure.SectionGone)
+        }
         val session = object : ContentSession {
             override val source = MutableStateFlow<ContentSource?>(null)
             override val contact = MutableStateFlow(ServerContact())
             override val canEdit = MutableStateFlow(true)
+            override val knowsSections = MutableStateFlow(true)
             override fun findServer() = Unit
         }
         val servers = object : ServerProvider {
@@ -84,6 +97,7 @@ class DefaultCollectionsInteractorTest {
         runCurrent()
         return DefaultCollectionsInteractor(
             lists,
+            sections,
             images,
             kept,
             keeper,
@@ -91,6 +105,7 @@ class DefaultCollectionsInteractorTest {
             changes,
             OpenedGridHolder(),
             session,
+            NoEdits,
             NoEdits,
             NoEdits,
             NoEdits,
@@ -104,6 +119,28 @@ class DefaultCollectionsInteractorTest {
 
         assertEquals(entries(2), interactor().kept(alex).first())
         assertEquals("http://nas/api/v1/items/i1/preview/small", interactor().previewUrl("i1"))
+    }
+
+    @Test
+    fun `that a collection is hidden and its sections are kept as well`() = runTest {
+        val hidden = CollectionEntry.Collection("h", "Memes", null, 23, listOf("i9"), 2, 4, isHidden = true)
+        answer = ListPageResult.Loaded(listOf(hidden), null)
+        interactor().loadPage(alex, null, 100)
+        runCurrent()
+
+        assertEquals(listOf<CollectionEntry>(hidden), interactor().kept(alex).first())
+    }
+
+    @Test
+    fun `a list that an older version of the app kept is still read`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+        val file = files.files.keys.single()
+        files.files[file] = """[{"id":"m","name":"Mountains","imageCount":5,"newestImages":["i1"]}]"""
+
+        val expected = CollectionEntry.Collection("m", "Mountains", null, 5, listOf("i1"))
+        assertEquals(listOf<CollectionEntry>(expected), interactor().kept(alex).first())
     }
 
     @Test
@@ -192,15 +229,27 @@ class DefaultCollectionsInteractorTest {
     @Test
     fun `a deleted collection is noticed by its images or its entry and Unsorted cannot be deleted`() = runTest {
         val interactor = interactor()
-        interactor.loadImages(null, null, 50)
+        interactor.loadImages(ImageGrid.Unsorted, null, 50)
         interactor.entry(null)
         assertEquals(emptySet(), interactor.changes.value.gone)
 
-        interactor.loadImages("a", null, 50)
+        interactor.loadImages(ImageGrid.Collection("a"), null, 50)
         interactor.entry("b")
 
         assertEquals(setOf("a", "b"), interactor.changes.value.gone)
         assertEquals(listOf(ImageGrid.Unsorted, ImageGrid.Collection("a")), grids)
+    }
+
+    /** MOB-LIB-14. */
+    @Test
+    fun `a deleted section does not take its collection with it`() = runTest {
+        val interactor = interactor()
+
+        interactor.section("c", "s")
+        assertEquals(setOf("s"), interactor.changes.value.gone)
+
+        interactor.sections("c")
+        assertEquals(setOf("s", "c"), interactor.changes.value.gone)
     }
 }
 
@@ -226,7 +275,26 @@ private class FakeAuth(state: AuthState) : AuthManager {
 }
 
 /** Reading only. */
-private object NoEdits : CollectionEditor, EditActions, CompressActions {
+private object NoEdits : CollectionEditor, SectionEditor, EditActions, CompressActions {
+    override suspend fun createSection(collectionId: String, name: String) = error("not used")
+    override suspend fun renameSection(collectionId: String, id: String, base: String, name: String) = error("not used")
+    override suspend fun checkSection(collectionId: String, id: String?, name: String) = error("not used")
+    override suspend fun deleteSection(collectionId: String, id: String) = error("not used")
+    override suspend fun restoreSection(collectionId: String, id: String) = error("not used")
+    override suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit,
+    ) = error("not used")
+    override suspend fun moveToSections(
+        collectionId: String,
+        places: Map<String, String?>,
+        from: String?,
+        wasDone: Boolean,
+    ) = error("not used")
+    override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override val running = MutableStateFlow<RunningCompression?>(null)
     override suspend fun estimateCompression(ids: List<String>) = error("not used")
     override suspend fun compressImage(id: String) = error("not used")
@@ -235,16 +303,19 @@ private object NoEdits : CollectionEditor, EditActions, CompressActions {
     override suspend fun createCollection(texts: CollectionTexts) = error("not used")
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
-    override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun checkTrash(id: String) = error("not used")
+    override suspend fun trashCollection(id: String, withImages: Boolean) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
-    override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
+    override suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash?) = error("not used")
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
-    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit
 }

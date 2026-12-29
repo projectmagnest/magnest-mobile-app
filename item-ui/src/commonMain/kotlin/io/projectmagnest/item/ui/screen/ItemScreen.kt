@@ -2,6 +2,8 @@ package io.projectmagnest.item.ui.screen
 
 import io.projectmagnest.itemui.resources.item_compress
 import io.projectmagnest.editing.CompressDialog
+import io.projectmagnest.editing.SectionChooserSheet
+import io.projectmagnest.editing.moveToSectionMenuItem
 import io.projectmagnest.itemui.resources.item_menu_offline
 import io.projectmagnest.itemui.resources.item_move_to_trash
 import io.projectmagnest.libui.ui.compose.uikit.KeepBottomMessagesAbove
@@ -113,6 +115,7 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
                 viewModel::onSaveOpened,
                 viewModel::onMoveToTrash,
                 viewModel::onCompress,
+                viewModel::onMoveToSection,
             )
         },
     )
@@ -167,6 +170,9 @@ fun ItemScreen(onBack: () -> Unit, onSeen: (id: String) -> Unit, viewModel: Item
             onDismiss = viewModel::onDetailsClosed,
         )
     }
+    val sectionChooser by viewModel.sectionChooser.collectAsStateWithLifecycle()
+    // Closing the details may ask about a text first.
+    if (uiState.leaving == null) sectionChooser?.let { SectionChooserSheet(it, viewModel.sectionChooserIntents) }
     uiState.leaving?.let { ItemLeavingDialog(it, viewModel::onKeepEditing, viewModel::onTextsDiscarded) }
     uiState.compressing.question?.let {
         CompressDialog(
@@ -201,6 +207,7 @@ private class PageActions(
     val onSave: () -> Unit,
     val onTrash: () -> Unit,
     val onCompress: () -> Unit,
+    val onMoveToSection: () -> Unit,
 )
 
 @Composable
@@ -259,6 +266,7 @@ private fun ItemContent(
                 Alignment.TopEnd,
             ).statusBarsPadding().padding(top = MagnestTheme.dimens.appBarHeight, end = MagnestTheme.dimens.spaceSmall),
         ) {
+            val move = moveToSectionMenuItem(uiState.canChange, actions.onMoveToSection).takeIf { uiState.canMoveToSection }
             val save = MagnestMenuItem(stringResource(Res.string.item_save_to_phone), MagnestIcons.Download, onClick = actions.onSave)
             val trash = MagnestMenuItem(
                 stringResource(Res.string.item_move_to_trash),
@@ -275,7 +283,7 @@ private fun ItemContent(
             ).takeIf { uiState.compressing.canCompress }
             MagnestMenu(
                 isMenuOpen,
-                listOfNotNull(save, compress, trash),
+                listOfNotNull(move, save, compress, trash),
                 onDismiss = { isMenuOpen = false },
                 note = if (uiState.canChange) null else stringResource(Res.string.item_menu_offline),
             )
@@ -294,7 +302,11 @@ private fun ItemContent(
             exit = fadeOut(),
         ) {
             if (about != null) {
-                val collection = (uiState.origin as? ItemOrigin.Collection)?.name
+                val collection = when (val origin = uiState.origin) {
+                    is ItemOrigin.Collection -> origin.name
+                    is ItemOrigin.Section -> origin.collection
+                    else -> null
+                }
                 ItemAboutBar(about, collection, actions.onDetails, Modifier.onSizeChanged { barHeight = it.height })
             }
         }
@@ -318,6 +330,7 @@ private fun title(uiState: ItemUxState): String {
         ItemOrigin.Library -> stringResource(Res.string.item_library)
         ItemOrigin.Unsorted -> stringResource(Res.string.item_unsorted)
         is ItemOrigin.Collection -> origin.name
+        is ItemOrigin.Section -> listOfNotNull(origin.collection, origin.name).joinToString(SECTION_SEPARATOR)
         ItemOrigin.Nowhere -> null
     }
     val place = uiState.place?.let { stringResource(Res.string.item_place, it.number, it.count) }
@@ -412,7 +425,7 @@ private fun Message(title: String, message: String, action: @Composable () -> Un
 @Composable
 private fun PreviewOf(page: ItemPage) = MagnestTheme {
     ItemContent(ItemUxState(listOf(page), page.id, ItemOrigin.Collection("Mountains"), GridPlace(12, 48)), {
-    }, PageActions({}, {}, {}, {}, {}, {}, {}, {}, {}))
+    }, PageActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}))
 }
 
 @ReferenceDevicePreview

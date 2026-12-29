@@ -7,6 +7,17 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-29 — capture, amend
+- PRJ-NET-03: changes are never sent again by the HTTP client (a lost answer while hiding was told as "its images stay in the library")
+- PRJ-DATA-12: a page shows kept sections until the server has answered (MOB-LIB-13)
+- PRJ-DATA-14: a hidden collection and the trash (CORE-HID-6)
+- PRJ-DATA-13: hidden collections, `LibraryDoubt`, `LiveList.replace` (MOB-LIB-15)
+- PRJ-DATA-07: `SectionEditor`, `PlaceInCollection` (CORE-SEC-4 to 8: "Undo" returns an image to its section); PRJ-DATA-09: `SectionChoosing`
+- PRJ-SAVE-06, 11, 16: the section of an image that is saved; PRJ-DATA-12: `KeptSections` (MOB-IMG-2, 10)
+- PRJ-DATA-12: grids of sections, `ContentChanges.onPlaced`; PRJ-DATA-02: `SectionLists` (MOB-LIB-14)
+- PRJ-SRV-15: `ServerVersion`, features that only a later API has (MOB-LIB-14, 15)
+- PRJ-NET-01: `optionalFields`, so that a client from a later description still reads the answers of an older server
+
 ## 2026-12-27 — amend
 - CI-02: pull requests also build the release APK, as a check; troubleshooting: a generator's output next to `baselineProfiles` (every
   Publish run failed on it while pull requests were green)

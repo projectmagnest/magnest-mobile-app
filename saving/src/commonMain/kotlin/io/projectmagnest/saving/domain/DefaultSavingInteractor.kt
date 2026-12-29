@@ -1,5 +1,12 @@
 package io.projectmagnest.saving.domain
 
+import kotlinx.coroutines.flow.flow
+import io.projectmagnest.saving.domain.choices.SaveSections
+import io.projectmagnest.saving.domain.choices.SaveSection
+import io.projectmagnest.content.SectionsResult
+import io.projectmagnest.content.SectionLists
+import io.projectmagnest.content.Section
+import io.projectmagnest.content.ContentSession
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -45,6 +52,8 @@ class DefaultSavingInteractor internal constructor(
     private val remembered: RememberedChoices,
     private val service: SaveChoicesService,
     private val editor: CollectionEditor,
+    private val sectionLists: SectionLists,
+    private val session: ContentSession,
     private val queue: UploadQueue,
     private val notificationQuestion: NotificationQuestion,
     serverManager: ServerManager,
@@ -75,6 +84,20 @@ class DefaultSavingInteractor internal constructor(
         }
     }.distinctUntilChanged()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun sections(collectionId: String): Flow<SaveSections> =
+        combine(session.knowsSections, server.map { it == SaveServer.ANSWERS }, ::Pair).distinctUntilChanged()
+            .flatMapLatest { (knowsSections, canAsk) ->
+                flow {
+                    if (!knowsSections) return@flow emit(SaveSections(emptyList(), isCurrent = true))
+                    sectionLists.kept(collectionId).first()?.let { emit(SaveSections(it.toChoices(), isCurrent = false)) }
+                    val answer = if (canAsk) sectionLists.sections(collectionId) else null
+                    if (answer is SectionsResult.Loaded) emit(SaveSections(answer.sections.toChoices(), isCurrent = true))
+                }
+            }
+
+    private fun List<Section>.toChoices() = map { SaveSection(it.id, it.name) }
+
     override suspend fun refresh(): Boolean = coroutineScope {
         val owner = auth.authState.value.owner ?: return@coroutineScope false
         val rules = async { service.rules() }
@@ -96,11 +119,17 @@ class DefaultSavingInteractor internal constructor(
         return result
     }
 
-    override suspend fun save(draft: String, images: List<DraftImage>, collection: SaveCollection?, quality: SaveQuality): Boolean =
+    override suspend fun save(
+        draft: String,
+        images: List<DraftImage>,
+        collection: SaveCollection?,
+        section: SaveSection?,
+        quality: SaveQuality,
+    ): Boolean =
         withContext(NonCancellable) {
             val owner = auth.authState.value.owner ?: return@withContext false
             val uploads = images.map { NewUpload(it.file.name, it.image, it.name, it.screenshot, it.crop) }
-            val batch = NewBatch(owner, UploadTarget(collection?.id, collection?.name), quality, uploads)
+            val batch = NewBatch(owner, UploadTarget(collection?.id, collection?.name, section?.id, section?.name), quality, uploads)
             val isSaved = drafts.handOver(draft) { folder -> queue.add(folder, batch) }
             if (isSaved) remembered.update(owner) { copy(lastCollectionId = collection?.id, lastQuality = quality) }
             isSaved

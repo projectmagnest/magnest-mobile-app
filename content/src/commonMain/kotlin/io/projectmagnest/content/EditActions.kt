@@ -1,12 +1,19 @@
 package io.projectmagnest.content
 
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.time.Instant
+
+/** What the user decided about the images of a hidden collection. @param withImages those that are only in it go to the trash, too. */
+data class HiddenTrash(val check: TrashCheck, val withImages: Boolean)
 
 /** What can be tried again after it failed. */
 sealed interface EditAction {
-    data class TrashCollection(val id: String, val name: String) : EditAction
+    data class TrashCollection(val id: String, val name: String, val hidden: HiddenTrash? = null) : EditAction
     data class RestoreCollection(val id: String, val name: String) : EditAction
+
+    /** @param isHidden what it is to be. @param isEmpty it has no images. */
+    data class SetHidden(val collection: NamedCollection, val isHidden: Boolean, val isEmpty: Boolean = false) : EditAction
+    data class DeleteSection(val collectionId: String, val section: NamedSection) : EditAction
+    data class RestoreSection(val collectionId: String, val section: NamedSection) : EditAction
 
     /**
      * @param inCollections see [EditNotice.ImagesTrashed].
@@ -24,8 +31,14 @@ sealed interface EditAction {
     data class AddImages(val ids: List<String>, val collections: List<NamedCollection>) : EditAction
     data class TakeOutImages(val ids: List<String>, val collection: NamedCollection) : EditAction
 
-    /** @param addedAt when each image had been added: it returns to its old place. */
-    data class PutBackImages(val collection: NamedCollection, val addedAt: Map<String, Instant?>) : EditAction
+    /** @param places where each image was: it returns there, also to its section. */
+    data class PutBackImages(val collection: NamedCollection, val places: Map<String, PlaceInCollection?>) : EditAction
+
+    /** @param to `null`: into no section. @param from see [SectionEditor.moveToSections]. */
+    data class MoveImages(val ids: List<String>, val collection: NamedCollection, val to: NamedSection?, val from: String?) : EditAction
+
+    /** @param places the section each image returns to, `null` for none. @param from where they are now. */
+    data class MoveImagesBack(val collection: NamedCollection, val places: Map<String, String?>, val from: String?) : EditAction
 
     /** @param done and [asked]: see [TrashImages]. */
     data class DeleteImages(val ids: List<String>, val done: Int = 0, val asked: Int = ids.size) : EditAction
@@ -48,10 +61,22 @@ val EditAction.isForGood: Boolean
 /** What the app says about a change, on whatever screen the user is by then. A smaller number than `asked`: the rest was not done. */
 sealed interface EditNotice {
     /** Offers "Undo". */
-    data class CollectionTrashed(val id: String, val name: String) : EditNotice
+    data class CollectionTrashed(val id: String, val name: String, val hidden: HiddenTrash? = null) : EditNotice
 
     /** @param oldName another one than [name] when that was taken meanwhile. */
     data class CollectionRestored(val name: String, val oldName: String) : EditNotice
+
+    /** Offers "Undo". @param images how many left the library; `null` when that is not known or not worth telling. */
+    data class CollectionHidden(val collection: NamedCollection, val images: Long?) : EditNotice
+
+    /** @param images how many came back to the library, see [CollectionHidden]. */
+    data class CollectionShown(val name: String, val images: Long?) : EditNotice
+
+    /** Offers "Undo". @param imagesBack how many images are in no section now; `null` when it is not known. */
+    data class SectionDeleted(val collectionId: String, val section: NamedSection, val imagesBack: Long?) : EditNotice
+
+    /** @param oldName see [CollectionRestored]. */
+    data class SectionRestored(val name: String, val oldName: String) : EditNotice
 
     /**
      * Offers "Undo".
@@ -83,15 +108,33 @@ sealed interface EditNotice {
         val missing: Int = 0,
     ) : EditNotice
 
-    /** Offers "Undo". @param addedAt only those that were still in it. */
+    /** Offers "Undo". @param places only those that were still in it. */
     data class ImagesTakenOut(
         val collection: NamedCollection,
         val count: Int,
-        val addedAt: Map<String, Instant?>,
+        val places: Map<String, PlaceInCollection?>,
         val asked: Int = count,
     ) : EditNotice
 
     data class ImagesPutBack(val collection: NamedCollection, val count: Int) : EditNotice
+
+    /**
+     * Offers "Undo".
+     *
+     * @param to `null`: into no section.
+     * @param before the section each image was in, `null` for none.
+     * @param missing how many of the [asked] ones are not in the collection any more.
+     */
+    data class ImagesMoved(
+        val collection: NamedCollection,
+        val to: NamedSection?,
+        val before: Map<String, String?>,
+        val asked: Int = before.size,
+        val missing: Int = 0,
+    ) : EditNotice
+
+    /** @param isSectionGone the section they were in was deleted meanwhile: they are in none now. */
+    data class ImagesMovedBack(val ids: List<String>, val isSectionGone: Boolean = false) : EditNotice
 
     /** While [EditFailure.isKnown] is `false`, the app finds out by itself. */
     data class NotDone(val action: EditAction, val reason: EditFailure) : EditNotice {
@@ -112,8 +155,14 @@ interface EditActions {
     /** The newest one only. */
     val editNotice: StateFlow<ShownNotice?>
 
-    /** Returns whether it is done. If not, a notice says why. */
-    suspend fun moveCollectionToTrash(id: String, name: String): Boolean
+    /** Returns whether it is done. If not, a notice says why. @param hidden for a hidden one: what the user was asked. */
+    suspend fun moveCollectionToTrash(id: String, name: String, hidden: HiddenTrash? = null): Boolean
+
+    /** "Hide from library" and "Show in library". Like [moveCollectionToTrash]. @param isEmpty it has no images. */
+    suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean): Boolean
+
+    /** For good after an hour; its images stay in the collection. Like [moveCollectionToTrash]. */
+    suspend fun removeSection(collectionId: String, section: NamedSection): Boolean
 
     /** @param inCollections in how many collections the one image is; `null` to look it up. */
     suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int? = null, onProgress: (Int) -> Unit = {}): Set<String>
@@ -121,6 +170,15 @@ interface EditActions {
     /** Into every one of [collections]. It never takes them out of others. */
     suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit = {}): Set<String>
     suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit = {}): Set<String>
+
+    /** Within the collection. @param to `null`: into no section. @param from the section they are in, as far as the app knows. */
+    suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit = {},
+    ): Set<String>
 
     /** "Undo" or "Try again" of this notice. */
     fun onNoticeAction(number: Long)

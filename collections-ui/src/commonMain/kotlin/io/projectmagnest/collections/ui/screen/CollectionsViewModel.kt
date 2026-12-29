@@ -164,6 +164,7 @@ class CollectionsViewModel(
         name = (this as? CollectionEntry.Collection)?.name.orEmpty(),
         imageCount = imageCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
         previewUrls = (newestImages - gone).map(interactor::previewUrl),
+        isHidden = (this as? CollectionEntry.Collection)?.isHidden == true,
     )
 
     private companion object {

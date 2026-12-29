@@ -1,5 +1,10 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.TrashCheckResult
+import io.projectmagnest.content.TrashCheck
+import io.projectmagnest.content.HiddenTrash
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.ChangedContent
@@ -10,6 +15,7 @@ import io.projectmagnest.collections.ui.screen.Unsorted
 import io.projectmagnest.collections.ui.screen.collection
 import io.projectmagnest.collections.ui.screen.image
 import io.projectmagnest.content.CollectionEntryResult
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerContact
@@ -47,7 +53,7 @@ class CollectionViewModelTest {
         vm.onRefresh()
 
         assertEquals(CollectionHeader("Hills", 3, "Ridges"), vm.uiState.value.header)
-        assertEquals(listOf<String?>("c1", "c1"), interactor.imageLoads.map { it.first })
+        assertEquals(List(2) { ImageGrid.OutsideSections("c1") }, interactor.imageLoads.map { it.first })
     }
 
     @Test
@@ -57,10 +63,10 @@ class CollectionViewModelTest {
         interactor.answerImages(0..1)
 
         assertEquals(
-            CollectionUxState(null, CollectionHeader("", 2, null), vm.body, CollectionMenu(canChange = false, isCollection = false)),
+            CollectionUxState(null, CollectionHeader("", 2, null), vm.body, CollectionMenu(canChange = false, kind = PageKind.Unsorted)),
             vm.uiState.value,
         )
-        assertEquals(listOf<String?>(null), interactor.imageLoads.map { it.first })
+        assertEquals(listOf<ImageGrid>(ImageGrid.Unsorted), interactor.imageLoads.map { it.first })
     }
 
     @Test
@@ -131,7 +137,7 @@ class CollectionViewModelTest {
 
         vm.onOpen()
 
-        assertEquals(Triple("c1", "Name 1", listOf(0, 1, 3).map(::image)), interactor.opened)
+        assertEquals(Triple(ImageGrid.OutsideSections("c1"), "Name 1", listOf(0, 1, 3).map(::image)), interactor.opened)
     }
 
     /** MOB-LIB-4. */
@@ -147,4 +153,146 @@ class CollectionViewModelTest {
         assertEquals(listOf(listOf("i0", "i2") to NamedCollection("c1", "Name 1")), interactor.takenOut)
         assertFalse(vm.selection.state.value.isActive)
     }
+
+    // region hiding (MOB-LIB-15)
+
+    private fun hidden(isHidden: Boolean) = collection(1).copy(isHidden = isHidden)
+
+    private fun opened(isHidden: Boolean): CollectionViewModel {
+        interactor.entries["c1"] = CollectionEntryResult.Loaded(hidden(isHidden))
+        return vm().also { interactor.answerImages(0..2) }
+    }
+
+    @Test
+    fun `a collection is hidden at once and the page says so when it is done`() = runMainTest {
+        val vm = opened(isHidden = false)
+        assertEquals(false, vm.uiState.value.menu?.isHidden)
+
+        vm.onHiddenChanged(true)
+        vm.onHiddenChanged(true)
+        assertEquals(listOf(Triple(NamedCollection("c1", "Name 1"), true, false)), interactor.hidings.toList(), "a second tap does nothing")
+        assertEquals(false, vm.uiState.value.header?.isHidden)
+        assertEquals(false, vm.uiState.value.menu?.canChange)
+        interactor.hiding.complete(true)
+
+        assertEquals(true, vm.uiState.value.header?.isHidden)
+        assertEquals(true, vm.uiState.value.menu?.isHidden)
+        assertEquals(listOf(0, 1, 2), vm.shown, "its images are shown here as before")
+    }
+
+    @Test
+    fun `hiding that was not done changes nothing on the page`() = runMainTest {
+        val vm = opened(isHidden = false)
+        vm.onHiddenChanged(true)
+        interactor.hiding.complete(false)
+
+        assertEquals(false, vm.uiState.value.header?.isHidden)
+        assertEquals(true, vm.uiState.value.menu?.canChange)
+    }
+
+    @Test
+    fun `without a connection hiding is greyed out`() = runMainTest {
+        val vm = opened(isHidden = true)
+        interactor.canEdit.value = false
+        assertEquals(true, vm.uiState.value.header?.isHidden)
+        assertEquals(false, vm.uiState.value.menu?.canChange)
+
+        vm.onHiddenChanged(false)
+        assertEquals(emptyList(), interactor.hidings.toList())
+    }
+
+    @Test
+    fun `an older server offers no hiding`() = runMainTest {
+        interactor.knowsSections.value = false
+        val vm = opened(isHidden = false)
+        assertNull(vm.uiState.value.menu?.isHidden)
+        assertNotNull(vm.uiState.value.menu)
+    }
+
+    // endregion
+
+    // region a hidden collection and the trash (CORE-HID-6)
+
+    private val numbers = TrashCheck(images = 23, onlyHere = 21)
+
+    private fun CollectionViewModel.answer(result: TrashCheckResult) = interactor.trashChecks.last().complete(result)
+
+    @Test
+    fun `a hidden collection asks first and waits for the numbers`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        assertEquals(HiddenTrashCheck.Checking, vm.trashQuestion.value?.check)
+        vm.trashIntents.onTrashConfirmed()
+        assertNotNull(vm.trashQuestion.value, "nothing can be confirmed without them")
+
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        assertEquals(HiddenTrashCheck.Ready(numbers), vm.trashQuestion.value?.check)
+        assertEquals(false, vm.trashQuestion.value?.withImages, "off at first")
+        assertEquals(emptyList(), interactor.trashed.toList())
+
+        vm.trashIntents.onTrashConfirmed()
+        vm.trashIntents.onTrashConfirmed()
+        assertNull(vm.trashQuestion.value)
+        assertEquals(listOf<HiddenTrash?>(HiddenTrash(numbers, withImages = false)), interactor.trashedHidden.toList())
+        interactor.trashing.complete(true)
+        assertTrue(vm.uiState.value.isTrashed)
+    }
+
+    @Test
+    fun `the images go with it when the user ticks that`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        vm.trashIntents.onTrashWithImages(true)
+        vm.trashIntents.onTrashConfirmed()
+        assertEquals(listOf<HiddenTrash?>(HiddenTrash(numbers, withImages = true)), interactor.trashedHidden.toList())
+    }
+
+    @Test
+    fun `without the numbers it can be tried again`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Failed(ListFailure.Unavailable))
+        assertEquals(HiddenTrashCheck.Failed(), vm.trashQuestion.value?.check)
+        vm.trashIntents.onTrashConfirmed()
+        assertEquals(emptyList(), interactor.trashed.toList())
+
+        vm.trashIntents.onTrashCheckRetry()
+        assertEquals(HiddenTrashCheck.Checking, vm.trashQuestion.value?.check)
+        vm.answer(TrashCheckResult.Failed(ListFailure.NotAllowed))
+        assertEquals(HiddenTrashCheck.Failed(isAllowed = false), vm.trashQuestion.value?.check)
+    }
+
+    @Test
+    fun `the question closes with the collection and without a connection nothing is sent`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Failed(ListFailure.Gone))
+        assertNull(vm.trashQuestion.value)
+
+        vm.onMoveToTrash()
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        interactor.canEdit.value = false
+        vm.trashIntents.onTrashConfirmed()
+        assertEquals(emptyList(), interactor.trashed.toList())
+    }
+
+    @Test
+    fun `a closed question ignores a late answer`() = runMainTest {
+        val vm = opened(isHidden = true)
+        vm.onMoveToTrash()
+        vm.trashIntents.onTrashDismissed()
+        vm.answer(TrashCheckResult.Loaded(numbers))
+        assertNull(vm.trashQuestion.value)
+    }
+
+    @Test
+    fun `a collection that is shown goes to the trash without a question`() = runMainTest {
+        val vm = opened(isHidden = false)
+        vm.onMoveToTrash()
+        assertNull(vm.trashQuestion.value)
+        assertEquals(listOf<HiddenTrash?>(null), interactor.trashedHidden.toList())
+    }
+
+    // endregion
 }

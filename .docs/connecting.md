@@ -103,6 +103,9 @@ Every message leaves the typed address in the field.
 4. `DefaultConnectInteractor.finishSignIn` compares the state, asks for a new proof, exchanges the code, compares the identity key, stores
    the session and then the server.
 
+5. `DefaultServerVersion` asks for the API's version after every proof and on every return to the app, and keeps the last answer. An updated
+   server gets its new features in the app at the next contact, without signing in again.
+
 Rules: `application-architecture`, references `server.md` (PRJ-SRV) and `auth-session.md` (PRJ-AUTH). Real server:
 `scripts/android-flow` in the core repository shows the same flow over HTTP.
 

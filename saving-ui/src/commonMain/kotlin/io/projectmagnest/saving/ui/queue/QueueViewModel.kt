@@ -71,6 +71,7 @@ private fun QueuedUpload.toRow(rules: SaveRules?) = QueueRow(
     id = id,
     picture = picture?.toString(),
     collection = target.collectionName,
+    section = target.sectionName,
     screenshot = screenshot,
     area = imageArea(image.width, image.height, crop),
     state = when (val state = state) {
@@ -79,8 +80,8 @@ private fun QueuedUpload.toRow(rules: SaveRules?) = QueueRow(
         UploadState.WaitingForServer -> QueueRowState.WaitingForServer
         UploadState.WaitingForWifi -> QueueRowState.WaitingForWifi
         UploadState.WaitingForSignIn -> QueueRowState.WaitingForSignIn
-        is UploadState.AlreadySaved -> QueueRowState.AlreadySaved(state.itemId)
+        is UploadState.AlreadySaved -> QueueRowState.AlreadySaved(state.itemId, state.collectionId)
         is UploadState.Failed -> QueueRowState.Failed(state.problem, rules.problemOf(image, crop))
-        is UploadState.Finished -> QueueRowState.Finished(state.at, state.itemId, missingCollection)
+        is UploadState.Finished -> QueueRowState.Finished(state.at, state.itemId, missingCollection, missingSection)
     },
 )

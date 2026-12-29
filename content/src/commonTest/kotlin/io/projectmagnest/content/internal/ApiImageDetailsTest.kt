@@ -15,11 +15,13 @@ import io.projectmagnest.content.ImageDetails
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ServerImage
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 /** MOB-LIB-7. */
@@ -105,5 +107,17 @@ class ApiImageDetailsTest {
         )
         assertEquals(CompressionDetails(CompressionSettings(1024, 95), 2400, 3240, 3_200_000), compressed.compression)
         assertEquals(true, compressed.isCompressed)
+    }
+
+    /** MOB-LIB-14. */
+    @Test
+    fun `an image is read with its section and in the grid of a section`() = runTest {
+        val answer = item("").replace(""""name":"Hills"}""", """"name":"Hills","section":{"id":"s","name":"Peaks"}}""")
+        val details = assertIs<ImageDetailsResult.Loaded>(answer(200, answer)).details
+
+        assertEquals(mapOf("c" to NamedSection("s", "Peaks")), details.sections)
+        assertEquals(mapOf("in" to "section", "collectionId" to "c", "sectionId" to "s"), ImageGrid.Section("c", "s").toParameters())
+        assertEquals(mapOf("in" to "outside-sections", "collectionId" to "c"), ImageGrid.OutsideSections("c").toParameters())
+        assertNull(answer(404, """{"code":"content.section-not-found"}"""), "once more without the grid")
     }
 }

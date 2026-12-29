@@ -156,7 +156,7 @@ private fun Problem(problem: FormProblem, intents: CollectionFormIntents) {
     )
 }
 
-private val FormProblem.text: StringResource
+internal val FormProblem.text: StringResource
     get() = when (this) {
         FormProblem.NoConnection -> Res.string.collections_form_no_connection
         FormProblem.Unknown -> Res.string.collections_form_unknown

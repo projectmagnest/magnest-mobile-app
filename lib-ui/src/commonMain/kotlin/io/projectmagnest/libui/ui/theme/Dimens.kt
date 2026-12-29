@@ -44,6 +44,7 @@ data class MagnestDimens(
     val appBarHeight: Dp = 56.dp,
     val iconSize: Dp = 24.dp,
     val iconSizeSmall: Dp = 18.dp,
+    val iconSizeTiny: Dp = 14.dp,
     val touchTarget: Dp = 48.dp,
     /** The round-cornered button that floats above a list. */
     val floatingButton: Dp = 56.dp,

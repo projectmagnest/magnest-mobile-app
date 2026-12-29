@@ -106,7 +106,7 @@ private data class ChoicesDto(
 )
 
 @Serializable
-private data class CollectionDto(val id: String, val name: String)
+private data class CollectionDto(val id: String, val name: String, val isHidden: Boolean = false)
 
 @Serializable
 private data class RulesDto(
@@ -118,14 +118,14 @@ private data class RulesDto(
 )
 
 private fun SaveChoices.toDto() = ChoicesDto(
-    collections.map { CollectionDto(it.id, it.name) },
+    collections.map { CollectionDto(it.id, it.name, it.isHidden) },
     rules?.run { RulesDto(maxFileSize, maxPixels, maxSide, compressionQuality, originalsAllowed) },
     lastCollectionId,
     lastQuality,
 )
 
 private fun ChoicesDto.toDomain() = SaveChoices(
-    collections.map { SaveCollection(it.id, it.name) },
+    collections.map { SaveCollection(it.id, it.name, it.isHidden) },
     rules?.run { SaveRules(maxFileSize, maxPixels, maxSide, compressionQuality, originalsAllowed) },
     lastCollectionId,
     lastQuality,

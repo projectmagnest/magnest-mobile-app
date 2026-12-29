@@ -10,11 +10,12 @@ sealed interface LibraryUxState {
     data object Loading : LibraryUxState
 
     /**
-     * Nothing was ever kept on this phone, and the server gives nothing.
+     * There is nothing to show from this phone, and the server gives nothing.
      *
      * @param isAllowed `false`: this phone was connected without the permission to look at the library.
+     * @param isWaitingForHidden there are kept images, but some of them may be hidden by now.
      */
-    data class Failure(val isAllowed: Boolean = true) : LibraryUxState
+    data class Failure(val isAllowed: Boolean = true, val isWaitingForHidden: Boolean = false) : LibraryUxState
 
     data class Empty(val isRefreshing: Boolean = false) : LibraryUxState
 

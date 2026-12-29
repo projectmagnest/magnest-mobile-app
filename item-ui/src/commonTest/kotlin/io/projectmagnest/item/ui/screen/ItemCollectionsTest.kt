@@ -1,5 +1,6 @@
 package io.projectmagnest.item.ui.screen
 
+import io.projectmagnest.content.PlaceInCollection
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.EditFailure
@@ -27,7 +28,7 @@ class ItemCollectionsTest {
 
     private val interactor = FakeItemInteractor()
     private val savedState = SavedStateHandle(mapOf(ItemRoutes.ARG_ID to "i1", ItemRoutes.ARG_IN to ItemRoutes.IN_LIBRARY))
-    private val then = Instant.fromEpochSeconds(77)
+    private val then = PlaceInCollection(Instant.fromEpochSeconds(77), "p")
 
     private fun vm() = ItemViewModel(savedState, interactor).also { it.onDetailsOpened() }
 
@@ -96,7 +97,7 @@ class ItemCollectionsTest {
 
         vm.onRemovalUndone()
         assertNull(vm.collections.removedFrom)
-        assertEquals(mapOf<String, Instant?>("i1" to then), interactor.additions.single().second)
+        assertEquals(mapOf<String, PlaceInCollection?>("i1" to then), interactor.additions.single().second)
         interactor.additions.single().third.complete(null)
         assertEquals(listOf(CollectionChip("c", "Mountains")), vm.chips)
     }

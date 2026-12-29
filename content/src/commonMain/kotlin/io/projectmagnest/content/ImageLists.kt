@@ -8,6 +8,15 @@ sealed interface ImageGrid {
     data object Unsorted : ImageGrid
 
     data class Collection(val id: String) : ImageGrid
+
+    /** The images of a collection in one of its sections. */
+    data class Section(override val collectionId: String, val id: String) : ImageGrid
+
+    /** The images of a collection in none of its sections. */
+    data class OutsideSections(override val collectionId: String) : ImageGrid
+
+    /** Of the collection whose images these are, or some of them. */
+    val collectionId: String? get() = (this as? Collection)?.id
 }
 
 interface ImageLists {

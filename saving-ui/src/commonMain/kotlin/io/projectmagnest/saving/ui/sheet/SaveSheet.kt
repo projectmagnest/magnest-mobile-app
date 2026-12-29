@@ -136,6 +136,7 @@ private fun SaveOptions(state: SaveSheetUxState.Images, intents: SaveSheetViewMo
     val dimens = MagnestTheme.dimens
     state.waiting?.let { WaitingBanner(it, state.savable) }
     CollectionPickerSection(state.collections, state.savable, intents)
+    state.section?.let { SectionPickerSection(it, intents) }
     Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
         if (state.quality.canChoose) {
             MagnestSegmentedControl(
@@ -210,7 +211,7 @@ internal fun SheetTitle(text: String) = Text(
 internal fun SheetNote(text: String) =
     Text(text = text, style = MagnestTheme.typography.bodySmall, color = MagnestTheme.colors.textSecondary)
 
-private object NoIntents :
+internal object NoIntents :
     SaveSheetViewModelContract,
     CropIntents by NoCropIntents {
     override val uiState get() = error("previews pass the state")
@@ -218,6 +219,9 @@ private object NoIntents :
     override fun onImagesShared(addresses: List<String>, into: SaveInto?) = Unit
     override fun onSearchChange(text: String) = Unit
     override fun onCollectionPicked(id: String?) = Unit
+    override fun onSectionsToggled() = Unit
+    override fun onSectionPicked(id: String?) = Unit
+    override fun onSectionSearch(text: String) = Unit
     override fun onNewCollection() = Unit
     override fun onNewCollectionNameChange(name: String) = Unit
     override fun onNewCollectionDismissed() = Unit
