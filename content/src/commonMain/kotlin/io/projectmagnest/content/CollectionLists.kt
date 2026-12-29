@@ -20,6 +20,8 @@ sealed interface CollectionEntry {
         val sectionCount: Int = 0,
         /** All of them when the server knows no sections. */
         val imagesOutsideSections: Long = imageCount,
+        /** Its images are not in the library, unless another collection shows them (CORE-HID-1). */
+        val isHidden: Boolean = false,
     ) : CollectionEntry
 
     companion object {

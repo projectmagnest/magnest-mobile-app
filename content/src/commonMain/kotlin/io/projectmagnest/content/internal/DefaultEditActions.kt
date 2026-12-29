@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.CollectionEntry
+import io.projectmagnest.content.SetHiddenResult
 import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.EstimateResult
@@ -83,6 +85,9 @@ class DefaultEditActions internal constructor(
     }
 
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean = scope.finish { trashCollection(id, name) }
+
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean): Boolean =
+        scope.finish { setHidden(EditAction.SetHidden(collection, isHidden, isEmpty)) }
 
     override suspend fun removeSection(collectionId: String, section: NamedSection): Boolean =
         scope.finish { delete(EditAction.DeleteSection(collectionId, section)) }
@@ -173,12 +178,13 @@ class DefaultEditActions internal constructor(
         scope.launch {
             when (val notice = shown.notice) {
                 is EditNotice.CollectionTrashed -> restore(notice.id, notice.name)
+                is EditNotice.CollectionHidden -> setHidden(EditAction.SetHidden(notice.collection, isHidden = false))
                 is EditNotice.SectionDeleted -> restore(EditAction.RestoreSection(notice.collectionId, notice.section))
                 is EditNotice.ImagesTrashed -> restoreImages(notice.ids)
                 is EditNotice.NotDone -> perform(notice.action)
                 is EditNotice.ImagesTakenOut -> putBack(notice.collection, notice.places)
                 is EditNotice.ImagesMoved -> moveBack(EditAction.MoveImagesBack(notice.collection, notice.before, notice.to?.id))
-                is EditNotice.ImagesMovedBack -> Unit
+                is EditNotice.ImagesMovedBack, is EditNotice.CollectionShown -> Unit
                 is EditNotice.CollectionRestored, is EditNotice.SectionRestored, is EditNotice.ImagesRestored -> Unit
                 is EditNotice.ImagesAdded, is EditNotice.ImagesPutBack -> Unit
                 is EditNotice.ImageBroughtBack, is EditNotice.ImagesDeleted -> Unit
@@ -200,6 +206,7 @@ class DefaultEditActions internal constructor(
         when (action) {
             is EditAction.TrashCollection -> trashCollection(action.id, action.name)
             is EditAction.RestoreCollection -> restore(action.id, action.name)
+            is EditAction.SetHidden -> setHidden(action)
             is EditAction.DeleteSection -> delete(action)
             is EditAction.RestoreSection -> restore(action)
             is EditAction.TrashImages -> trashImages(action)
@@ -381,6 +388,16 @@ class DefaultEditActions internal constructor(
         return failure == null
     }
 
+    private suspend fun setHidden(action: EditAction.SetHidden): Boolean =
+        when (val result = collections.setHidden(action.collection.id, action.isHidden)) {
+            is SetHiddenResult.Done -> true.also { show(action.done(result.images.takeIf { !action.isEmpty })) }
+            // The screen says that it does not exist any more.
+            is SetHiddenResult.Failed -> false.also { if (result.reason.failure != ListFailure.Gone) notDone(action, result.reason) }
+        }
+
+    private fun EditAction.SetHidden.done(images: Long?) =
+        if (isHidden) EditNotice.CollectionHidden(collection, images) else EditNotice.CollectionShown(collection.name, images)
+
     private suspend fun restore(id: String, name: String): Boolean = when (val result = collections.restoreCollection(id)) {
         is RestoreCollectionResult.Restored -> true.also { show(EditNotice.CollectionRestored(result.collection.name, name)) }
         is RestoreCollectionResult.Failed -> false.also { notDone(EditAction.RestoreCollection(id, name), result.reason) }
@@ -448,6 +465,11 @@ class DefaultEditActions internal constructor(
                     collections.trashCollection(action.id)
                     show(EditNotice.CollectionTrashed(action.id, action.name))
                 }
+                action is EditAction.SetHidden -> {
+                    // Asks once more, which tells every list. That answer counts 0 images.
+                    collections.setHidden(action.collection.id, action.isHidden)
+                    show(action.done(images = null))
+                }
                 action is EditAction.DeleteSection -> {
                     // Asks once more, which tells every list.
                     sections.deleteSection(action.collectionId, action.section.id)
@@ -481,6 +503,7 @@ class DefaultEditActions internal constructor(
     private suspend fun isDone(action: EditAction): Boolean? = when (action) {
         is EditAction.TrashCollection -> exists(action.id)?.not()
         is EditAction.RestoreCollection -> exists(action.id)
+        is EditAction.SetHidden -> isHidden(action.collection.id)?.let { it == action.isHidden }
         is EditAction.DeleteSection -> sectionExists(action.collectionId, action.section.id)?.not()
         is EditAction.RestoreSection -> sectionExists(action.collectionId, action.section.id)
         // A group is sent together: one image tells it for all.
@@ -514,6 +537,12 @@ class DefaultEditActions internal constructor(
 
     private suspend fun exists(collectionId: String): Boolean? = when (val result = lists.entry(collectionId)) {
         is CollectionEntryResult.Loaded -> true
+        is CollectionEntryResult.Failed -> if (result.failure == ListFailure.Gone) false else null
+    }
+
+    /** `false` also for one that is gone: then it hides nothing. */
+    private suspend fun isHidden(collectionId: String): Boolean? = when (val result = lists.entry(collectionId)) {
+        is CollectionEntryResult.Loaded -> (result.entry as CollectionEntry.Collection).isHidden
         is CollectionEntryResult.Failed -> if (result.failure == ListFailure.Gone) false else null
     }
 

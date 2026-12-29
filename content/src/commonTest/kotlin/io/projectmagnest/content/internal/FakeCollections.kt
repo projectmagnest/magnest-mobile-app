@@ -17,6 +17,10 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
     private val texts = linkedMapOf<String, CollectionTexts>()
     private val counts = mutableMapOf<String, Long>()
     val trashed = mutableSetOf<String>()
+    val hidden = mutableSetOf<String>()
+
+    /** How many images only these hidden collections hold. */
+    var onlyHere = 0L
     val images = mutableMapOf<String, MutableMap<String, PlaceInCollection?>>()
     val count get() = texts.size
 
@@ -41,7 +45,7 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
     fun textsOf(id: String) = texts[id]
 
     private fun of(id: String) = texts.getValue(id).let {
-        CollectionEntry.Collection(id, it.name, it.description.ifEmpty { null }, counts[id] ?: 0, emptyList())
+        CollectionEntry.Collection(id, it.name, it.description.ifEmpty { null }, counts[id] ?: 0, emptyList(), isHidden = id in hidden)
     }
 
     private fun isThere(id: String) = id in texts && id !in trashed
@@ -58,7 +62,13 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
         return EditAnswer.Done(value)
     }
 
-    override suspend fun names() = if (canRead) texts.filterKeys(::isThere).map { NamedCollection(it.key, it.value.name) } else null
+    override suspend fun names() = if (canRead) {
+        texts.filterKeys(::isThere).map {
+            NamedCollection(it.key, it.value.name, it.key in hidden)
+        }
+    } else {
+        null
+    }
 
     override suspend fun create(texts: CollectionTexts) = change(name = null to texts.name) {
         val id = "new${this.texts.size}"
@@ -76,6 +86,11 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
     override suspend fun restore(id: String) = change(id in trashed) {
         trashed -= id
         of(id)
+    }
+
+    override suspend fun setHidden(id: String, isHidden: Boolean) = change(isThere(id)) {
+        val isNew = if (isHidden) hidden.add(id) else hidden.remove(id)
+        if (isNew) onlyHere else 0L
     }
 
     override suspend fun add(id: String, images: Map<String, PlaceInCollection?>): EditAnswer<Unit> {

@@ -104,6 +104,11 @@
         <item quantity="other">Saving %1$d images to %2$s</item>
     </plurals>
 
+    <plurals name="saving_saved_hidden">
+        <item quantity="one">Saving image to %2$s, hidden from the library</item>
+        <item quantity="other">Saving %1$d images to %2$s, hidden from the library</item>
+    </plurals>
+
     <string name="saving_see_uploads">See uploads</string>
 
     <string name="saving_refused_too_many_pixels_anywhere">it has too many pixels</string>

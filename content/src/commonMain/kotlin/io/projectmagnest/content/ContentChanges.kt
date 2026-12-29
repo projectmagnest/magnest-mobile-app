@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
  *   other grid of that collection leaves it out.
  * @param titles new titles of images; `null` when it was taken away.
  * @param outdated when the files of images on the phone became outdated; [allOutdated] is about every image.
+ * @param libraryTurns how often this phone changed which images the library shows. A list from before may show hidden ones.
  * @param clock counts everything that was learned, and [learned] says when it was, by the id it is about.
  */
 data class ChangedContent(
@@ -34,6 +35,7 @@ data class ChangedContent(
     val left: Map<ImageGrid, Set<String>> = emptyMap(),
     val placed: Map<String, Map<String, String?>> = emptyMap(),
     val titles: Map<String, String?> = emptyMap(),
+    val libraryTurns: Int = 0,
     internal val outdated: Map<String, Long> = emptyMap(),
     internal val allOutdated: Long = 0,
     internal val clock: Long = 0,
@@ -168,6 +170,9 @@ class ContentChanges {
 
     /** Something else changed that only the server can tell, such as a name, a number or an order. */
     fun onChanged() = change(emptyList()) { this }
+
+    /** Images may have left the library or come back; which ones, only the server knows. */
+    internal fun onLibraryChanged() = mState.update { it.copy(libraryTurns = it.libraryTurns + 1) }
 
     /** The server listed these images. @param since the [mark] from before the request. */
     fun onListed(images: List<ServerImage>, grid: ImageGrid?, since: Long) = mState.update { state ->

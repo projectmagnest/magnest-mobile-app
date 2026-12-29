@@ -18,6 +18,15 @@ screen gets the sections without a connection from `SectionLists.kept`; `null` t
 grid that is not told keeps the image until its next reload, and the caller often knows only the new place (MOB-LIB-14, CORE-SEC-5).
 <!-- origin: project -->
 
+**PRJ-DATA-13** — Which images the library shows, only the server decides (hidden collections, CORE-HID-1): never work it out in the app, not even
+for one image. A request that may take images out of the library runs inside `LibraryDoubt.during` (`:content`), which writes a mark to the phone
+**before** it. While the mark is there nothing kept of the library is shown; `LibraryKeeper` settles it with a list that was asked for after the
+change (`mark()` before the request, `settle` after writing). `ContentChanges.libraryTurns` tells a library on screen to call
+`LiveList.replace()`: loaded again however far down the user is, and dropped if the server does not answer. `isHidden` comes with every
+collection and is shown with `hiddenTag()` (`:editing`). *Why:* an image may be in several collections, and the phone knows them only in part; a
+lost answer or a closed app must not leave hidden images in the kept library (MOB-LIB-15).
+<!-- origin: project -->
+
 **PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids
 out until the server lists them again, and the keepers take them out of what is on the phone. A paged screen stores its last visible row in the `SavedStateHandle` and calls `LiveList.restore` with
 it: the screen waits until that row is loaded again. *Why:* what is gone must not stay in another grid until its next reload; a grid that is

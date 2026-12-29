@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
@@ -35,6 +34,7 @@ fun MagnestRadioRow(
     modifier: Modifier = Modifier,
     description: String? = null,
     note: String? = null,
+    tag: MagnestTagData? = null,
 ) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
@@ -55,13 +55,7 @@ fun MagnestRadioRow(
             colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.outlineStrong),
         )
         Column(Modifier.weight(1f)) {
-            Text(
-                text = text,
-                style = MagnestTheme.typography.bodyLarge,
-                color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            NameWithTag(text, tag)
             if (description != null) Text(description, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)
         }
         if (note != null) Text(note, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)

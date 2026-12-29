@@ -37,7 +37,7 @@ data class SelectionChooser(
         val hasSearch = all.size > CollectionPicker.SEARCH_ABOVE
         CollectionPicker(
             rows = all.filter { !hasSearch || it.name.contains(search.trim(), ignoreCase = true) }
-                .map { CollectionRow(it.id, it.name, it.id in picked) },
+                .map { CollectionRow(it.id, it.name, it.id in picked, isHidden = it.isHidden) },
             search = search.takeIf { hasSearch },
             newCollection = newCollection,
         )

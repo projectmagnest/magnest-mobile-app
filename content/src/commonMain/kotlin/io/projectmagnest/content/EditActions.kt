@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface EditAction {
     data class TrashCollection(val id: String, val name: String) : EditAction
     data class RestoreCollection(val id: String, val name: String) : EditAction
+
+    /** @param isHidden what it is to be. @param isEmpty it has no images. */
+    data class SetHidden(val collection: NamedCollection, val isHidden: Boolean, val isEmpty: Boolean = false) : EditAction
     data class DeleteSection(val collectionId: String, val section: NamedSection) : EditAction
     data class RestoreSection(val collectionId: String, val section: NamedSection) : EditAction
 
@@ -59,6 +62,12 @@ sealed interface EditNotice {
 
     /** @param oldName another one than [name] when that was taken meanwhile. */
     data class CollectionRestored(val name: String, val oldName: String) : EditNotice
+
+    /** Offers "Undo". @param images how many left the library; `null` when that is not known or not worth telling. */
+    data class CollectionHidden(val collection: NamedCollection, val images: Long?) : EditNotice
+
+    /** @param images how many came back to the library, see [CollectionHidden]. */
+    data class CollectionShown(val name: String, val images: Long?) : EditNotice
 
     /** Offers "Undo". @param imagesBack how many images are in no section now; `null` when it is not known. */
     data class SectionDeleted(val collectionId: String, val section: NamedSection, val imagesBack: Long?) : EditNotice
@@ -145,6 +154,9 @@ interface EditActions {
 
     /** Returns whether it is done. If not, a notice says why. */
     suspend fun moveCollectionToTrash(id: String, name: String): Boolean
+
+    /** "Hide from library" and "Show in library". Like [moveCollectionToTrash]. @param isEmpty it has no images. */
+    suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean): Boolean
 
     /** For good after an hour; its images stay in the collection. Like [moveCollectionToTrash]. */
     suspend fun removeSection(collectionId: String, section: NamedSection): Boolean

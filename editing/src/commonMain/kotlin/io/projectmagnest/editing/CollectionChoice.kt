@@ -12,6 +12,7 @@ import io.projectmagnest.content.SaveSectionResult
  * @param id `null` for Unsorted or "No section", which have no [name] of their own.
  * @param isBusy the choice is being saved.
  * @param isNow it is so already.
+ * @param isHidden a collection that is hidden from the library.
  */
 data class CollectionRow(
     val id: String?,
@@ -19,6 +20,7 @@ data class CollectionRow(
     val isSelected: Boolean,
     val isBusy: Boolean = false,
     val isNow: Boolean = false,
+    val isHidden: Boolean = false,
 )
 
 /** The field for a new collection. */

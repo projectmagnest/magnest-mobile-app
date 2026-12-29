@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import kotlinx.serialization.json.Json
+import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
 import io.projectmagnest.content.NotCompressed
@@ -94,11 +96,12 @@ class DefaultEditActionsTest {
     private val compression = FakeCompression()
     private val changes = ContentChanges()
     private val session = FakeSession()
+    private val doubt = LibraryDoubt(FakeAuth(Alex.signedIn()), changes, FakeLocalFiles(), Json)
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val actions =
         DefaultEditActions(
             images,
-            DefaultCollectionEditor(server, server, changes, scope),
+            DefaultCollectionEditor(server, server, changes, doubt, scope),
             server,
             DefaultSectionEditor(sections, sections, changes, scope),
             sections,
@@ -122,6 +125,54 @@ class DefaultEditActionsTest {
         press()
         assertEquals(EditNotice.CollectionRestored("Mountains", "Mountains"), notice)
         assertEquals(emptySet(), server.trashed)
+    }
+
+    /** CORE-HID-1, 2. */
+    @Test
+    fun `a hidden collection can be shown again with undo but showing offers none`() = runTest {
+        server.onlyHere = 2
+        assertTrue(actions.setCollectionHidden(mountains, isHidden = true, isEmpty = false))
+        assertEquals(EditNotice.CollectionHidden(mountains, 2), notice)
+
+        press()
+        assertEquals(EditNotice.CollectionShown("Mountains", 2), notice)
+        assertEquals(emptySet(), server.hidden)
+        press()
+        assertEquals(emptySet(), server.hidden)
+    }
+
+    @Test
+    fun `an empty collection has no images to talk about`() = runTest {
+        actions.setCollectionHidden(mountains, isHidden = true, isEmpty = true)
+        assertEquals(EditNotice.CollectionHidden(mountains, null), notice)
+    }
+
+    @Test
+    fun `whether a collection was hidden is found out as soon as the server answers`() = runTest {
+        server.loses = true
+        server.canRead = false
+        session.contact.value = ServerContact(1, isLost = true)
+        assertFalse(actions.setCollectionHidden(mountains, isHidden = true, isEmpty = false))
+        assertFalse(assertIs<EditNotice.NotDone>(notice).canRetry)
+
+        server.loses = false
+        server.canRead = true
+        session.contact.value = ServerContact(2)
+        // Not "0 images left": how many it were, nobody can tell any more.
+        assertEquals(EditNotice.CollectionHidden(mountains, null), notice)
+    }
+
+    @Test
+    fun `hiding that failed can be tried again`() = runTest {
+        server.loses = true
+        server.doesIt = false
+        assertFalse(actions.setCollectionHidden(mountains, isHidden = true, isEmpty = false))
+        assertTrue(assertIs<EditNotice.NotDone>(notice).canRetry)
+
+        server.loses = false
+        server.doesIt = true
+        press()
+        assertEquals(setOf("m"), server.hidden)
     }
 
     /** CORE-SEC-8. */

@@ -27,7 +27,13 @@ class ApiSaveChoicesService internal constructor(private val api: ApiClient) : S
 
 internal suspend fun CollectionsApi.names(): List<SaveCollection>? {
     val answer = listCollectionNames()
-    return if (answer.success) answer.body().map { SaveCollection(it.id, it.name) } else refused("GET collection-names", answer.status)
+    return if (answer.success) {
+        answer.body().map {
+            SaveCollection(it.id, it.name, it.hidden == true)
+        }
+    } else {
+        refused("GET collection-names", answer.status)
+    }
 }
 
 internal suspend fun ImagesApi.rules(): SaveRules? {

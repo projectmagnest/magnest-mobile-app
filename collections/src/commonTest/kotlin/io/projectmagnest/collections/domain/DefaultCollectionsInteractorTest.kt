@@ -121,6 +121,28 @@ class DefaultCollectionsInteractorTest {
     }
 
     @Test
+    fun `that a collection is hidden and its sections are kept as well`() = runTest {
+        val hidden = CollectionEntry.Collection("h", "Memes", null, 23, listOf("i9"), 2, 4, isHidden = true)
+        answer = ListPageResult.Loaded(listOf(hidden), null)
+        interactor().loadPage(alex, null, 100)
+        runCurrent()
+
+        assertEquals(listOf<CollectionEntry>(hidden), interactor().kept(alex).first())
+    }
+
+    @Test
+    fun `a list that an older version of the app kept is still read`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(alex, null, 100)
+        runCurrent()
+        val file = files.files.keys.single()
+        files.files[file] = """[{"id":"m","name":"Mountains","imageCount":5,"newestImages":["i1"]}]"""
+
+        val expected = CollectionEntry.Collection("m", "Mountains", null, 5, listOf("i1"))
+        assertEquals(listOf<CollectionEntry>(expected), interactor().kept(alex).first())
+    }
+
+    @Test
     fun `later pages and failures leave what is kept`() = runTest {
         val interactor = interactor()
         interactor.loadPage(alex, null, 100)
@@ -281,10 +303,12 @@ private object NoEdits : CollectionEditor, SectionEditor, EditActions, CompressA
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")

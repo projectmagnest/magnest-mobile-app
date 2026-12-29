@@ -114,8 +114,8 @@ sealed interface SaveSheetUxState {
     /** The crop screen covers everything. @param current the page on the screen. */
     data class Cropping(val pages: List<CropPage>, val current: Int) : SaveSheetUxState
 
-    /** The sheet is gone, and a short message says what happens (MOB-IMG-8). @param collection `null` for Unsorted. */
-    data class Saved(val count: Int, val collection: String?, val section: String? = null) : SaveSheetUxState
+    /** The sheet is gone, and a short message says what happens (MOB-IMG-8). @param collection `null` for Unsorted. @param isHidden the collection is. */
+    data class Saved(val count: Int, val collection: String?, val section: String? = null, val isHidden: Boolean = false) : SaveSheetUxState
 }
 
 interface SaveSheetViewModelContract : CropIntents {

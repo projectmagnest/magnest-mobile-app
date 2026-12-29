@@ -1,5 +1,24 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.collectionsui.resources.collections_hidden_show
+import io.projectmagnest.collectionsui.resources.collections_hidden_notice
+import io.projectmagnest.collectionsui.resources.collections_menu_hide
+import io.projectmagnest.collectionsui.resources.collections_menu_show
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonVariant
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButtonSize
+import io.projectmagnest.libui.ui.compose.uikit.MagnestButton
+import io.projectmagnest.libui.ui.compose.uikit.MagnestTag
+import io.projectmagnest.editing.hiddenTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import io.projectmagnest.content.NamedSection
 import io.projectmagnest.editing.compressSelectedMenuItem
 import io.projectmagnest.images.ui.GridSelection
@@ -171,6 +190,7 @@ fun CollectionScreen(
                 viewModel::onDeleteSection,
             )
                 .takeIf { !selection.isActive },
+            onShow = { viewModel.onHiddenChanged(isHidden = false) },
         )
         val onAddImages = rememberAddImages(
             uiState.id,
@@ -230,6 +250,14 @@ private fun Menu(menu: CollectionMenu, isOpen: Boolean, intents: CollectionViewM
                     isEnabled = menu.canChange,
                     onClick = intents::onNewSection,
                 ).takeIf { menu.hasSections },
+                menu.isHidden?.let { isHidden ->
+                    MagnestMenuItem(
+                        stringResource(if (isHidden) Res.string.collections_menu_show else Res.string.collections_menu_hide),
+                        if (isHidden) MagnestIcons.Eye else MagnestIcons.EyeOff,
+                        isEnabled = menu.canChange,
+                        onClick = { intents.onHiddenChanged(!isHidden) },
+                    )
+                },
                 select,
                 MagnestMenuItem(
                     stringResource(Res.string.collections_menu_trash),
@@ -256,7 +284,9 @@ private fun CollectionContent(
     gridReturn: GridReturn,
     selection: GridSelection? = null,
     sections: SectionActions? = null,
+    onShow: () -> Unit = {},
 ) {
+    val canShow = uiState.menu?.canChange == true
     val header = uiState.header
     val section = uiState.section
     when (val body = uiState.body) {
@@ -283,10 +313,12 @@ private fun CollectionContent(
         )
         is CollectionBody.Empty -> MagnestPullToRefresh(body.isRefreshing, onRefresh, Modifier.fillMaxSize()) {
             Column {
-                if (header != null && (header.description != null || section != null)) {
-                    HeaderText(
+                if (header != null && (header.description != null || section != null || header.isHidden)) {
+                    Header(
                         header,
                         section,
+                        canShow,
+                        onShow,
                         Modifier.padding(horizontal = MagnestTheme.dimens.spaceRegular).padding(top = MagnestTheme.dimens.spaceRegular),
                     )
                 }
@@ -309,12 +341,63 @@ private fun CollectionContent(
                 onOpen = onOpen,
                 gridReturn = gridReturn,
                 above = { columns ->
-                    listOfNotNull(header?.let { GridPart("header") { HeaderText(it, section) } }) +
+                    listOfNotNull(header?.let { GridPart("header") { Header(it, section, canShow, onShow) } }) +
                         body.sections?.toParts(columns, body.contactTimes, sections).orEmpty()
                 },
                 selection = selection,
             )
         }
+    }
+}
+
+/** What is known about the place, and for a hidden collection that it is one, with the way back (MOB-LIB-15). */
+@Composable
+private fun Header(header: CollectionHeader, section: SectionHeader?, canShow: Boolean, onShow: () -> Unit, modifier: Modifier = Modifier) {
+    val dimens = MagnestTheme.dimens
+    if (!header.isHidden) return HeaderText(header, section, modifier)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
+            verticalArrangement = Arrangement.spacedBy(dimens.spaceTiny),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            HeaderText(header, section)
+            MagnestTag(hiddenTag())
+        }
+        if (section == null) HiddenNotice(canShow, onShow)
+    }
+}
+
+@Composable
+private fun HiddenNotice(canShow: Boolean, onShow: () -> Unit) {
+    val dimens = MagnestTheme.dimens
+    val colors = MagnestTheme.colors
+    val shape = RoundedCornerShape(dimens.radiusMedium)
+    val label = stringResource(Res.string.collections_menu_show)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(dimens.borderWidth, colors.outline, shape)
+            .padding(start = dimens.spaceMedium, end = dimens.spaceTiny, top = dimens.spaceTiny, bottom = dimens.spaceTiny),
+        horizontalArrangement = Arrangement.spacedBy(dimens.spaceMedium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(MagnestIcons.EyeOff, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(dimens.iconSizeSmall))
+        Text(
+            text = stringResource(Res.string.collections_hidden_notice),
+            style = MagnestTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f).padding(vertical = dimens.spaceSmall),
+        )
+        MagnestButton(
+            text = stringResource(Res.string.collections_hidden_show),
+            onClick = onShow,
+            variant = MagnestButtonVariant.Quiet,
+            size = MagnestButtonSize.Small,
+            enabled = canShow,
+            // "Show" alone says too little when it is read out.
+            modifier = Modifier.semantics { contentDescription = label },
+        )
     }
 }
 
@@ -387,6 +470,14 @@ private fun CollectionSectionsPreview() = PreviewOf(
         ),
     ),
 )
+
+@ReferenceDevicePreview
+@Composable
+private fun CollectionHiddenPreview() = MagnestTheme {
+    val body = CollectionBody.Content(listOf(0.8f, 0.6f, 1f).mapIndexed { index, ratio -> ImageTile("$index", null, ratio) })
+    val header = CollectionHeader("Memes", 23, null, isHidden = true)
+    CollectionContent(CollectionUxState("a", header, body, CollectionMenu(canChange = true)), {}, {}, {}, {}, {}, GridReturn())
+}
 
 @ReferenceDevicePreview
 @Composable

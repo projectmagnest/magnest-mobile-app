@@ -684,7 +684,15 @@ class ItemViewModel(
             picker = choosing.names?.takeIf { isIn != null }?.let { names ->
                 CollectionPicker(
                     rows = names.filter { !hasSearch || it.name.contains(wanted, ignoreCase = true) }
-                        .map { CollectionRow(it.id, it.name, pending[it.id] ?: (it.id in isIn.orEmpty()), isBusy = it.id in pending) },
+                        .map {
+                            CollectionRow(
+                                it.id,
+                                it.name,
+                                pending[it.id] ?: (it.id in isIn.orEmpty()),
+                                isBusy = it.id in pending,
+                                isHidden = it.isHidden,
+                            )
+                        },
                     search = choosing.search.takeIf { hasSearch },
                     newCollection = choosing.newCollection,
                     canCreate = canEdit,

@@ -578,6 +578,17 @@ class SaveSheetViewModelTest {
         assertEquals(listOf("ask", "close"), closed)
     }
 
+    /** CORE-HID-5. */
+    @Test
+    fun `a hidden collection is marked in the list and the message says so`() = runMainTest {
+        interactor.choices.value = interactor.choices.value.copy(collections = listOf(Skies, Mountains.copy(isHidden = true)))
+        val vm = sheet(ready(0))
+        assertEquals(listOf("Mountains"), vm.sheet.collections.rows.filter { it.isHidden }.map { it.name })
+
+        vm.onSave()
+        assertEquals(SaveSheetUxState.Saved(1, "Mountains", isHidden = true), vm.uiState.value)
+    }
+
     @Test
     fun `after save a message replaces the sheet and goes away by itself`() = runMainTest {
         val vm = sheet(ready(0), ready(1))

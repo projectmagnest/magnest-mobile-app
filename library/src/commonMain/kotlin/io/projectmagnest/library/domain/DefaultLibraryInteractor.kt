@@ -1,5 +1,7 @@
 package io.projectmagnest.library.domain
 
+import kotlinx.coroutines.flow.combine
+import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.EditActions
 import io.projectmagnest.content.CollectionEditor
@@ -34,6 +36,7 @@ class DefaultLibraryInteractor internal constructor(
     private val lists: ImageLists,
     private val keptLibrary: KeptLibrary,
     private val keeper: LibraryKeeper,
+    private val doubt: LibraryDoubt,
     private val files: FileUrlResolver,
     private val opened: OpenedGridHolder,
     session: ContentSession,
@@ -49,7 +52,10 @@ class DefaultLibraryInteractor internal constructor(
     override val openUploads: Flow<Int> =
         uploads.uploads.map { queue -> queue.count { it.state !is UploadState.Finished } }.distinctUntilChanged()
 
-    override fun kept(owner: SessionOwner): Flow<List<ServerImage>> = keptLibrary.images(owner)
+    override fun kept(owner: SessionOwner): Flow<KeptImagesOfLibrary> =
+        combine(keptLibrary.images(owner), doubt.isOpen(owner)) { images, isInDoubt ->
+            if (isInDoubt) KeptImagesOfLibrary(isInDoubt = true) else KeptImagesOfLibrary(images)
+        }.distinctUntilChanged()
 
     override suspend fun loadPage(cursor: String?, size: Int): ListPageResult<ServerImage> {
         val result = lists.page(ImageGrid.Library, cursor, size)

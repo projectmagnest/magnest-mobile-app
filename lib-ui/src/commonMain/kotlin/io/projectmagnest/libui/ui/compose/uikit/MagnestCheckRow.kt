@@ -9,14 +9,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
@@ -35,6 +33,7 @@ fun MagnestCheckRow(
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
     isBusy: Boolean = false,
+    tag: MagnestTagData? = null,
 ) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
@@ -58,14 +57,7 @@ fun MagnestCheckRow(
                 checkmarkColor = colors.onPrimary,
             ),
         )
-        Text(
-            text = text,
-            style = MagnestTheme.typography.bodyLarge,
-            color = colors.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        NameWithTag(text, tag, Modifier.weight(1f))
         if (isBusy) MagnestLoader(colors.primary, diameter = dimens.iconSizeSmall)
     }
 }

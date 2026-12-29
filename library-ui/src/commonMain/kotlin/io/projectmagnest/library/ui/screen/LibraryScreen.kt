@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.libraryui.resources.library_failure_hidden
 import io.projectmagnest.editing.compressingText
 import io.projectmagnest.editing.compressSelectedMenuItem
 import io.projectmagnest.libui.ui.compose.uikit.MagnestMenuItem
@@ -159,7 +160,13 @@ private fun LibraryContent(
         }
         is LibraryUxState.Failure -> MagnestBlockingMessageScreen(
             title = stringResource(Res.string.library_failure_title),
-            message = stringResource(if (uiState.isAllowed) Res.string.library_failure_message else Res.string.library_not_allowed),
+            message = stringResource(
+                when {
+                    !uiState.isAllowed -> Res.string.library_not_allowed
+                    uiState.isWaitingForHidden -> Res.string.library_failure_hidden
+                    else -> Res.string.library_failure_message
+                },
+            ),
             actions = listOf(BlockingAction(stringResource(Res.string.library_retry), onRetry, icon = MagnestIcons.Refresh)),
             modifier = modifier,
         )
@@ -217,6 +224,11 @@ private fun LibraryContentPreview() = MagnestTheme { LibraryContent(LibraryUxSta
 @ReferenceDevicePreview
 @Composable
 private fun LibraryEmptyPreview() = MagnestTheme { LibraryContent(LibraryUxState.Empty(), {}, {}, {}, {}, GridReturn()) }
+
+@ReferenceDevicePreview
+@Composable
+private fun LibraryWaitingPreview() =
+    MagnestTheme { LibraryContent(LibraryUxState.Failure(isWaitingForHidden = true), {}, {}, {}, {}, GridReturn()) }
 
 @ReferenceDevicePreview
 @Composable

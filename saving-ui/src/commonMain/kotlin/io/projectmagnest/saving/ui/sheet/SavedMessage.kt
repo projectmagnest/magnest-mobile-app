@@ -1,5 +1,6 @@
 package io.projectmagnest.saving.ui.sheet
 
+import io.projectmagnest.savingui.resources.saving_saved_hidden
 import io.projectmagnest.savingui.resources.saving_place_in_section
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +63,12 @@ internal fun SavedMessage(saved: SaveSheetUxState.Saved, onSeeUploads: () -> Uni
     ) {
         Icon(MagnestIcons.ArrowUp, contentDescription = null, tint = colors.primary, modifier = Modifier.size(dimens.iconSizeSmall))
         Text(
-            text = pluralStringResource(Res.plurals.saving_saved, saved.count, saved.count, collection),
+            text = pluralStringResource(
+                if (saved.isHidden) Res.plurals.saving_saved_hidden else Res.plurals.saving_saved,
+                saved.count,
+                saved.count,
+                collection,
+            ),
             style = MagnestTheme.typography.bodyMedium,
             color = colors.onSurface,
             modifier = Modifier.weight(1f),

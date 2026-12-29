@@ -1,5 +1,8 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.libui.ui.compose.uikit.MagnestTag
+import io.projectmagnest.editing.hiddenTag
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -161,14 +164,17 @@ private fun CollectionCard(card: CollectionCard, contactTimes: Int, onOpen: (id:
         verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceMedium), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = if (card.id == null) stringResource(Res.string.collections_unsorted) else card.name,
-                style = MagnestTheme.typography.titleMedium,
-                color = colors.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Row(Modifier.weight(1f), Arrangement.spacedBy(dimens.spaceSmall), Alignment.CenterVertically) {
+                Text(
+                    text = if (card.id == null) stringResource(Res.string.collections_unsorted) else card.name,
+                    style = MagnestTheme.typography.titleMedium,
+                    color = colors.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (card.isHidden) MagnestTag(hiddenTag())
+            }
             Text(
                 text = pluralStringResource(Res.plurals.collections_image_count, card.imageCount, card.imageCount),
                 style = MagnestTheme.typography.bodySmall,
@@ -176,15 +182,20 @@ private fun CollectionCard(card: CollectionCard, contactTimes: Int, onOpen: (id:
                 maxLines = 1,
             )
         }
-        if (card.previewUrls.isNotEmpty()) Previews(card.previewUrls, contactTimes)
+        if (card.previewUrls.isNotEmpty()) {
+            Previews(card.previewUrls, contactTimes, Modifier.alpha(if (card.isHidden) HIDDEN_ALPHA else 1f))
+        }
     }
 }
 
+/** The images of a hidden collection are a little dimmed (CORE-HID-3). */
+private const val HIDDEN_ALPHA = 0.55f
+
 /** Squares of the same size, also when there are fewer than four. */
 @Composable
-private fun Previews(urls: List<String?>, contactTimes: Int) {
+private fun Previews(urls: List<String?>, contactTimes: Int, modifier: Modifier = Modifier) {
     val dimens = MagnestTheme.dimens
-    Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceTiny)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(dimens.spaceTiny)) {
         repeat(CollectionEntry.PREVIEWS) { index ->
             Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(dimens.radiusSmall))) {
                 if (index < urls.size) {
@@ -221,7 +232,7 @@ private fun refreshFailedNotice() = TopSnackbarData(
 private val PreviewCards = listOf(
     CollectionCard(null, "", 12, List(4) { null }),
     CollectionCard("a", "Mountains", 48, List(4) { null }),
-    CollectionCard("b", "A name that is much too long for one line of the screen", 1, List(1) { null }),
+    CollectionCard("b", "A name that is much too long for one line of the screen", 1, List(1) { null }, isHidden = true),
     CollectionCard("c", "Night skies", 0, emptyList()),
 )
 

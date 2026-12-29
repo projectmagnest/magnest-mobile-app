@@ -1,5 +1,7 @@
 package io.projectmagnest.library.ui.screen
 
+import kotlinx.coroutines.flow.drop
+import io.projectmagnest.library.domain.KeptImagesOfLibrary
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.editing.ImageSelecting
@@ -66,7 +68,7 @@ class LibraryViewModel(
     }
 
     /** @param kept `null` until it was read. */
-    private data class State(val source: ContentSource? = null, val kept: List<ServerImage>? = null) : ViewModelState
+    private data class State(val source: ContentSource? = null, val kept: KeptImagesOfLibrary? = null) : ViewModelState
 
     private val mState = MutableStateFlow(State())
 
@@ -75,7 +77,7 @@ class LibraryViewModel(
         config = pagingConfig,
         source = { _, cursor, size -> interactor.loadPage(cursor, size).toOutcome() },
         itemKey = { it.id },
-        rowsBesides = { mState.value.kept.orEmpty().size },
+        rowsBesides = { mState.value.kept?.images.orEmpty().size },
     )
 
     private val selecting = ImageSelecting(viewModelScope, savedState, interactor, interactor, interactor)
@@ -93,14 +95,15 @@ class LibraryViewModel(
         viewModelScope.launch { interactor.contact.collect(list::onContact) }
         viewModelScope.launch { interactor.canEdit.collect(selecting::onCanEdit) }
         viewModelScope.launch { interactor.changes.collect { selecting.onContentChanged(it, ImageGrid.Library) } }
+        viewModelScope.launch { interactor.changes.map { it.libraryTurns }.distinctUntilChanged().drop(1).collect { list.replace() } }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
             interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
                 mState.upd { State(source = source) }
                 list.leave()
                 if (owner == null) return@collectLatest
-                interactor.kept(owner).collect { images ->
-                    mState.upd { copy(kept = images) }
+                interactor.kept(owner).collect { kept ->
+                    mState.upd { copy(kept = kept) }
                     // After the kept images, so that they are what the user sees first.
                     list.show(owner)
                 }
@@ -143,12 +146,12 @@ class LibraryViewModel(
             paging.endReached || live.isRefreshing -> LibraryUxState.Empty(live.isRefreshing)
             // The host leads away from an ended session.
             paging.refreshFailure == ListFailure.SessionExpired || paging.refreshFailure == null -> LibraryUxState.Loading
-            else -> LibraryUxState.Failure(isAllowed = paging.refreshFailure != ListFailure.NotAllowed)
+            else -> LibraryUxState.Failure(paging.refreshFailure != ListFailure.NotAllowed, isWaitingForHidden = state.kept.isInDoubt)
         }
     }
 
     private fun shownImages(state: State, paging: PagingState<ServerImage, *>, changes: ChangedContent) =
-        changes.applyTo(paging.items + state.kept.orEmpty().notYetIn(paging), ImageGrid.Library)
+        changes.applyTo(paging.items + state.kept?.images.orEmpty().notYetIn(paging), ImageGrid.Library)
 
     /** The kept images that follow the last loaded one; all of them while nothing is loaded. */
     private fun List<ServerImage>.notYetIn(paging: PagingState<ServerImage, *>): List<ServerImage> {

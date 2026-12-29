@@ -182,7 +182,7 @@ class CollectionFormTest {
         interactor.keptEntries.value = listOf(collection(1))
         val vm = page()
 
-        assertEquals(CollectionMenu(canChange = false, canSelect = false, hasSections = true), vm.uiState.value.menu)
+        assertEquals(CollectionMenu(canChange = false, canSelect = false, hasSections = true, isHidden = false), vm.uiState.value.menu)
         vm.onEdit()
         assertNull(vm.form)
     }

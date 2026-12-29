@@ -65,11 +65,11 @@ class ApiCollectionListsTest {
     @Test
     fun `a collection says how many sections it has`() = runTest {
         answers["/api/v1/collections"] = answers.getValue("/api/v1/collections").let { (status, body) ->
-            status to body.replace(""""name":"Hills",""", """"name":"Hills","sectionCount":9,"imagesOutsideSections":4,"hidden":false,""")
+            status to body.replace(""""name":"Hills",""", """"name":"Hills","sectionCount":9,"imagesOutsideSections":4,"hidden":true,""")
         }
 
         assertEquals(
-            ListPageResult.Loaded(listOf<CollectionEntry>(hills.copy(sectionCount = 9, imagesOutsideSections = 4)), "n"),
+            ListPageResult.Loaded(listOf<CollectionEntry>(hills.copy(sectionCount = 9, imagesOutsideSections = 4, isHidden = true)), "n"),
             page("n"),
         )
     }

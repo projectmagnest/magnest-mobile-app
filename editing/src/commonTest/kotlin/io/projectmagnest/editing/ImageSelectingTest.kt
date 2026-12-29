@@ -55,6 +55,7 @@ class ImageSelectingTest {
             return ids.toSet()
         }
         override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
+        override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
         override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
         override fun onNoticeAction(number: Long) = Unit
         override fun onNoticeSeen(number: Long) = Unit
@@ -75,13 +76,14 @@ class ImageSelectingTest {
     }
 
     private class FakeEditor : CollectionEditor {
-        var names: List<NamedCollection>? = listOf(NamedCollection("m", "Mountains"), NamedCollection("n", "Night"))
+        var names: List<NamedCollection>? = listOf(NamedCollection("m", "Mountains"), NamedCollection("n", "Night", isHidden = true))
         var refusal: NameProblem? = null
         override suspend fun collectionNames() = names
         override suspend fun createCollection(texts: CollectionTexts) = refusal?.let { SaveCollectionResult.BadName(it) }
             ?: SaveCollectionResult.Saved(CollectionEntry.Collection("new", texts.name, null, 0, emptyList()))
         override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
         override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
+        override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
         override suspend fun trashCollection(id: String) = error("not used")
         override suspend fun restoreCollection(id: String) = error("not used")
         override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
@@ -184,6 +186,8 @@ class ImageSelectingTest {
         val selecting = selecting()
         selecting.onSelected(setOf("a", "b"))
         selecting.onChoose()
+        // MOB-LIB-15.
+        assertEquals(listOf("Night"), selecting.now.chooser?.toPicker()?.rows?.filter { it.isHidden }?.map { it.name })
         selecting.onPicked("n")
         selecting.onNewCollection()
         selecting.onNameChange("Lakes")

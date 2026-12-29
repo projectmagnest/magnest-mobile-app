@@ -194,7 +194,9 @@ class SaveSheetViewModel(
             val unsorted = CollectionRow(null, null, isSelected = newCollection == null && collection == null)
             val rows = known.inOrder(first = lastCollectionId)
                 .filter { !hasSearch || it.name.contains(wanted, ignoreCase = true) }
-                .map { CollectionRow(it.id, it.name, isSelected = newCollection == null && it.id == collection?.id) }
+                .map {
+                    CollectionRow(it.id, it.name, isSelected = newCollection == null && it.id == collection?.id, isHidden = it.isHidden)
+                }
             return CollectionPicker(
                 rows = if (hasSearch && wanted.isNotEmpty()) rows else listOf(unsorted) + rows,
                 search = search.takeIf { hasSearch },
@@ -376,7 +378,16 @@ class SaveSheetViewModel(
                 copy(isPhoneFull = true)
             }
         }
-        mState.upd { copy(saved = SaveSheetUxState.Saved(images.size, state.collection?.name, state.section?.name)) }
+        mState.upd {
+            copy(
+                saved = SaveSheetUxState.Saved(
+                    images.size,
+                    state.collection?.name,
+                    state.section?.name,
+                    state.collection?.isHidden == true,
+                ),
+            )
+        }
         // The message must not go away below the question.
         if (interactor.shouldAskForNotifications()) uiCallbacks?.askForNotifications() ?: closeLater() else closeLater()
     }

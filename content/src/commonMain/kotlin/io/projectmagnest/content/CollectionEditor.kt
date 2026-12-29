@@ -24,6 +24,12 @@ sealed interface RestoreCollectionResult {
     data class Failed(val reason: EditFailure) : RestoreCollectionResult
 }
 
+sealed interface SetHiddenResult {
+    /** @param images how many left the library or came back; `null` when the answer was lost and only the outcome is known. */
+    data class Done(val images: Long?) : SetHiddenResult
+    data class Failed(val reason: EditFailure) : SetHiddenResult
+}
+
 /** Where an image is in a collection. @param sectionId `null` for no section. */
 data class PlaceInCollection(val addedAt: Instant?, val sectionId: String? = null)
 
@@ -60,6 +66,9 @@ interface CollectionEditor {
     /** The images stay in the library. */
     suspend fun trashCollection(id: String): EditFailure?
     suspend fun restoreCollection(id: String): RestoreCollectionResult
+
+    /** Hides its images from the library, or shows them there again (CORE-HID-1, 2). Needs a server that knows it: [ContentSession.knowsSections]. */
+    suspend fun setHidden(id: String, isHidden: Boolean): SetHiddenResult
 
     /** @param images with the time they had been added before, for "Undo"; otherwise `null`. */
     suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>): EditFailure?

@@ -47,16 +47,30 @@ internal data class KeptEntryDto(
     val description: String? = null,
     val imageCount: Long,
     val newestImages: List<String>,
+    val sectionCount: Int = 0,
+    /** `null`: kept by a version of the app that did not know it. */
+    val imagesOutsideSections: Long? = null,
+    val isHidden: Boolean = false,
 )
 
 private fun CollectionEntry.toDto() = when (this) {
     is CollectionEntry.Unsorted -> KeptEntryDto(imageCount = imageCount, newestImages = newestImages)
-    is CollectionEntry.Collection -> KeptEntryDto(id, name, description, imageCount, newestImages)
+    is CollectionEntry.Collection ->
+        KeptEntryDto(id, name, description, imageCount, newestImages, sectionCount, imagesOutsideSections, isHidden)
 }
 
 private fun KeptEntryDto.toDomain() =
     if (id == null) {
         CollectionEntry.Unsorted(imageCount, newestImages)
     } else {
-        CollectionEntry.Collection(id, name, description, imageCount, newestImages)
+        CollectionEntry.Collection(
+            id,
+            name,
+            description,
+            imageCount,
+            newestImages,
+            sectionCount,
+            imagesOutsideSections ?: imageCount,
+            isHidden,
+        )
     }

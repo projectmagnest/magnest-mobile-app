@@ -1,5 +1,8 @@
 package io.projectmagnest.library.domain.kept
 
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import io.projectmagnest.content.LibraryDoubt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -33,6 +36,7 @@ class LibraryKeeperTest {
     private val images = FakeKeptImages()
     private val changes = ContentChanges()
     private val kept = KeptLibrary(FakeLocalFiles(), Json)
+    private val doubt = LibraryDoubt(auth, changes, FakeLocalFiles(), Json)
 
     private fun TestScope.keeper() = LibraryKeeper(
         auth,
@@ -40,6 +44,7 @@ class LibraryKeeperTest {
         kept,
         images,
         changes,
+        doubt,
         FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers()),
         backgroundScope,
     ).also {
@@ -156,5 +161,49 @@ class LibraryKeeperTest {
             assertEquals(emptyList(), keptBy(Alex))
             assertEquals(index + 1, images.cleared)
         }
+    }
+
+    private suspend fun hide(meanwhile: suspend () -> Unit = {}) = doubt.during(isCertain = true, isUndone = { false }) { meanwhile() }
+
+    /** MOB-LIB-15. */
+    @Test
+    fun `after hiding the first new page is kept at once and ends the doubt`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        val keeper = keeper()
+        kept.write(Alex, List(300, ::image))
+        hide()
+        lists.failsAt = "100"
+
+        keeper.renew()
+        runCurrent()
+
+        assertEquals(List(100, ::image), keptBy(Alex))
+        assertFalse(doubt.isOpen(Alex).first())
+    }
+
+    @Test
+    fun `without an answer the doubt stays`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        val keeper = keeper()
+        kept.write(Alex, List(3, ::image))
+        lists.failsAt = null
+        hide {
+            keeper.renew()
+            runCurrent()
+        }
+        keeper.renew()
+        runCurrent()
+
+        assertTrue(doubt.isOpen(Alex).first())
+    }
+
+    @Test
+    fun `signing out deletes the doubt as well`() = runTest {
+        auth.authState.value = Alex.signedIn()
+        keeper()
+        hide()
+        auth.authState.value = Alex.signedOut()
+        runCurrent()
+        assertFalse(doubt.isOpen(Alex).first())
     }
 }

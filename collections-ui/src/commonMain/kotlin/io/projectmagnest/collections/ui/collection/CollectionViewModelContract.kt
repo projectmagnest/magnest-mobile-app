@@ -13,7 +13,13 @@ import io.projectmagnest.collections.ui.form.SectionFormIntents
 import kotlinx.coroutines.flow.StateFlow
 
 /** What is known about the collection itself. For Unsorted only the number counts. */
-data class CollectionHeader(val name: String, val imageCount: Int, val description: String?, val sectionCount: Int = 0)
+data class CollectionHeader(
+    val name: String,
+    val imageCount: Int,
+    val description: String?,
+    val sectionCount: Int = 0,
+    val isHidden: Boolean = false,
+)
 
 /** The page shows one section of the collection. Name and number are `null` until they are known. */
 data class SectionHeader(val id: String, val name: String? = null, val imageCount: Int? = null)
@@ -114,12 +120,14 @@ data class CollectionUxState(
  * @param canChange `false`: the server is not reached.
  * @param canSelect there are images.
  * @param hasSections the server knows sections: a new one can be added.
+ * @param isHidden from the library; `null`: the server does not know hiding.
  */
 data class CollectionMenu(
     val canChange: Boolean,
     val canSelect: Boolean = true,
     val kind: PageKind = PageKind.Collection,
     val hasSections: Boolean = false,
+    val isHidden: Boolean? = null,
 )
 
 /** [Unsorted] can neither be changed nor deleted. */
@@ -154,6 +162,9 @@ interface CollectionViewModelContract : CollectionFormIntents, SectionFormIntent
 
     /** Like [onMoveToTrash], for a section. @param id see [onRenameSection]. */
     fun onDeleteSection(id: String? = null)
+
+    /** "Hide from library" or "Show in library". At once, like [onMoveToTrash]. */
+    fun onHiddenChanged(isHidden: Boolean)
 
     /** At once, and it can be taken back: the app says so on every screen. */
     fun onMoveToTrash()

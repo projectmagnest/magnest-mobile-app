@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.LibraryDoubt
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -21,14 +22,22 @@ import kotlinx.serialization.json.Json
 /** `GET /api/v1/collections`; for the first page also `/library/counts` and `/library/unsorted/items`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiCollectionLists internal constructor(private val api: ApiClient, private val changes: ContentChanges) : CollectionLists {
+class ApiCollectionLists internal constructor(
+    private val api: ApiClient,
+    private val changes: ContentChanges,
+    private val doubt: LibraryDoubt,
+) : CollectionLists {
 
     override suspend fun page(cursor: String?, size: Int): ListPageResult<CollectionEntry> {
         val mark = changes.mark()
         return api.exchange(onFailure = { ListPageResult.Failed(ListFailure.Unavailable) }) { server ->
             collections(server.baseUrl, cursor, size, api.json)
         }.also { result ->
-            if (result is ListPageResult.Loaded) changes.onListed(result.items.mapNotNull { (it as? CollectionEntry.Collection)?.id }, mark)
+            if (result is ListPageResult.Loaded) {
+                val collections = result.items.filterIsInstance<CollectionEntry.Collection>()
+                changes.onListed(collections.map { it.id }, mark)
+                doubt.onListed(hasHidden = collections.any { it.isHidden })
+            }
         }
     }
 
@@ -43,6 +52,9 @@ class ApiCollectionLists internal constructor(private val api: ApiClient, privat
             } else {
                 collection(server.baseUrl, id, api.json)
             }
+        }.also { result ->
+            val collection = (result as? CollectionEntryResult.Loaded)?.entry as? CollectionEntry.Collection
+            doubt.onListed(hasHidden = collection?.isHidden == true)
         }
 }
 
@@ -93,4 +105,5 @@ internal fun Collection.toDomain() = CollectionEntry.Collection(
     newestImages = newestImages.take(CollectionEntry.PREVIEWS).map { it.id },
     sectionCount = sectionCount?.toInt() ?: 0,
     imagesOutsideSections = imagesOutsideSections ?: imageCount,
+    isHidden = hidden == true,
 )

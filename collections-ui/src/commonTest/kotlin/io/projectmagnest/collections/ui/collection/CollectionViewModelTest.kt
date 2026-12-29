@@ -1,5 +1,7 @@
 package io.projectmagnest.collections.ui.collection
 
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.ChangedContent
@@ -148,4 +150,61 @@ class CollectionViewModelTest {
         assertEquals(listOf(listOf("i0", "i2") to NamedCollection("c1", "Name 1")), interactor.takenOut)
         assertFalse(vm.selection.state.value.isActive)
     }
+
+    // region hiding (MOB-LIB-15)
+
+    private fun hidden(isHidden: Boolean) = collection(1).copy(isHidden = isHidden)
+
+    private fun opened(isHidden: Boolean): CollectionViewModel {
+        interactor.entries["c1"] = CollectionEntryResult.Loaded(hidden(isHidden))
+        return vm().also { interactor.answerImages(0..2) }
+    }
+
+    @Test
+    fun `a collection is hidden at once and the page says so when it is done`() = runMainTest {
+        val vm = opened(isHidden = false)
+        assertEquals(false, vm.uiState.value.menu?.isHidden)
+
+        vm.onHiddenChanged(true)
+        vm.onHiddenChanged(true)
+        assertEquals(listOf(Triple(NamedCollection("c1", "Name 1"), true, false)), interactor.hidings.toList(), "a second tap does nothing")
+        assertEquals(false, vm.uiState.value.header?.isHidden)
+        assertEquals(false, vm.uiState.value.menu?.canChange)
+        interactor.hiding.complete(true)
+
+        assertEquals(true, vm.uiState.value.header?.isHidden)
+        assertEquals(true, vm.uiState.value.menu?.isHidden)
+        assertEquals(listOf(0, 1, 2), vm.shown, "its images are shown here as before")
+    }
+
+    @Test
+    fun `hiding that was not done changes nothing on the page`() = runMainTest {
+        val vm = opened(isHidden = false)
+        vm.onHiddenChanged(true)
+        interactor.hiding.complete(false)
+
+        assertEquals(false, vm.uiState.value.header?.isHidden)
+        assertEquals(true, vm.uiState.value.menu?.canChange)
+    }
+
+    @Test
+    fun `without a connection hiding is greyed out`() = runMainTest {
+        val vm = opened(isHidden = true)
+        interactor.canEdit.value = false
+        assertEquals(true, vm.uiState.value.header?.isHidden)
+        assertEquals(false, vm.uiState.value.menu?.canChange)
+
+        vm.onHiddenChanged(false)
+        assertEquals(emptyList(), interactor.hidings.toList())
+    }
+
+    @Test
+    fun `an older server offers no hiding`() = runMainTest {
+        interactor.knowsSections.value = false
+        val vm = opened(isHidden = false)
+        assertNull(vm.uiState.value.menu?.isHidden)
+        assertNotNull(vm.uiState.value.menu)
+    }
+
+    // endregion
 }

@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.apiclient.apis.HiddenCollectionsApi
+import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.PlaceInCollection
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -22,18 +24,21 @@ interface CollectionCalls {
     suspend fun update(id: String, texts: CollectionTexts): EditAnswer<CollectionEntry.Collection>
     suspend fun trash(id: String): EditAnswer<Unit>
     suspend fun restore(id: String): EditAnswer<CollectionEntry.Collection>
+
+    /** Answers how many images left the library, or came back. */
+    suspend fun setHidden(id: String, isHidden: Boolean): EditAnswer<Long>
     suspend fun add(id: String, images: Map<String, PlaceInCollection?>): EditAnswer<Unit>
     suspend fun remove(id: String, images: List<String>): EditAnswer<Map<String, PlaceInCollection?>>
 }
 
 @Inject
 @ContributesBinding(AppScope::class)
-class ApiCollectionCalls internal constructor(private val api: ApiClient) : CollectionCalls {
+class ApiCollectionCalls internal constructor(private val api: ApiClient, private val doubt: LibraryDoubt) : CollectionCalls {
 
     override suspend fun names(): List<NamedCollection>? = api.exchange(onFailure = { null }) { server ->
         val answer = CollectionsApi(server.baseUrl, this).listCollectionNames()
-        if (answer.success) answer.body().map { NamedCollection(it.id, it.name) } else null
-    }
+        if (answer.success) answer.body().map { NamedCollection(it.id, it.name, it.hidden == true) } else null
+    }.also { names -> if (names != null) doubt.onListed(names.any { it.isHidden }, isAll = true) }
 
     override suspend fun create(texts: CollectionTexts) = edit({ createCollection(texts.toDto()) }) { it.toDomain() }
 
@@ -42,6 +47,13 @@ class ApiCollectionCalls internal constructor(private val api: ApiClient) : Coll
     override suspend fun trash(id: String) = edit({ trashCollection(id) }) { }
 
     override suspend fun restore(id: String) = edit({ restoreCollection(id) }) { it.toDomain() }
+
+    override suspend fun setHidden(id: String, isHidden: Boolean): EditAnswer<Long> =
+        api.exchange(onFailure = { EditAnswer.Lost }) { server ->
+            val calls = HiddenCollectionsApi(server.baseUrl, this)
+            val answer = if (isHidden) calls.hideCollection(id) else calls.showCollection(id)
+            answer.response.toEditAnswer(api.json) { answer.body().images }
+        }
 
     override suspend fun add(id: String, images: Map<String, PlaceInCollection?>) =
         edit({ addToCollection(id, additionsOf(images)) }) { }

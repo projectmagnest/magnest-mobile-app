@@ -29,6 +29,11 @@ the message brings it back with its images, for 8 seconds.
 "Move to section" sorts images: one from the [item view](item-view.md), any number from a selection. They leave the section they were in and
 stay in the collection. "Undo" puts each one back where it was.
 
+"Hide from library" in the "…" menu of a collection takes its images out of the library, for collections such as memes. The collection keeps its
+place in the list, with "Hidden" behind its name and dimmed previews; its page says so too, with "Show" to bring the images back. An image that is
+also in a collection that is shown stays in the library. A message says how many images left, with "Undo" for 8 seconds. Wherever a collection
+is chosen, "Hidden" stands behind its name. Unsorted cannot be hidden, and a server older than 0.1.0-alpha.4 does not offer it.
+
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
 trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
 
@@ -77,6 +82,11 @@ The images of a collection need the server. Without it, the name and the number 
 | 32 | Afterwards | "3 images moved to “Lakes”." with "Undo", which returns each image to the section it was in, also if they came from different ones | `DefaultEditActionsTest`, `DefaultSectionEditorTest` |
 | 33 | An image left the collection, or the section was deleted meanwhile | The images are counted, the rest is moved. A deleted section takes none, and "Undo" into a deleted section leaves the images in none; both are said | `DefaultEditActionsTest` |
 | 34 | "Remove from this collection" on the page of a section, then "Undo" | The image is in its section again | `ApiEditCallsTest`, by hand |
+| 35 | "Hide from library" | No question. "“Memes” is hidden. 12 images left the library." with "Undo". If all of them are also in collections that are shown: "… so they stay in the library." | `DefaultEditActionsTest`, `CollectionViewModelTest` |
+| 36 | "Show in library", in the menu or beside the line on the page | "“Memes” is shown in the library again, with 12 images.", without "Undo" | `DefaultEditActionsTest`, `CollectionViewModelTest` |
+| 37 | The answer to hiding is lost | The app looks at the collection before it says anything; how many images left is then not known and not said | `DefaultCollectionEditorTest`, `DefaultEditActionsTest` |
+| 38 | Without a connection | "Hidden" is still there; the menu's entry and "Show" are grey | `DefaultCollectionsInteractorTest`, `CollectionViewModelTest` |
+| 39 | An older server | Neither the menu's entry nor the label | `CollectionViewModelTest` |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.
@@ -90,7 +100,8 @@ their column after a change, because the grid places them by itself.
 4. `EditActions` (`:content`) trashes and undoes in the scope of the app, so the message outlives the screen; the host shows it (`EditMessages`).
 5. The page of a section is a `CollectionViewModel` with a `sectionId`. `ImageGrid` says which images a page shows: `Collection`,
    `OutsideSections` or `Section`; `SectionLists` (`:content`) reads all sections of a collection.
-6. `CollectionsKeeper` writes every first page and deletes what belongs to another owner, from app start.
+6. Which images are hidden, only the server decides. What the phone keeps of the library meanwhile: see [the library](library.md), Part 3.
+7. `CollectionsKeeper` writes every first page and deletes what belongs to another owner, from app start.
 
 | Area | Test class |
 |---|---|
@@ -101,4 +112,5 @@ their column after a change, because the grid places them by itself.
 | Sections | `CollectionSectionsTest`, `ApiSectionListsTest`, `ImageRouteTest` |
 | Creating and changing | `CollectionFormTest`, `DefaultCollectionEditorTest`, `SectionFormTest`, `DefaultSectionEditorTest` |
 | Trash and "Undo" | `DefaultEditActionsTest` |
+| Hiding and showing | `DefaultCollectionEditorTest`, `DefaultEditActionsTest`, `CollectionViewModelTest` |
 | What stays and what is deleted | `DefaultCollectionsInteractorTest` |

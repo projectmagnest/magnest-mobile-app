@@ -8,6 +8,7 @@ updated with the code.
 | Always true | |
 |---|---|
 | Newest first | The same images as in the web app |
+| Without hidden ones | Images that are only in [hidden collections](collections.md) are not here, also not without a connection |
 | Images keep their proportions | Two columns on a phone; each image goes into the shorter one. Only extremely tall or wide images are cropped, to 1:2 and 2:1 |
 | The app is not empty without a server | The newest 300 images and their previews stay on the phone |
 | Only the user's own | Signing out, or another user, removes what is kept. It is never part of a backup |
@@ -46,6 +47,8 @@ leads to the Library, and from there out of the app.
 | 12 | The server is reached again | The list is loaded again as far as the user has scrolled, replaced in one go, and missing previews appear. Beyond 1000 images the reload waits until the user scrolls up | `LibraryViewModelTest` |
 | 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
 | 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
+| 34 | A collection was hidden or shown again | The images leave or come back, and the user keeps their place, also beyond 1000 images. If the server does not answer then, the old list goes | `LiveListTest`, `LibraryViewModelTest`, by hand |
+| 35 | The connection is lost, or the app is closed, right after hiding | The library is empty and says why: some of the kept images may be hidden by now. They appear as soon as the server has answered | `LibraryDoubtTest`, `LibraryKeeperTest`, `LibraryViewModelTest` |
 
 A tap on an image opens the [item view](item-view.md).
 
@@ -85,8 +88,10 @@ its upload, and while another image uses it. An image without a title is read ou
 2. A loaded first page makes `LibraryKeeper` load the newest 300 (3 requests), write them, and give their previews to `KeptImages`.
 3. `LibraryKeeper` runs from app start and deletes everything that does not belong to the current owner. The owner is the server and the
    user, never the address.
-
-4. `CompressionRuns` (`:content`) starts the runs and asks how they go. The server does not say which images a run is about: for a run this
+4. `LibraryDoubt` (`:content`) writes a mark to the phone before a request that may hide images: hiding a collection, and for users with
+   hidden collections also adding, removing and the trash. While it is there, `kept(owner)` gives no images. It goes when `LibraryKeeper` has
+   kept a list that was asked for afterwards.
+5. `CompressionRuns` (`:content`) starts the runs and asks how they go. The server does not say which images a run is about: for a run this
    phone did not start, all image files kept on the phone are deleted (PRJ-DATA-11).
 
 | Area | Test class |
@@ -94,6 +99,7 @@ its upload, and while another image uses it. An image without a title is read ou
 | Compressing a selection | `CompressionRunsTest`, `DefaultEditActionsTest` |
 | Screen states | `LibraryViewModelTest` |
 | Columns and cropping | `MagnestImageGridTest` |
+| What is kept after hiding | `LibraryDoubtTest`, `LibraryKeeperTest`, `DefaultLibraryInteractorTest` |
 | When a list is loaded again | `LiveListTest`, `DefaultContentSessionTest` |
 | What stays and what is deleted | `LibraryKeeperTest`, `KeptLibraryTest` |
 | Files outside of backups | `NoBackupFilesTest` |

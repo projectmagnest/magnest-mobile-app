@@ -1,6 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
-import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.named
 import io.projectmagnest.content.NamedSection
 import io.projectmagnest.editing.SectionChooser
 import io.projectmagnest.editing.SectionChooserIntents
@@ -96,6 +96,7 @@ class CollectionViewModel(
         val canEdit: Boolean = false,
         val isMovingToTrash: Boolean = false,
         val isTrashed: Boolean = false,
+        val isChangingHidden: Boolean = false,
     ) : ViewModelState
 
     /** `null`: the route without an id is that of Unsorted. */
@@ -142,7 +143,7 @@ class CollectionViewModel(
         interactor,
         interactor,
         interactor,
-        openCollection = { (mState.value.entry as? CollectionEntry.Collection)?.let { NamedCollection(it.id, it.name) } },
+        openCollection = { (mState.value.entry as? CollectionEntry.Collection)?.named },
     )
     override val selection: SelectionContract = selecting
 
@@ -156,7 +157,7 @@ class CollectionViewModel(
         val collection = mState.value.entry as? CollectionEntry.Collection ?: return
         val selected = selecting.state.value.takeIf { it.canAct } ?: return
         // All of them are from the same grid.
-        choosing.open(NamedCollection(collection.id, collection.name), selected.ids.size, sectionId)
+        choosing.open(collection.named, selected.ids.size, sectionId)
     }
 
     override val uiState: StateFlow<CollectionUxState> = combine(
@@ -277,6 +278,19 @@ class CollectionViewModel(
         if (mState.value.canChange) editing.open(collection.id, collection.texts)
     }
 
+    override fun onHiddenChanged(isHidden: Boolean) {
+        val collection = mState.value.entry as? CollectionEntry.Collection ?: return
+        if (!mState.value.canChange || collection.isHidden == isHidden) return
+        mState.upd { copy(isChangingHidden = true) }
+        viewModelScope.launch {
+            val isDone = interactor.setCollectionHidden(collection.named, isHidden, isEmpty = collection.imageCount == 0L)
+            mState.upd {
+                val now = entry as? CollectionEntry.Collection
+                copy(isChangingHidden = false, entry = if (isDone && now != null) now.copy(isHidden = isHidden) else entry)
+            }
+        }
+    }
+
     override fun onMoveToTrash() {
         val collection = mState.value.entry as? CollectionEntry.Collection ?: return
         if (!mState.value.canChange) return
@@ -340,7 +354,7 @@ class CollectionViewModel(
     override fun onSectionFormKept() = sectionEditing.onSectionFormKept()
     override fun onSectionFormDiscarded() = sectionEditing.onSectionFormDiscarded()
 
-    private val State.canChange get() = canEdit && isEntryNew && !isMovingToTrash
+    private val State.canChange get() = canEdit && isEntryNew && !isMovingToTrash && !isChangingHidden
 
     override fun onOpen() {
         val state = mState.value
@@ -393,6 +407,8 @@ class CollectionViewModel(
                     state.canChange,
                     (body as? CollectionBody.Content)?.tiles?.isNotEmpty() == true,
                     hasSections = state.grid is ImageGrid.OutsideSections,
+                    // Known since the same version of the server.
+                    isHidden = (state.entry as? CollectionEntry.Collection)?.isHidden?.takeIf { state.grid is ImageGrid.OutsideSections },
                 )
             },
             form = form,
@@ -473,6 +489,7 @@ class CollectionViewModel(
         imageCount = imageCount.toCount(),
         description = (this as? CollectionEntry.Collection)?.description,
         sectionCount = (this as? CollectionEntry.Collection)?.sectionCount ?: 0,
+        isHidden = (this as? CollectionEntry.Collection)?.isHidden == true,
     )
 
     private companion object {

@@ -2,7 +2,8 @@ package io.projectmagnest.saving.domain.choices
 
 import io.projectmagnest.uploadqueue.SaveQuality
 
-data class SaveCollection(val id: String, val name: String)
+/** @param isHidden what is saved into it does not appear in the library (CORE-HID-5). */
+data class SaveCollection(val id: String, val name: String, val isHidden: Boolean = false)
 
 data class SaveSection(val id: String, val name: String)
 

@@ -39,7 +39,7 @@ data class LiveListState<out T, out F>(
 /**
  * A paged list of the server that is loaded again every time the server is reached again (MOB-CONN-8), and after a change ([reload]). A
  * user who is further down keeps their place: the list is loaded again as far as they are and replaced in one go. Only beyond
- * [MAX_RELOADED] rows the reload waits until they come back up.
+ * [MAX_RELOADED] rows the reload waits until they come back up, unless the old rows must not stay ([replace]).
  *
  * Call everything from [scope]'s dispatcher, like [Pager].
  *
@@ -52,7 +52,15 @@ class LiveList<K : Any, T : Any, F : Any>(
     itemKey: (T) -> Any,
     private val rowsBesides: () -> Int = { 0 },
 ) {
-    private data class Flags(val isPulled: Boolean = false, val isNoticeSeen: Boolean = false, val contact: ServerContact? = null)
+    /** What is still loaded from before [replace]. */
+    private enum class OldRows { Fine, StayForNow, Dropped }
+
+    private data class Flags(
+        val isPulled: Boolean = false,
+        val isNoticeSeen: Boolean = false,
+        val contact: ServerContact? = null,
+        val oldRows: OldRows = OldRows.Fine,
+    )
 
     private val flags = MutableStateFlow(Flags())
     private val pager = Pager(scope, config, source, itemKey)
@@ -69,7 +77,8 @@ class LiveList<K : Any, T : Any, F : Any>(
 
     private fun toState(flags: Flags, paging: PagingState<T, F>) =
         LiveListState(
-            paging,
+            // Without its rows it is not a list that was loaded to its end: that would look like an empty one.
+            if (flags.hides(paging)) paging.copy(items = emptyList(), endReached = false) else paging,
             flags.isPulled,
             flags.isNoticeSeen,
             flags.contact,
@@ -78,16 +87,25 @@ class LiveList<K : Any, T : Any, F : Any>(
             },
         )
 
+    private fun Flags.hides(paging: PagingState<T, F>) =
+        oldRows == OldRows.Dropped || (oldRows == OldRows.StayForNow && paging.refreshFailure != null)
+
     private fun has(index: Int, paging: PagingState<T, F>) =
         maxOf(paging.items.size, rowsBesides()) > index || paging.endReached || paging.appendFailure != null
 
     init {
         scope.launch {
             pager.state.collect { paging ->
+                onLoaded(paging)
                 val index = wanted ?: return@collect
                 if (has(index, paging)) wanted = null else pager.onLastVisibleIndex(index)
             }
         }
+    }
+
+    private fun onLoaded(paging: PagingState<T, F>) {
+        if (flags.value.oldRows == OldRows.Fine || paging.isRefreshing) return
+        flags.update { it.copy(oldRows = if (paging.refreshFailure == null) OldRows.Fine else OldRows.Dropped) }
     }
 
     /**
@@ -123,13 +141,23 @@ class LiveList<K : Any, T : Any, F : Any>(
     /** Something in the list changed on the server. Does nothing before the first [show]. */
     fun reload() {
         val rows = lastVisibleIndex.coerceAtMost(pager.state.value.items.lastIndex) + 1
-        isReloadWaiting = rows > MAX_RELOADED
+        isReloadWaiting = rows > MAX_RELOADED && flags.value.oldRows == OldRows.Fine
         if (isReloadWaiting) {
             pager.retry()
         } else {
             flags.update { it.copy(isPulled = false, isNoticeSeen = false) }
             pager.reloadInPlace(maxOf(rows, wanted?.plus(1) ?: 0))
         }
+    }
+
+    /**
+     * The list may contain what must no longer be shown, and only the server knows what. Loads it again as far as the user is, however far
+     * that is. The old rows stay until then, so nothing jumps; if the server does not answer, they go. Does nothing before the first [show].
+     */
+    fun replace() {
+        if (!isShown) return
+        flags.update { if (it.oldRows == OldRows.Dropped) it else it.copy(oldRows = OldRows.StayForNow) }
+        reload()
     }
 
     /** The user pulled the list down. */

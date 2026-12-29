@@ -115,6 +115,7 @@ internal class FakeItemInteractor : ItemInteractor {
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
 
     var change: (ImageDetails) -> ImageDetails = { it }
@@ -190,6 +191,7 @@ internal class FakeItemInteractor : ItemInteractor {
     override suspend fun sections(collectionId: String) = sections
 
     override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override fun onNoticeAction(number: Long) = Unit
     override fun onNoticeSeen(number: Long) = Unit

@@ -1,5 +1,7 @@
 package io.projectmagnest.library.domain.kept
 
+import kotlinx.coroutines.flow.first
+import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.mediumPreviewUrl
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -47,6 +49,7 @@ class LibraryKeeper internal constructor(
     private val kept: KeptLibrary,
     private val images: KeptImages,
     private val changes: ContentChanges,
+    private val doubt: LibraryDoubt,
     private val files: FileUrlResolver,
     @param:LibraryScope private val scope: CoroutineScope,
 ) : StartupTask {
@@ -62,6 +65,7 @@ class LibraryKeeper internal constructor(
                 .distinctUntilChanged()
                 // Cancels a renewal for the previous owner before anything of theirs is deleted.
                 .collectLatest { owner ->
+                    doubt.deleteAllBut(owner)
                     if (kept.deleteAllBut(owner)) {
                         Reporter.debug("the kept library of another owner was deleted", where = logTag)
                         images.clear()
@@ -85,17 +89,23 @@ class LibraryKeeper internal constructor(
     internal fun renew() = renewals.update { it + 1 }
 
     private suspend fun renewFor(owner: SessionOwner) {
+        val mark = doubt.mark()
         val newest = mutableListOf<ServerImage>()
         var cursor: String? = null
         do {
             val page = lists.page(ImageGrid.Library, cursor, PAGE_SIZE) as? ListPageResult.Loaded ?: return
             newest += page.items
-            // The first time, something is better than nothing. Later, a complete older list is better than a short new one.
-            if (cursor == null && kept.isEmpty(owner)) kept.write(owner, newest.toList())
+            // The first time, something is better than nothing. Later, a complete older list is better than a short new one, unless it may
+            // show what is hidden by now.
+            if (cursor == null && (kept.isEmpty(owner) || doubt.isOpen(owner).first())) {
+                kept.write(owner, newest.toList())
+                doubt.settle(owner, mark)
+            }
             cursor = page.next?.takeIf { it != cursor && page.items.isNotEmpty() }
         } while (cursor != null && newest.size < MAX_IMAGES)
         val complete = newest.distinctBy { it.id }.filter { it.id !in changes.state.value.gone }.take(MAX_IMAGES)
         kept.write(owner, complete)
+        doubt.settle(owner, mark)
         images.keep(complete.mapNotNull { files.smallPreviewUrl(it.id) })
     }
 

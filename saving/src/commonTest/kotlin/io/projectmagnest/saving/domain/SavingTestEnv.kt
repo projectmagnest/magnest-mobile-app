@@ -79,6 +79,7 @@ internal class FakeCollectionEditor : CollectionEditor {
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")

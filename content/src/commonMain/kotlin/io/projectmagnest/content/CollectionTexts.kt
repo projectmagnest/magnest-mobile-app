@@ -1,7 +1,7 @@
 package io.projectmagnest.content
 
-/** @param id on the server. */
-data class NamedCollection(val id: String, val name: String)
+/** @param id on the server. @param isHidden as far as the app knows. */
+data class NamedCollection(val id: String, val name: String, val isHidden: Boolean = false)
 
 /** What the user wrote about a collection. An empty description means none. */
 data class CollectionTexts(val name: String = "", val description: String = "") {
@@ -28,6 +28,8 @@ enum class CollectionField(val limit: Int) {
 
     fun isTooLong(text: String): Boolean = text.trim().characterCount() > limit
 }
+
+val CollectionEntry.Collection.named: NamedCollection get() = NamedCollection(id, name, isHidden)
 
 val CollectionEntry.Collection.texts: CollectionTexts get() = CollectionTexts(name, description.orEmpty())
 

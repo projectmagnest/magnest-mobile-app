@@ -1,5 +1,14 @@
 package io.projectmagnest.editing
 
+import io.projectmagnest.editing.resources.editing_show_unknown
+import io.projectmagnest.editing.resources.editing_hide_unknown
+import io.projectmagnest.editing.resources.editing_show_failed
+import io.projectmagnest.editing.resources.editing_hide_failed
+import io.projectmagnest.editing.resources.editing_shown_unknown_count
+import io.projectmagnest.editing.resources.editing_shown_done
+import io.projectmagnest.editing.resources.editing_hidden_unknown_count
+import io.projectmagnest.editing.resources.editing_hidden_none
+import io.projectmagnest.editing.resources.editing_hidden_done
 import io.projectmagnest.editing.resources.editing_compressing_partly
 import io.projectmagnest.editing.resources.editing_compress_summary
 import io.projectmagnest.editing.resources.editing_compressing
@@ -154,6 +163,8 @@ private fun ShownNotice.toMessage(): BottomMessageData {
             val text = if (isSame) Res.string.editing_collection_restored else Res.string.editing_collection_restored_as
             BottomMessageData(number, stringResource(text, notice.name))
         }
+        is EditNotice.CollectionHidden -> BottomMessageData(number, notice.text(), undo)
+        is EditNotice.CollectionShown -> BottomMessageData(number, notice.text())
         is EditNotice.SectionDeleted -> BottomMessageData(number, notice.text(), undo)
         is EditNotice.SectionRestored -> {
             val isSame = notice.name == notice.oldName
@@ -257,13 +268,25 @@ private fun ShownNotice.toMessage(): BottomMessageData {
 private fun counted(text: PluralStringResource, count: Int) = pluralStringResource(text, count, count)
 
 @Composable
-private fun EditNotice.SectionDeleted.text(): String {
-    val count = imagesBack?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
-    return when (count) {
-        null -> stringResource(Res.string.editing_section_deleted_unknown, section.name)
-        0 -> stringResource(Res.string.editing_section_deleted_empty, section.name)
-        else -> pluralStringResource(Res.plurals.editing_section_deleted, count, section.name, count)
-    }
+private fun EditNotice.CollectionHidden.text(): String = when (val count = images?.toCount()) {
+    null -> stringResource(Res.string.editing_hidden_unknown_count, collection.name)
+    0 -> stringResource(Res.string.editing_hidden_none, collection.name)
+    else -> pluralStringResource(Res.plurals.editing_hidden_done, count, collection.name, count)
+}
+
+@Composable
+private fun EditNotice.CollectionShown.text(): String = when (val count = images?.toCount()) {
+    null, 0 -> stringResource(Res.string.editing_shown_unknown_count, name)
+    else -> pluralStringResource(Res.plurals.editing_shown_done, count, name, count)
+}
+
+private fun Long.toCount() = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+@Composable
+private fun EditNotice.SectionDeleted.text(): String = when (val count = imagesBack?.toCount()) {
+    null -> stringResource(Res.string.editing_section_deleted_unknown, section.name)
+    0 -> stringResource(Res.string.editing_section_deleted_empty, section.name)
+    else -> pluralStringResource(Res.plurals.editing_section_deleted, count, section.name, count)
 }
 
 @Composable
@@ -313,6 +336,12 @@ private val TakeOutTexts = NotDoneTexts(Res.plurals.editing_images_take_out_fail
 private fun EditNotice.NotDone.text(): String = when (val action = action) {
     is EditAction.TrashCollection -> collectionText(action.name, isTrash = true)
     is EditAction.RestoreCollection -> collectionText(action.name, isTrash = false)
+    is EditAction.SetHidden -> if (reason.isKnown) {
+        val failed = if (action.isHidden) Res.string.editing_hide_failed else Res.string.editing_show_failed
+        listOfNotNull(stringResource(failed, action.collection.name), reason.why()).joinToString(" ")
+    } else {
+        stringResource(if (action.isHidden) Res.string.editing_hide_unknown else Res.string.editing_show_unknown, action.collection.name)
+    }
     is EditAction.DeleteSection -> if (reason.isKnown) {
         listOfNotNull(stringResource(Res.string.editing_section_delete_failed, action.section.name), reason.why()).joinToString(" ")
     } else {

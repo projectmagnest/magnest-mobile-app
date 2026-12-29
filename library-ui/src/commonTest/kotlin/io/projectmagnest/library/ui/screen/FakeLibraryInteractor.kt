@@ -1,5 +1,7 @@
 package io.projectmagnest.library.ui.screen
 
+import kotlinx.coroutines.flow.combine
+import io.projectmagnest.library.domain.KeptImagesOfLibrary
 import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.ShownNotice
@@ -27,6 +29,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
 
     override val source = MutableStateFlow<ContentSource?>(Alex)
     val keptImages = MutableStateFlow(emptyList<ServerImage>())
+    val isInDoubt = MutableStateFlow(false)
     val loads = mutableListOf<Pair<String?, CompletableDeferred<ListPageResult<ServerImage>>>>()
 
     override val contact = MutableStateFlow(ServerContact(times = 1))
@@ -47,7 +50,8 @@ internal class FakeLibraryInteractor : LibraryInteractor {
         contact.value = ServerContact(contact.value.times + 1)
     }
 
-    override fun kept(owner: SessionOwner) = keptImages
+    override fun kept(owner: SessionOwner) =
+        combine(keptImages, isInDoubt) { images, isInDoubt -> KeptImagesOfLibrary(if (isInDoubt) emptyList() else images, isInDoubt) }
 
     override suspend fun loadPage(cursor: String?, size: Int): ListPageResult<ServerImage> {
         val answer = CompletableDeferred<ListPageResult<ServerImage>>()
@@ -78,6 +82,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
@@ -89,6 +94,7 @@ internal class FakeLibraryInteractor : LibraryInteractor {
         onProgress: (Int) -> Unit,
     ) = error("not used")
     override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
     override val running = MutableStateFlow<RunningCompression?>(null)

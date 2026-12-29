@@ -140,11 +140,14 @@ fun CollectionPickerList(
             LazyColumn(Modifier.heightIn(max = dimens.listInSheet).then(if (isMultiple) Modifier else Modifier.selectableGroup())) {
                 items(picker.rows, key = { it.id.orEmpty() }) { row ->
                     val name = row.name ?: stringResource(words.nullRow)
+                    val tag = if (row.isHidden) hiddenTag() else null
                     if (isMultiple) {
-                        MagnestCheckRow(name, row.isSelected, { actions.onPicked(row.id) }, isEnabled = isEnabled, isBusy = row.isBusy)
+                        MagnestCheckRow(name, row.isSelected, {
+                            actions.onPicked(row.id)
+                        }, isEnabled = isEnabled, isBusy = row.isBusy, tag = tag)
                     } else {
                         val now = if (row.isNow) stringResource(Res.string.editing_sections_now) else null
-                        MagnestRadioRow(name, row.isSelected, { actions.onPicked(row.id) }, note = now)
+                        MagnestRadioRow(name, row.isSelected, { actions.onPicked(row.id) }, note = now, tag = tag)
                     }
                 }
             }
@@ -235,7 +238,7 @@ val NameProblem.text: StringResource
 private fun CollectionPickerListPreview() = MagnestTheme {
     CollectionPickerList(
         CollectionPicker(
-            rows = listOf(CollectionRow("a", "Mountains", true), CollectionRow("b", "Night skies", false, isBusy = true)),
+            rows = listOf(CollectionRow("a", "Mountains", true), CollectionRow("b", "Night skies", false, isBusy = true, isHidden = true)),
             newCollection = NewCollectionField("Mountains", NewCollectionProblem.Name(NameProblem.TAKEN)),
         ),
         CollectionPickerActions(),

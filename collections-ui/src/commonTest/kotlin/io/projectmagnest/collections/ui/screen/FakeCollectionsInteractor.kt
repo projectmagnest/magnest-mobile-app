@@ -110,6 +110,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = answered(id, mine)
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) =
         CompletableDeferred<SaveCollectionResult>().also { checks += it }.await()
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = restoring
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
@@ -120,6 +121,14 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit): Set<String> {
         takenOut += ids to collection
         return ids.toSet()
+    }
+
+    /** What was asked, and whether it is done, answered by the test. */
+    val hidings = mutableListOf<Triple<NamedCollection, Boolean, Boolean>>()
+    var hiding = CompletableDeferred<Boolean>()
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean): Boolean {
+        hidings += Triple(collection, isHidden, isEmpty)
+        return hiding.await()
     }
     override suspend fun moveCollectionToTrash(id: String, name: String): Boolean {
         trashed += name

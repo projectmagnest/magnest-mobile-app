@@ -155,7 +155,7 @@ class SectionFormTest {
         vm.onDeleteSection("s1")
         assertNull(vm.form)
         assertEquals(emptyList(), interactor.sectionEdits)
-        assertEquals(CollectionMenu(canChange = false, hasSections = true), vm.uiState.value.menu)
+        assertEquals(CollectionMenu(canChange = false, hasSections = true, isHidden = false), vm.uiState.value.menu)
 
         val page = sectionPage()
         assertEquals(CollectionMenu(canChange = false, kind = PageKind.Section), page.uiState.value.menu)

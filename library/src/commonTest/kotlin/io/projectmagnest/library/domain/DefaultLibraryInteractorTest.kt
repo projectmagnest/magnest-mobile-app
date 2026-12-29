@@ -1,5 +1,6 @@
 package io.projectmagnest.library.domain
 
+import io.projectmagnest.content.LibraryDoubt
 import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.CompressActions
@@ -42,16 +43,21 @@ class DefaultLibraryInteractorTest {
         override fun findServer() = Unit
     }
 
+    private lateinit var doubt: LibraryDoubt
+
     private fun TestScope.interactor(): DefaultLibraryInteractor {
         val files = FileUrlResolver(FilesConfig("api/v1/items/"), FakeServers())
+        val auth = FakeAuth(Alex.signedIn())
         val kept = KeptLibrary(FakeLocalFiles(), Json)
+        doubt = LibraryDoubt(auth, ContentChanges(), FakeLocalFiles(), Json)
         val lists = FakeImageLists(total = 60)
-        val keeper = LibraryKeeper(FakeAuth(Alex.signedIn()), lists, kept, FakeKeptImages(), ContentChanges(), files, backgroundScope)
+        val keeper = LibraryKeeper(auth, lists, kept, FakeKeptImages(), ContentChanges(), doubt, files, backgroundScope)
         keeper.start()
         return DefaultLibraryInteractor(
             lists,
             kept,
             keeper,
+            doubt,
             files,
             OpenedGridHolder(),
             session,
@@ -68,12 +74,26 @@ class DefaultLibraryInteractorTest {
         val interactor = interactor()
         interactor.loadPage("50", 50)
         runCurrent()
-        assertEquals(emptyList(), interactor.kept(Alex).first())
+        assertEquals(KeptImagesOfLibrary(), interactor.kept(Alex).first())
 
         interactor.loadPage(null, 50)
         runCurrent()
 
-        assertEquals(List(60, ::image), interactor.kept(Alex).first())
+        assertEquals(KeptImagesOfLibrary(List(60, ::image)), interactor.kept(Alex).first())
+    }
+
+    /** MOB-LIB-15. */
+    @Test
+    fun `after hiding nothing kept is shown until the server has listed the library`() = runTest {
+        val interactor = interactor()
+        interactor.loadPage(null, 50)
+        runCurrent()
+        doubt.during(isCertain = true, isUndone = { false }) { }
+        assertEquals(KeptImagesOfLibrary(isInDoubt = true), interactor.kept(Alex).first())
+
+        interactor.loadPage(null, 50)
+        runCurrent()
+        assertEquals(KeptImagesOfLibrary(List(60, ::image)), interactor.kept(Alex).first())
     }
 
     /** MOB-IMG-12. */
@@ -104,10 +124,12 @@ private object NoEdits : CollectionEditor, EditActions, CompressActions {
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
+    override suspend fun setHidden(id: String, isHidden: Boolean) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
     override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
+    override suspend fun setCollectionHidden(collection: NamedCollection, isHidden: Boolean, isEmpty: Boolean) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
