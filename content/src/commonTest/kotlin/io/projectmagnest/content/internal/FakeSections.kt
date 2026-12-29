@@ -63,6 +63,20 @@ internal class FakeSections : SectionCalls, SectionLists {
         section.copy(name = if (isTaken) "${section.name} 2" else section.name).also { sections[id] = it }
     }
 
+    /** The images of the collection, and the section each one is in. */
+    val places = mutableMapOf<String, String?>()
+
+    /** How many images came with each request. */
+    val moves = mutableListOf<Int>()
+
+    override suspend fun place(collectionId: String, places: Map<String, String?>): EditAnswer<Map<String, String?>> {
+        moves += places.size
+        return change(places.values.all { it == null || it in sections }) {
+            val known = places.filterKeys { it in this.places }
+            known.mapValues { this.places[it.key] }.also { this.places += known }
+        }
+    }
+
     override suspend fun sections(collectionId: String): SectionsResult = when {
         !canRead -> SectionsResult.Failed(ListFailure.Unavailable)
         isCollectionGone -> SectionsResult.Failed(ListFailure.Gone)

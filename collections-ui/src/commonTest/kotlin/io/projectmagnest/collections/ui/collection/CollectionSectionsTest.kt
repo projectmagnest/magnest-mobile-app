@@ -1,5 +1,8 @@
 package io.projectmagnest.collections.ui.collection
 
+import kotlin.test.assertFalse
+import io.projectmagnest.editing.SelectionWork
+import io.projectmagnest.content.NamedCollection
 import androidx.lifecycle.SavedStateHandle
 import io.projectmagnest.collections.ui.api.CollectionsRoutes
 import io.projectmagnest.collections.ui.screen.FakeCollectionsInteractor
@@ -169,4 +172,41 @@ class CollectionSectionsTest {
 
         assertEquals(CollectionBody.Empty(), vm.body)
     }
+
+    // region CORE-SEC-6
+
+    @Test
+    fun `selected images move to a section of the same collection`() = runMainTest {
+        val vm = sectionVm()
+        interactor.answerImages(1..3)
+        assertTrue(vm.uiState.value.canMoveToSection)
+        vm.selection.onToggled("i1")
+        vm.selection.onToggled("i2")
+        vm.onMoveSelectedToSection()
+        assertEquals("s1", vm.sectionChooser.value?.now)
+        assertEquals(2, vm.sectionChooser.value?.images)
+
+        vm.sectionChooserIntents.onSectionPicked("s2")
+        vm.sectionChooserIntents.onSectionChosen()
+        val asked = interactor.moves.single()
+        assertEquals(listOf("i1", "i2"), asked.ids)
+        assertEquals(NamedCollection("c1", "Name 1"), asked.collection)
+        assertEquals("s2" to "s1", asked.to?.id to asked.from)
+        assertEquals(SelectionWork.Move, vm.selection.state.value.progress?.work)
+
+        asked.answer.complete(setOf("i1", "i2"))
+        assertFalse(vm.selection.state.value.isActive)
+    }
+
+    @Test
+    fun `images move only where there are sections`() = runMainTest {
+        interactor.sections = SectionsResult.Loaded(emptyList())
+        val vm = vm()
+        interactor.answerImages(1..3)
+        assertFalse(vm.uiState.value.canMoveToSection)
+        vm.onOpen()
+        assertFalse(interactor.openedWithSections)
+    }
+
+    // endregion
 }

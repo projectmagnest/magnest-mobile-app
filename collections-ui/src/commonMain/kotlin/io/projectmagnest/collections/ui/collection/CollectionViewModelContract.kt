@@ -1,6 +1,8 @@
 package io.projectmagnest.collections.ui.collection
 
 import io.projectmagnest.content.ImageGrid
+import io.projectmagnest.editing.SectionChooser
+import io.projectmagnest.editing.SectionChooserIntents
 import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.images.ui.ImageTile
 import io.projectmagnest.libcommon.paging.PagingState
@@ -87,6 +89,7 @@ sealed interface CollectionBody {
 
 /**
  * @param id `null` for Unsorted.
+ * @param canMoveToSection the collection has sections.
  * @param section `null`: the page is that of the whole collection.
  * @param grid the images that are shown.
  * @param header of the collection. `null` until something is known, from the phone or the server.
@@ -102,6 +105,7 @@ data class CollectionUxState(
     val form: CollectionForm? = null,
     val sectionForm: SectionForm? = null,
     val isTrashed: Boolean = false,
+    val canMoveToSection: Boolean = false,
     val section: SectionHeader? = null,
     val grid: ImageGrid = ImageGrid.Unsorted,
 )
@@ -126,6 +130,11 @@ interface CollectionViewModelContract : CollectionFormIntents, SectionFormIntent
 
     /** Selecting several images, and what can be done with them. */
     val selection: SelectionContract
+
+    /** The open sheet "Move to section" for the selected images; `null` while it is closed. */
+    val sectionChooser: StateFlow<SectionChooser?>
+    val sectionChooserIntents: SectionChooserIntents
+    fun onMoveSelectedToSection()
 
     fun onRefresh()
 

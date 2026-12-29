@@ -4,8 +4,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 
-/** What a grid shows at the moment the user opens one of its images. @param name of the collection, if it is known. */
-data class OpenedGrid(val grid: ImageGrid, val images: List<ServerImage>, val name: String? = null)
+/** What a grid shows at the moment the user opens one of its images. @param name of the collection or section, if it is known. @param hasSections its collection has some. */
+data class OpenedGrid(val grid: ImageGrid, val images: List<ServerImage>, val name: String? = null, val hasSections: Boolean = false)
 
 /**
  * Hands the opened grid to the item view. Only in memory: a route carries ids, and after the end of the process the item view finds the

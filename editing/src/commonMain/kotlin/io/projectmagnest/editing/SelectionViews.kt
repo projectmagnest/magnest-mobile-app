@@ -6,6 +6,7 @@ import io.projectmagnest.editing.resources.editing_working_compress
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import io.projectmagnest.editing.resources.editing_working_delete
+import io.projectmagnest.editing.resources.editing_working_move
 import io.projectmagnest.editing.resources.editing_working_bring_back
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,16 @@ fun selectImageLabel(): String = stringResource(Res.string.editing_select)
 fun selectImagesMenuItem(isEnabled: Boolean, onClick: () -> Unit) =
     MagnestMenuItem(stringResource(Res.string.editing_select_images), MagnestIcons.CheckSquare, isEnabled = isEnabled, onClick = onClick)
 
+/** Where [selectionStatusBar] has no room for it. */
+@Composable
+fun takeOutSelectedMenuItem(state: SelectionState, selection: SelectionContract) =
+    MagnestMenuItem(
+        stringResource(Res.string.editing_selected_take_out),
+        MagnestIcons.FolderMinus,
+        isEnabled = state.canAct,
+        onClick = selection::onTakeOut,
+    )
+
 @Composable
 fun compressSelectedMenuItem(state: SelectionState, selection: SelectionContract) =
     MagnestMenuItem(
@@ -83,24 +94,30 @@ fun compressSelectedMenuItem(state: SelectionState, selection: SelectionContract
  *
  * @param onMenu opens the screen's menu, which has [compressSelectedMenuItem] meanwhile.
  * @param isInCollection the images can also be taken out of the collection whose page this is.
+ * @param onMoveToSection its collection has sections. Then taking images out is in the menu: [takeOutSelectedMenuItem].
  */
 @Composable
 fun selectionStatusBar(
     state: SelectionState,
     selection: SelectionContract,
     isInCollection: Boolean,
+    onMoveToSection: (() -> Unit)? = null,
     onMenu: () -> Unit,
 ): AppStatusBarConfig? {
     val currentOnMenu by rememberUpdatedState(onMenu)
+    val currentOnMove by rememberUpdatedState(onMoveToSection)
+    val hasSections = onMoveToSection != null
+    val move = moveToSectionLabel()
     val more = stringResource(Res.string.editing_selected_more)
     val add = stringResource(Res.string.editing_selected_add)
     val takeOut = stringResource(Res.string.editing_selected_take_out)
     val trash = stringResource(Res.string.editing_selected_trash)
-    val actions = remember(state.canAct, isInCollection, selection, add, takeOut, trash, more) {
+    val actions = remember(state.canAct, isInCollection, hasSections, selection, add, move, takeOut, trash, more) {
         listOfNotNull(
             StatusBarAction(MagnestIcons.Folder, add, isEnabled = state.canAct, onClick = selection::onChoose),
             StatusBarAction(MagnestIcons.FolderMinus, takeOut, isEnabled = state.canAct, onClick = selection::onTakeOut)
-                .takeIf { isInCollection },
+                .takeIf { isInCollection && !hasSections },
+            StatusBarAction(MagnestIcons.Section, move, isEnabled = state.canAct) { currentOnMove?.invoke() }.takeIf { hasSections },
             StatusBarAction(MagnestIcons.Trash, trash, isEnabled = state.canAct, onClick = selection::onMoveToTrash),
             StatusBarAction(MagnestIcons.More, more, isEnabled = state.canAct) { currentOnMenu() },
         )
@@ -137,6 +154,7 @@ private fun SelectionProgress.text(): String {
     val what = stringResource(
         when (work) {
             SelectionWork.Add -> Res.string.editing_working_add
+            SelectionWork.Move -> Res.string.editing_working_move
             SelectionWork.TakeOut -> Res.string.editing_working_take_out
             SelectionWork.Trash -> Res.string.editing_working_trash
             SelectionWork.BringBack -> Res.string.editing_working_bring_back

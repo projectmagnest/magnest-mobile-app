@@ -226,4 +226,51 @@
     <string name="editing_section_restore_failed">“%1$s” was not put back.</string>
     <string name="editing_section_restore_gone">“%1$s” can no longer be put back. Its images are under Not in a section.</string>
     <string name="editing_section_restore_unknown">The connection was lost, so it is not known yet whether “%1$s” is back.</string>
+    <string name="editing_sections_title">Move to section</string>
+    <plurals name="editing_sections_images">
+        <item quantity="one">%1$d image in %2$s</item>
+        <item quantity="other">%1$d images in %2$s</item>
+    </plurals>
+    <string name="editing_sections_no_section">No section</string>
+    <string name="editing_sections_now">now</string>
+    <string name="editing_sections_search">Search sections</string>
+    <string name="editing_sections_none_found">No section with this name</string>
+    <string name="editing_sections_new">New section</string>
+    <string name="editing_sections_new_name">Name of the new section</string>
+    <string name="editing_sections_new_dismiss">Do not create a section</string>
+    <string name="editing_sections_new_no_answer">The section was not created. Try again, or pick another one.</string>
+    <string name="editing_sections_new_unknown">The connection was lost, so it is not known yet whether the section was created. Try again when your server answers.</string>
+    <string name="editing_sections_name_taken">This collection already has a section with this name.</string>
+    <string name="editing_sections_not_loaded">The sections could not be loaded.</string>
+    <string name="editing_sections_leaving">The new section has not been created yet.</string>
+    <string name="editing_sections_move">Move</string>
+    <string name="editing_sections_cancel">Cancel</string>
+    <string name="editing_section_gone">The section was deleted in the meantime.</string>
+    <string name="editing_working_move">Moving…</string>
+    <plurals name="editing_images_moved">
+        <item quantity="one">Moved to “%2$s”.</item>
+        <item quantity="other">%1$d images moved to “%2$s”.</item>
+    </plurals>
+    <plurals name="editing_images_moved_out">
+        <item quantity="one">Moved to Not in a section.</item>
+        <item quantity="other">%1$d images moved to Not in a section.</item>
+    </plurals>
+    <string name="editing_images_partly_moved">%1$d of %2$d images moved. The others were not.</string>
+    <plurals name="editing_images_move_missing">
+        <item quantity="one">%1$d image is no longer in this collection.</item>
+        <item quantity="other">%1$d images are no longer in this collection.</item>
+    </plurals>
+    <plurals name="editing_images_moved_back">
+        <item quantity="one">The image is back where it was.</item>
+        <item quantity="other">%1$d images are back where they were.</item>
+    </plurals>
+    <plurals name="editing_images_moved_back_section_gone">
+        <item quantity="one">The section was deleted in the meantime. The image is under Not in a section.</item>
+        <item quantity="other">The section was deleted in the meantime. %1$d images are under Not in a section.</item>
+    </plurals>
+    <plurals name="editing_images_move_failed">
+        <item quantity="one">The image was not moved.</item>
+        <item quantity="other">%1$d images were not moved.</item>
+    </plurals>
+    <string name="editing_images_move_unknown">The connection was lost, so it is not known yet whether the images were moved.</string>
 </resources>

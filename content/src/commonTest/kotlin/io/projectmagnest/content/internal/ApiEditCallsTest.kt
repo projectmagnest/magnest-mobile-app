@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import kotlin.time.Instant
+import io.projectmagnest.content.PlaceInCollection
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -33,5 +35,12 @@ class ApiEditCallsTest {
         assertEquals(EditAnswer.Lost, answer(502, "<html>"))
         assertEquals(EditAnswer.Lost, answer(404, "<html>"))
         assertEquals(EditAnswer.Lost, answer(500, problem("internal")))
+    }
+
+    @Test
+    fun `an image that was taken out returns to its section`() {
+        val places =
+            mapOf("a" to PlaceInCollection(Instant.fromEpochSeconds(5), "p"), "b" to PlaceInCollection(Instant.fromEpochSeconds(6)))
+        assertEquals<Map<String, PlaceInCollection?>>(places, placesOf(additionsOf(places).items))
     }
 }

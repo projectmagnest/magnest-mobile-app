@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.PlaceInCollection
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -13,7 +14,6 @@ import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.network.ApiClient
-import kotlin.time.Instant
 
 /** The requests that change collections, one function each and no decisions: those are made by [DefaultCollectionEditor]. */
 interface CollectionCalls {
@@ -22,8 +22,8 @@ interface CollectionCalls {
     suspend fun update(id: String, texts: CollectionTexts): EditAnswer<CollectionEntry.Collection>
     suspend fun trash(id: String): EditAnswer<Unit>
     suspend fun restore(id: String): EditAnswer<CollectionEntry.Collection>
-    suspend fun add(id: String, images: Map<String, Instant?>): EditAnswer<Unit>
-    suspend fun remove(id: String, images: List<String>): EditAnswer<Map<String, Instant?>>
+    suspend fun add(id: String, images: Map<String, PlaceInCollection?>): EditAnswer<Unit>
+    suspend fun remove(id: String, images: List<String>): EditAnswer<Map<String, PlaceInCollection?>>
 }
 
 @Inject
@@ -43,11 +43,11 @@ class ApiCollectionCalls internal constructor(private val api: ApiClient) : Coll
 
     override suspend fun restore(id: String) = edit({ restoreCollection(id) }) { it.toDomain() }
 
-    override suspend fun add(id: String, images: Map<String, Instant?>) =
-        edit({ addToCollection(id, CollectionAdditions(images.map { (image, addedAt) -> CollectionAddition(image, addedAt) })) }) { }
+    override suspend fun add(id: String, images: Map<String, PlaceInCollection?>) =
+        edit({ addToCollection(id, additionsOf(images)) }) { }
 
     override suspend fun remove(id: String, images: List<String>) =
-        edit({ removeFromCollection(id, ItemIds(images)) }) { removed -> removed.items.associate { it.itemId to it.addedAt } }
+        edit({ removeFromCollection(id, ItemIds(images)) }) { placesOf(it.items) }
 
     private suspend fun <D : Any, T> edit(request: suspend CollectionsApi.() -> HttpResponse<D>, read: (D) -> T): EditAnswer<T> =
         api.exchange(onFailure = { EditAnswer.Lost }) { server ->
@@ -55,6 +55,12 @@ class ApiCollectionCalls internal constructor(private val api: ApiClient) : Coll
             answer.response.toEditAnswer(api.json) { read(answer.body()) }
         }
 }
+
+internal fun additionsOf(images: Map<String, PlaceInCollection?>) =
+    CollectionAdditions(images.map { (image, place) -> CollectionAddition(image, place?.addedAt, place?.sectionId) })
+
+internal fun placesOf(items: List<CollectionAddition>): Map<String, PlaceInCollection?> =
+    items.associate { it.itemId to PlaceInCollection(it.addedAt, it.sectionId) }
 
 /** Empty instead of null: null would not be sent at all. */
 private fun CollectionTexts.toDto() = CollectionDetails(name, description)

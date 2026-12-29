@@ -53,7 +53,8 @@ there when they were asked; something thrown away meanwhile must not go with it 
 **PRJ-DATA-09** — Changes of several images go through `EditActions`, which cuts them into groups of `IMAGES_AT_ONCE` (500, the server's limit), reports
 progress and returns the ids that are done. A failed group ends the work: what is done stays done and can be undone, the others stay selected.
 A ViewModel with a grid has one `ImageSelecting` (`:editing`; the trash, with other actions, its base `Selecting`) and hands its `SelectionContract` to the screen, which shows `selectionStatusBar` and
-`SelectionOverlay`; it ends when the user leaves (`OnLeaving` in the FeatureImpl). *Why:* selecting is the same everywhere (MOB-LIB-4), and an
+`SelectionOverlay`; it ends when the user leaves (`OnLeaving` in the FeatureImpl).
+"Move to section" has one sheet as well: `SectionChoosing` with `SectionChooserSheet` (`:editing`), for a grid and for the item view. *Why:* selecting is the same everywhere (MOB-LIB-4), and an
 entry's lifecycle cannot tell leaving from rotation.
 <!-- origin: project -->
 
@@ -62,7 +63,8 @@ entry's lifecycle cannot tell leaving from rotation.
 the change. *Why:* trashed content must not stay visible or readable in the phone's copies (MOB-LIB-12).
 <!-- origin: project -->
 
-**PRJ-DATA-07** — Collections are changed through `CollectionEditor`, their sections through `SectionEditor`. A change that has begun is finished in the content scope (`finish`), also when
+**PRJ-DATA-07** — Collections are changed through `CollectionEditor`, their sections through `SectionEditor`. What takes an image away
+returns where it was (`PlaceInCollection`, `MoveImagesResult.Moved.before`), and "Undo" sends exactly that. A change that has begun is finished in the content scope (`finish`), also when
 its screen closes. What offers "Undo" after its screen is gone goes through `EditActions`; the host shows its `editNotice` (`EditMessages`), no
 screen does. After an unknown outcome `EditActions`
 looks at the server and never carries the change out later by itself. The one change shown before the server confirmed it is the tick in the list of collections: it is marked as being saved and

@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.MoveImagesResult
 import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.DeleteSectionResult
 import io.projectmagnest.content.EditFailure
@@ -168,6 +169,32 @@ class DefaultSectionEditorTest {
         server.canRead = false
         assertEquals(DeleteSectionResult.Failed(unknown), editor.deleteSection("m", "p"))
         assertEquals(RestoreSectionResult.Failed(unknown), editor.restoreSection("m", "p"))
+    }
+
+    // endregion
+
+    // region move
+
+    @Test
+    fun `where the images were comes from the server`() = runTest {
+        server.places += mapOf("a" to null, "b" to "p")
+        val moved = editor.moveToSections("m", mapOf("a" to "p", "b" to "p"), from = "x")
+        assertEquals(MoveImagesResult.Moved(mapOf("a" to null, "b" to "p")), moved)
+    }
+
+    @Test
+    fun `a move whose answer got lost is sent again and remembers where the images were`() = runTest {
+        server.put("l", "Lakes")
+        server.places["a"] = "p"
+        server.loses = true
+        server.afterChange = { server.loses = server.moves.size < 2 }
+        assertEquals(MoveImagesResult.Moved(mapOf("a" to "p")), editor.moveToSections("m", mapOf("a" to "l"), from = "p"))
+    }
+
+    @Test
+    fun `an image that is not in the collection any more leaves its lists`() = runTest {
+        assertEquals(MoveImagesResult.Moved(emptyMap()), editor.moveToSections("m", mapOf("a" to "p"), from = null))
+        assertEquals(setOf("a"), changes.state.value.left[ImageGrid.Collection("m")])
     }
 
     // endregion

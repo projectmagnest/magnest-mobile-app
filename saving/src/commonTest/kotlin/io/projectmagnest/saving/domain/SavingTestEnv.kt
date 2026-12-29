@@ -1,5 +1,6 @@
 package io.projectmagnest.saving.domain
 
+import io.projectmagnest.content.PlaceInCollection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.io.files.Path
 import io.projectmagnest.auth.AuthManager
@@ -10,7 +11,6 @@ import io.projectmagnest.content.CollectionEditor
 import io.projectmagnest.content.CollectionTexts
 import io.projectmagnest.content.NameProblem
 import io.projectmagnest.content.SaveCollectionResult
-import kotlin.time.Instant
 import io.projectmagnest.saving.domain.choices.SaveChoicesService
 import io.projectmagnest.saving.domain.choices.SaveCollection
 import io.projectmagnest.saving.domain.choices.SaveRules
@@ -69,8 +69,8 @@ internal class FakeCollectionEditor : CollectionEditor {
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
-    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
 }
 

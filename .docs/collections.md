@@ -26,6 +26,9 @@ swiping through its images stays inside it. A server older than 0.1.0-alpha.4 kn
 long press on its card opens the same menu. A deleted section does not go to the trash: its images stay in the collection, in no section. "Undo" in
 the message brings it back with its images, for 8 seconds.
 
+"Move to section" sorts images: one from the [item view](item-view.md), any number from a selection. They leave the section they were in and
+stay in the collection. "Undo" puts each one back where it was.
+
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
 trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
 
@@ -69,6 +72,11 @@ The images of a collection need the server. Without it, the name and the number 
 | 27 | "Delete section" | No question. "“Peaks” deleted. Its 14 images are back under Not in a section." with "Undo" for 8 seconds. From its page, back to the collection | `DefaultEditActionsTest`, `SectionFormTest` |
 | 28 | "Undo", and the name was taken meanwhile | It comes back with a number: "Restored as …" | `DefaultEditActionsTest` |
 | 29 | The answer to a change of a section is lost | As for collections, see 18 | `DefaultSectionEditorTest`, `DefaultEditActionsTest` |
+| 30 | "Move to section" for selected images, only in a collection with sections | "No section", every section, and "New section"; where they are is marked "now". Above ten sections there is a search. "Remove from this collection" is then in the "…" menu | `SectionChoosingTest`, `CollectionSectionsTest` |
+| 31 | "Move" with a name in the field | The section is created and gets the images. A name that is taken stays in the field with the reason | `SectionChoosingTest` |
+| 32 | Afterwards | "3 images moved to “Lakes”." with "Undo", which returns each image to the section it was in, also if they came from different ones | `DefaultEditActionsTest`, `DefaultSectionEditorTest` |
+| 33 | An image left the collection, or the section was deleted meanwhile | The images are counted, the rest is moved. A deleted section takes none, and "Undo" into a deleted section leaves the images in none; both are said | `DefaultEditActionsTest` |
+| 34 | "Remove from this collection" on the page of a section, then "Undo" | The image is in its section again | `ApiEditCallsTest`, by hand |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.
@@ -89,6 +97,7 @@ their column after a change, because the grid places them by itself.
 | Requests and refusals | `ApiCollectionListsTest` |
 | Screen states | `CollectionsViewModelTest` |
 | Inside a collection | `CollectionViewModelTest` |
+| Moving images between sections | `SectionChoosingTest`, `CollectionSectionsTest`, `DefaultEditActionsTest` |
 | Sections | `CollectionSectionsTest`, `ApiSectionListsTest`, `ImageRouteTest` |
 | Creating and changing | `CollectionFormTest`, `DefaultCollectionEditorTest`, `SectionFormTest`, `DefaultSectionEditorTest` |
 | Trash and "Undo" | `DefaultEditActionsTest` |

@@ -91,5 +91,6 @@ class DefaultCollectionsInteractor internal constructor(
 
     override fun previewUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
 
-    override fun onOpen(grid: ImageGrid, name: String?, images: List<ServerImage>) = opened.open(OpenedGrid(grid, images, name))
+    override fun onOpen(grid: ImageGrid, name: String?, hasSections: Boolean, images: List<ServerImage>) =
+        opened.open(OpenedGrid(grid, images, name, hasSections))
 }

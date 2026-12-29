@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.CollectionEntry
 import io.projectmagnest.content.CollectionEntryResult
 import io.projectmagnest.content.CollectionLists
@@ -16,7 +17,7 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
     private val texts = linkedMapOf<String, CollectionTexts>()
     private val counts = mutableMapOf<String, Long>()
     val trashed = mutableSetOf<String>()
-    val images = mutableMapOf<String, MutableMap<String, Instant?>>()
+    val images = mutableMapOf<String, MutableMap<String, PlaceInCollection?>>()
     val count get() = texts.size
 
     /** Images that were deleted: the server then refuses all images of a request. */
@@ -77,18 +78,18 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
         of(id)
     }
 
-    override suspend fun add(id: String, images: Map<String, Instant?>): EditAnswer<Unit> {
+    override suspend fun add(id: String, images: Map<String, PlaceInCollection?>): EditAnswer<Unit> {
         adds += images.size
         if (images.keys.any { it in deletedImages }) return EditAnswer.Refused(ListFailure.Gone, "content.item-not-found")
         return putInto(id, images)
     }
 
-    private suspend fun putInto(id: String, images: Map<String, Instant?>) = change(isThere(id)) {
+    private suspend fun putInto(id: String, images: Map<String, PlaceInCollection?>) = change(isThere(id)) {
         val known = this.images.getOrPut(id) { mutableMapOf() }
-        images.forEach { (image, addedAt) -> if (image !in known) known[image] = addedAt ?: Added }
+        images.forEach { (image, place) -> if (image !in known) known[image] = place ?: Added }
     }
 
-    override suspend fun remove(id: String, images: List<String>) = change<Map<String, Instant?>>(isThere(id)) {
+    override suspend fun remove(id: String, images: List<String>) = change<Map<String, PlaceInCollection?>>(isThere(id)) {
         val known = this.images.getOrPut(id) { mutableMapOf() }
         images.filter { it in known }.associateWith { known.remove(it) }
     }
@@ -102,6 +103,6 @@ internal class FakeCollections : CollectionCalls, CollectionLists {
     }
 
     companion object {
-        val Added = Instant.fromEpochSeconds(500)
+        val Added = PlaceInCollection(Instant.fromEpochSeconds(500))
     }
 }

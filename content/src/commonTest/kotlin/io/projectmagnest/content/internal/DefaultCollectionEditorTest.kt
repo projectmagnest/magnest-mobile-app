@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.PlaceInCollection
 import kotlin.test.assertTrue
 import io.projectmagnest.content.AddImagesResult
 import io.projectmagnest.content.CollectionEntry
@@ -197,10 +198,10 @@ class DefaultCollectionEditorTest {
         assertEquals(setOf("a"), changes.state.value.left[ImageGrid.Unsorted])
 
         val removed = assertIs<RemoveImagesResult.Removed>(editor.removeFromCollection("m", listOf("a")))
-        assertEquals(mapOf<String, Instant?>("a" to FakeCollections.Added), removed.addedAt)
+        assertEquals(mapOf<String, PlaceInCollection?>("a" to FakeCollections.Added), removed.places)
         assertEquals(setOf("a"), changes.state.value.left[ImageGrid.Collection("m")])
 
-        editor.addToCollection("m", removed.addedAt)
+        editor.addToCollection("m", removed.places)
         assertEquals(FakeCollections.Added, server.images.getValue("m")["a"])
         assertEquals(emptySet(), changes.state.value.left[ImageGrid.Collection("m")])
     }

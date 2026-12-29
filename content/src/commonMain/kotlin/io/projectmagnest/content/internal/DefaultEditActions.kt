@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.EstimateResult
 import io.projectmagnest.content.CompressActions
@@ -12,6 +13,7 @@ import kotlin.time.Instant
 import io.projectmagnest.content.ImageDetailsResult
 import io.projectmagnest.content.ImageDetailsSource
 import io.projectmagnest.content.DeleteSectionResult
+import io.projectmagnest.content.MoveImagesResult
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.RestoreSectionResult
@@ -97,6 +99,14 @@ class DefaultEditActions internal constructor(
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) =
         scope.finish { takeOut(EditAction.TakeOutImages(ids, collection), onProgress = onProgress) }
 
+    override suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit,
+    ) = scope.finish { move(EditAction.MoveImages(ids, collection, to, from), onProgress = onProgress) }
+
     override suspend fun bringBackImages(ids: List<String>, onProgress: (Int) -> Unit) = scope.finish {
         val only = ids.singleOrNull() ?: return@finish restoreImages(ids, onProgress)
         // Before it is restored: afterwards it is an image like any other.
@@ -166,7 +176,9 @@ class DefaultEditActions internal constructor(
                 is EditNotice.SectionDeleted -> restore(EditAction.RestoreSection(notice.collectionId, notice.section))
                 is EditNotice.ImagesTrashed -> restoreImages(notice.ids)
                 is EditNotice.NotDone -> perform(notice.action)
-                is EditNotice.ImagesTakenOut -> putBack(notice.collection, notice.addedAt)
+                is EditNotice.ImagesTakenOut -> putBack(notice.collection, notice.places)
+                is EditNotice.ImagesMoved -> moveBack(EditAction.MoveImagesBack(notice.collection, notice.before, notice.to?.id))
+                is EditNotice.ImagesMovedBack -> Unit
                 is EditNotice.CollectionRestored, is EditNotice.SectionRestored, is EditNotice.ImagesRestored -> Unit
                 is EditNotice.ImagesAdded, is EditNotice.ImagesPutBack -> Unit
                 is EditNotice.ImageBroughtBack, is EditNotice.ImagesDeleted -> Unit
@@ -194,7 +206,9 @@ class DefaultEditActions internal constructor(
             is EditAction.RestoreImages -> restoreImages(action.ids)
             is EditAction.AddImages -> add(action)
             is EditAction.TakeOutImages -> takeOut(action)
-            is EditAction.PutBackImages -> putBack(action.collection, action.addedAt)
+            is EditAction.PutBackImages -> putBack(action.collection, action.places)
+            is EditAction.MoveImages -> move(action)
+            is EditAction.MoveImagesBack -> moveBack(action)
             // Only after another question on the screen.
             is EditAction.DeleteImages, is EditAction.DeleteCollection, is EditAction.EmptyTrash -> Unit
             is EditAction.CompressImage, is EditAction.CompressImages -> Unit
@@ -281,32 +295,78 @@ class DefaultEditActions internal constructor(
 
     /** @param wasDone an earlier request took them out, so this answer does not name them. */
     private suspend fun takeOut(action: EditAction.TakeOutImages, wasDone: Boolean = false, onProgress: (Int) -> Unit = {}): Set<String> {
-        val addedAt = mutableMapOf<String, Instant?>()
-        if (wasDone) action.ids.associateWithTo(addedAt) { null }
+        val places = mutableMapOf<String, PlaceInCollection?>()
+        if (wasDone) action.ids.associateWithTo(places) { null }
         val groups = inGroups(action.ids, onProgress) { group ->
             when (val result = collections.removeFromCollection(action.collection.id, group)) {
-                is RemoveImagesResult.Removed -> null.also { addedAt += result.addedAt }
+                is RemoveImagesResult.Removed -> null.also { places += result.places }
                 is RemoveImagesResult.Failed -> result.reason
             }
         }
         val reason = groups.reason
         if (reason == null || groups.isPartlyDone) {
-            show(EditNotice.ImagesTakenOut(action.collection, groups.done.size, addedAt, action.ids.size))
+            show(EditNotice.ImagesTakenOut(action.collection, groups.done.size, places, action.ids.size))
         } else {
             notDone(action.copy(ids = groups.failed), reason)
         }
         return groups.done.toSet()
     }
 
-    private suspend fun putBack(collection: NamedCollection, addedAt: Map<String, Instant?>) {
-        val groups = inGroups(addedAt.keys.toList(), {}) { group ->
-            (collections.addImages(collection.id, group.associateWith { addedAt[it] }) as? AddImagesResult.Failed)?.reason
+    private suspend fun putBack(collection: NamedCollection, places: Map<String, PlaceInCollection?>) {
+        val groups = inGroups(places.keys.toList(), {}) { group ->
+            (collections.addImages(collection.id, group.associateWith { places[it] }) as? AddImagesResult.Failed)?.reason
         }
         val reason = groups.reason
         if (reason == null) {
-            show(EditNotice.ImagesPutBack(collection, addedAt.size))
+            show(EditNotice.ImagesPutBack(collection, places.size))
         } else {
-            notDone(EditAction.PutBackImages(collection, addedAt - groups.done.toSet()), reason)
+            notDone(EditAction.PutBackImages(collection, places - groups.done.toSet()), reason)
+        }
+    }
+
+    /** @param wasDone see [takeOut]. */
+    private suspend fun move(action: EditAction.MoveImages, wasDone: Boolean = false, onProgress: (Int) -> Unit = {}): Set<String> {
+        val before = mutableMapOf<String, String?>()
+        val groups = inGroups(action.ids, onProgress) { group ->
+            val places = group.associateWith { action.to?.id }
+            when (val result = sections.moveToSections(action.collection.id, places, action.from, wasDone)) {
+                is MoveImagesResult.Moved -> null.also { before += result.before }
+                is MoveImagesResult.Failed -> result.reason
+            }
+        }
+        val reason = groups.reason
+        if (reason == null || groups.isPartlyDone) {
+            val missing = groups.done.size - before.size
+            show(EditNotice.ImagesMoved(action.collection, action.to, before, action.ids.size, missing))
+        } else {
+            notDone(action.copy(ids = groups.failed), reason)
+        }
+        return groups.done.toSet()
+    }
+
+    /** A section that was deleted meanwhile would have left its images in none: that is where they go then. */
+    private suspend fun moveBack(action: EditAction.MoveImagesBack) {
+        var goneSections = emptySet<String>()
+        val groups = inGroups(action.places.keys.toList(), {}) { group ->
+            suspend fun send() = sections.moveToSections(
+                action.collection.id,
+                group.associateWith { id -> action.places[id]?.takeIf { it !in goneSections } },
+                action.from,
+            )
+            var result = send()
+            if ((result as? MoveImagesResult.Failed)?.reason?.failure == ListFailure.SectionGone) {
+                goneSections = action.places.values.filterNotNull().distinct().filterTo(HashSet()) {
+                    sectionExists(action.collection.id, it) == false
+                }
+                if (goneSections.isNotEmpty()) result = send()
+            }
+            (result as? MoveImagesResult.Failed)?.reason
+        }
+        val reason = groups.reason
+        if (reason == null) {
+            show(EditNotice.ImagesMovedBack(action.places.keys.toList(), goneSections.isNotEmpty()))
+        } else {
+            notDone(action.copy(places = action.places - groups.done.toSet()), reason)
         }
     }
 
@@ -394,15 +454,21 @@ class DefaultEditActions internal constructor(
                     show(EditNotice.SectionDeleted(action.collectionId, action.section, imagesBack = null))
                 }
                 action is EditAction.TakeOutImages -> takeOut(action, wasDone = true)
+                action is EditAction.MoveImages -> move(action, wasDone = true)
+                action is EditAction.MoveImagesBack && action.places.size > EditActions.IMAGES_AT_ONCE -> {
+                    val sent = action.places.entries.take(EditActions.IMAGES_AT_ONCE).associate { it.key to it.value }
+                    sections.moveToSections(action.collection.id, sent, action.from, wasDone = true)
+                    show(EditNotice.NotDone(action.copy(places = action.places - sent.keys), StillOpen))
+                }
                 // Only the first group was sent. Nothing is changed later by itself: the user is asked about the others.
                 action is EditAction.RestoreImages && action.ids.size > EditActions.IMAGES_AT_ONCE -> {
                     images.restore(action.ids.take(EditActions.IMAGES_AT_ONCE))
                     show(EditNotice.NotDone(EditAction.RestoreImages(action.ids.drop(EditActions.IMAGES_AT_ONCE)), StillOpen))
                 }
-                action is EditAction.PutBackImages && action.addedAt.size > EditActions.IMAGES_AT_ONCE -> {
-                    val sent = action.addedAt.entries.take(EditActions.IMAGES_AT_ONCE).associate { it.key to it.value }
+                action is EditAction.PutBackImages && action.places.size > EditActions.IMAGES_AT_ONCE -> {
+                    val sent = action.places.entries.take(EditActions.IMAGES_AT_ONCE).associate { it.key to it.value }
                     collections.addImages(action.collection.id, sent)
-                    show(EditNotice.NotDone(action.copy(addedAt = action.addedAt - sent.keys), StillOpen))
+                    show(EditNotice.NotDone(action.copy(places = action.places - sent.keys), StillOpen))
                 }
                 // The server ignores what is done already, and every list is told.
                 else -> perform(action)
@@ -422,7 +488,10 @@ class DefaultEditActions internal constructor(
         is EditAction.RestoreImages -> images.isInTrash(action.ids.first())?.not()
         is EditAction.AddImages -> collectionsOf(action.ids.first())?.containsAll(action.collections.map { it.id })
         is EditAction.TakeOutImages -> collectionsOf(action.ids.first())?.let { action.collection.id !in it }
-        is EditAction.PutBackImages -> collectionsOf(action.addedAt.keys.first())?.contains(action.collection.id)
+        is EditAction.PutBackImages -> collectionsOf(action.places.keys.first())?.contains(action.collection.id)
+        is EditAction.MoveImages -> isInSection(action.ids.first(), action.collection.id, action.to?.id)
+        is EditAction.MoveImagesBack ->
+            action.places.entries.first().let { (image, section) -> isInSection(image, action.collection.id, section) }
         is EditAction.DeleteImages -> images.isInTrash(action.ids.first())?.not()
         is EditAction.DeleteCollection -> trash.isCollectionInTrash(action.id)?.not()
         is EditAction.EmptyTrash -> trash.isEmpty()
@@ -434,6 +503,14 @@ class DefaultEditActions internal constructor(
         is ImageDetailsResult.Loaded -> result.details.collections.keys
         is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) emptySet() else null
     }
+
+    /** @param section `null` for none. */
+    private suspend fun isInSection(imageId: String, collectionId: String, section: String?): Boolean? =
+        when (val result = details.details(imageId, grid = null)) {
+            is ImageDetailsResult.Loaded ->
+                collectionId in result.details.collections && result.details.sections[collectionId]?.id == section
+            is ImageDetailsResult.Failed -> if (result.failure == ListFailure.Gone) false else null
+        }
 
     private suspend fun exists(collectionId: String): Boolean? = when (val result = lists.entry(collectionId)) {
         is CollectionEntryResult.Loaded -> true

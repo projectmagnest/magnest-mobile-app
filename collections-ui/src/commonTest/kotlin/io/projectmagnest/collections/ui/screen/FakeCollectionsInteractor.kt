@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.NamedSection
@@ -86,8 +87,10 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
 
     override fun previewUrl(imageId: String) = source.value?.let { "${it.address}$imageId" }
 
+    var openedWithSections = false
     var opened: Triple<ImageGrid, String?, List<ServerImage>>? = null
-    override fun onOpen(grid: ImageGrid, name: String?, images: List<ServerImage>) {
+    override fun onOpen(grid: ImageGrid, name: String?, hasSections: Boolean, images: List<ServerImage>) {
+        openedWithSections = hasSections
         opened = Triple(grid, name, images)
     }
 
@@ -110,7 +113,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun restoreCollection(id: String) = restoring
     override suspend fun moveImagesToTrash(ids: List<String>, inCollections: Int?, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
-    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
 
     /** The images that were taken out, and the collection. They all are at once. */
     val takenOut = mutableListOf<Pair<List<String>, NamedCollection>>()
@@ -134,6 +137,20 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun createSection(collectionId: String, name: String) = edited("create $name")
     override suspend fun renameSection(collectionId: String, id: String, base: String, name: String) = edited("rename $id $base > $name")
     override suspend fun checkSection(collectionId: String, id: String?, name: String) = edited("check $id $name")
+
+    /** Images on their way to a section: which, to where, from where; answered by the test. */
+    val moves = mutableListOf<MoveAsked>()
+    override suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit,
+    ) = MoveAsked(ids, collection, to, from).also { moves += it }.answer.await()
+
+    override suspend fun moveToSections(collectionId: String, places: Map<String, String?>, from: String?, wasDone: Boolean) = error(
+        "not used",
+    )
     override suspend fun removeSection(collectionId: String, section: NamedSection): Boolean {
         sectionEdits += "remove ${section.name}"
         return trashing.await()
@@ -142,7 +159,7 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     override suspend fun restoreSection(collectionId: String, id: String) = error("not used")
     override suspend fun collectionNames() = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)
     override val running = MutableStateFlow<RunningCompression?>(null)
@@ -155,4 +172,8 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     fun answer(result: ListPageResult<CollectionEntry>) = loads.last().second.complete(result)
 
     fun answer(vararg entries: CollectionEntry, next: String? = null) = answer(ListPageResult.Loaded(entries.toList(), next))
+}
+
+internal class MoveAsked(val ids: List<String>, val collection: NamedCollection, val to: NamedSection?, val from: String?) {
+    val answer = CompletableDeferred<Set<String>>()
 }

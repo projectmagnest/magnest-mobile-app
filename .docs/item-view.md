@@ -13,6 +13,7 @@ updated with the code.
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
 | What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details, and so does swiping up on the image: title, description, collections, size, format, whether it is the original or compressed, file size, what it was before compressing, day, source, and whether it is a screenshot |
 | Its texts can be changed | Title and description are fields in the details. A text is saved when the user goes on to something else, and "Saved" confirms it. Nothing that was typed is lost: closing the details with a text that cannot be saved asks first |
+| It can go to a section | "Move to section" in the "…" menu, or a tap on the collection in the details. The image stays on screen |
 | It can leave Magnest | "Share" hands the file as it is stored to another app. "Save to phone" puts it into Pictures › Magnest, as it is stored or as JPEG or PNG, named after its title. Neither asks for a permission |
 | It can be made smaller | "Compress this image" in the "…" menu turns an original into a smaller WebP with the user's settings on the server. It always asks first, because the original is deleted for good. For a large original the details suggest it; "Keep original" hides that suggestion for good |
 | Nothing covers the image | A tap hides the bars and the phone's status bar, another tap brings them back |
@@ -70,7 +71,7 @@ updated with the code.
 | 32 | The image was moved to the trash or deleted while a text was typed | It says so. From the trash: "Restore and save". Deleted: the text can still be copied | `ItemTextsTest` |
 | 33 | Rotation, or Android closed the app, with a text that is not saved | It is there again. Swiping the app away loses it | `ItemTextsTest` |
 | 34 | A tick in the list of collections | It changes at once and shows that it is being saved; if that fails, it jumps back and says why | `ItemCollectionsTest` |
-| 35 | "×" at a collection in the details | The image is taken out, with "Undo": it returns to its old place there | `ItemCollectionsTest` |
+| 35 | "×" at a collection in the details | The image is taken out, with "Undo": it returns to its old place and section there | `ItemCollectionsTest` |
 | 36 | "New collection" in the list | It is created and gets the image. "Done" with a name in the field creates it first | `ItemCollectionsTest` |
 | 37 | Closing the list with a typed name | A question | `ItemCollectionsTest` |
 | 38 | The connection is lost while a tick is saved | The app says that it does not know yet; the collections are read again when the server answers | `ItemCollectionsTest` |
@@ -91,6 +92,9 @@ updated with the code.
 | 53 | "Keep original" | The suggestion goes, the menu entry stays | `ItemCompressTest` |
 | 54 | The answer is lost while compressing | The app says so and looks when the server answers. It never sends it again by itself | `CompressorTest`, `DefaultEditActionsTest` |
 | 55 | No connection | Menu entry and buttons are grey | `ItemCompressTest` |
+| 56 | "Move to section" in the menu, when the user came from a collection with sections | The list of its sections with the current one marked "now". The image stays on screen, also when it left the grid the user came from | `ItemSectionsTest` |
+| 57 | A tap on a collection in the details | It says "Mountains › Peaks" when the image is in a section, and opens the same list | `ItemSectionsTest` |
+| 58 | A server without sections | Neither of the two | `ItemSectionsTest` |
 
 Deliberately invisible — do not file as bugs: tags do not exist yet. Without a connection the phone cannot know that an image was compressed
 on the web, and shows the original it has until the server answers.
@@ -113,12 +117,14 @@ on the web, and shows the original it has until the server answers.
 9. `EditActions` moves the image to the trash and undoes it. The ViewModel follows its notice: to the next image, or back to the restored one.
 10. `CompressAsking` and `CompressDialog` (`:editing`) ask, `CompressActions` (`:content`) does it. `ContentChanges.outdatedFiles` makes
     `StoredImages` delete the original, and the ViewModel forgets its file until the new details are there (PRJ-DATA-11).
+11. `SectionChoosing` and `SectionChooserSheet` (`:editing`) ask for the section, here and for a selection; `EditActions.moveToSection` does it.
 
 | Area | Test class |
 |---|---|
 | Swiping and screen states | `ItemViewModelTest` |
 | Changing the texts | `ItemTextsTest`, `DefaultImageEditorTest`, `ApiEditCallsTest` |
 | Changing the collections | `ItemCollectionsTest`, `DefaultCollectionEditorTest` |
+| Moving to a section | `ItemSectionsTest`, `SectionChoosingTest`, `DefaultEditActionsTest` |
 | Moving to the trash | `ItemTrashTest`, `DefaultEditActionsTest` |
 | Compressing | `ItemCompressTest`, `CompressAskingTest`, `CompressorTest` |
 | Request and refusals | `ApiImageDetailsTest` |

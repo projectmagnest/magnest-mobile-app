@@ -1,5 +1,7 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.apiclient.apis.SectionsApi
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -77,5 +79,23 @@ class ApiSectionListsTest {
         assertEquals(SectionResult.Loaded(section(4)), client(200 to dto(4)).section("http://nas/", "c", "4", json))
         val gone = 404 to """{"code":"content.section-not-found"}"""
         assertEquals(SectionResult.Failed(ListFailure.SectionGone), client(gone).section("http://nas/", "c", "4", json))
+    }
+
+    @Test
+    fun `images are moved with one request and the answer is where they were`() = runTest {
+        var body = ""
+        val engine = MockEngine { request ->
+            urls += request.url.toString().substringAfter("/v1/")
+            body = request.body.toByteArray().decodeToString()
+            val before = """{"items":[{"itemId":"a"},{"itemId":"b","sectionId":"p"}]}"""
+            respond(before, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val client = HttpClient(engine) { install(ContentNegotiation) { json(json) } }
+        val calls = SectionsApi("http://nas/", client)
+
+        val answer = calls.moveToSections("c", placementsOf(mapOf("a" to "l", "b" to null)))
+        assertEquals(mapOf("a" to null, "b" to "p"), answer.body().toPlaces())
+        assertEquals(listOf("collections/c/item-sections"), urls)
+        assertEquals("""{"items":[{"itemId":"a","sectionId":"l"},{"itemId":"b"}]}""", body)
     }
 }

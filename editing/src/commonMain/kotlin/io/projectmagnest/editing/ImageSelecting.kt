@@ -14,7 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class SelectionWork { Add, TakeOut, Trash, BringBack, Delete, Compress }
+enum class SelectionWork { Add, Move, TakeOut, Trash, BringBack, Delete, Compress }
 
 /** @param done images so far. Worth showing only when there is more than one group. */
 data class SelectionProgress(val work: SelectionWork, val done: Int, val total: Int)

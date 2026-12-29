@@ -48,6 +48,15 @@ import io.projectmagnest.editing.resources.editing_images_trash_failed
 import io.projectmagnest.editing.resources.editing_images_added
 import io.projectmagnest.editing.resources.editing_images_restore_unknown
 import io.projectmagnest.editing.resources.editing_images_partly_added
+import io.projectmagnest.editing.resources.editing_images_move_failed
+import io.projectmagnest.editing.resources.editing_images_move_missing
+import io.projectmagnest.editing.resources.editing_images_move_unknown
+import io.projectmagnest.editing.resources.editing_images_moved
+import io.projectmagnest.editing.resources.editing_images_moved_back
+import io.projectmagnest.editing.resources.editing_images_moved_back_section_gone
+import io.projectmagnest.editing.resources.editing_images_moved_out
+import io.projectmagnest.editing.resources.editing_images_partly_moved
+import io.projectmagnest.editing.resources.editing_section_gone
 import io.projectmagnest.editing.resources.editing_images_add_failed
 import io.projectmagnest.editing.resources.editing_images_taken_out
 import io.projectmagnest.editing.resources.editing_images_trashed
@@ -224,7 +233,15 @@ private fun ShownNotice.toMessage(): BottomMessageData {
             } else {
                 pluralStringResource(Res.plurals.editing_images_taken_out, notice.count, notice.count, name)
             }
-            BottomMessageData(number, text, undo.takeIf { notice.addedAt.isNotEmpty() })
+            BottomMessageData(number, text, undo.takeIf { notice.places.isNotEmpty() })
+        }
+        is EditNotice.ImagesMoved -> BottomMessageData(number, notice.text(), undo.takeIf { notice.before.isNotEmpty() })
+        is EditNotice.ImagesMovedBack -> {
+            val text = when {
+                notice.isSectionGone -> Res.plurals.editing_images_moved_back_section_gone
+                else -> Res.plurals.editing_images_moved_back
+            }
+            BottomMessageData(number, counted(text, notice.ids.size))
         }
         is EditNotice.ImagesPutBack ->
             BottomMessageData(
@@ -269,6 +286,19 @@ private fun EditNotice.ImagesAdded.text(): String {
     return if (missing == 0) added else added + " " + counted(Res.plurals.editing_images_missing, missing)
 }
 
+@Composable
+private fun EditNotice.ImagesMoved.text(): String {
+    val count = before.size
+    val to = to?.name
+    if (count == 0) return counted(Res.plurals.editing_images_move_missing, missing)
+    val moved = when {
+        count + missing < asked -> stringResource(Res.string.editing_images_partly_moved, count, asked)
+        to != null -> pluralStringResource(Res.plurals.editing_images_moved, count, count, to)
+        else -> counted(Res.plurals.editing_images_moved_out, count)
+    }
+    return if (missing == 0) moved else moved + " " + counted(Res.plurals.editing_images_move_missing, missing)
+}
+
 /** The words for one kind of change that is not done. */
 private class NotDoneTexts(val failed: PluralStringResource, val unknown: StringResource)
 
@@ -276,6 +306,7 @@ private val TrashTexts = NotDoneTexts(Res.plurals.editing_images_trash_failed, R
 private val RestoreTexts = NotDoneTexts(Res.plurals.editing_images_restore_failed, Res.string.editing_images_restore_unknown)
 private val DeleteTexts = NotDoneTexts(Res.plurals.editing_images_delete_failed, Res.string.editing_images_delete_unknown)
 private val AddTexts = NotDoneTexts(Res.plurals.editing_images_add_failed, Res.string.editing_images_add_unknown)
+private val MoveTexts = NotDoneTexts(Res.plurals.editing_images_move_failed, Res.string.editing_images_move_unknown)
 private val TakeOutTexts = NotDoneTexts(Res.plurals.editing_images_take_out_failed, Res.string.editing_images_take_out_unknown)
 
 @Composable
@@ -317,13 +348,19 @@ private fun EditNotice.NotDone.text(): String = when (val action = action) {
         else -> listOfNotNull(stringResource(Res.string.editing_empty_failed), reason.why()).joinToString(" ")
     }
     is EditAction.TakeOutImages -> imagesText(TakeOutTexts, action.ids.size)
-    is EditAction.PutBackImages -> imagesText(AddTexts, action.addedAt.size)
+    is EditAction.PutBackImages -> imagesText(AddTexts, action.places.size)
+    is EditAction.MoveImages -> imagesText(MoveTexts, action.ids.size)
+    is EditAction.MoveImagesBack -> imagesText(MoveTexts, action.places.size)
 }
 
 @Composable
 private fun EditNotice.NotDone.imagesText(texts: NotDoneTexts, count: Int): String {
     if (!reason.isKnown) return stringResource(texts.unknown)
-    val why = if (reason.failure == ListFailure.Gone) stringResource(Res.string.editing_collection_gone) else reason.why()
+    val why = when (reason.failure) {
+        ListFailure.Gone -> stringResource(Res.string.editing_collection_gone)
+        ListFailure.SectionGone -> stringResource(Res.string.editing_section_gone)
+        else -> reason.why()
+    }
     return listOfNotNull(counted(texts.failed, count), why).joinToString(" ")
 }
 

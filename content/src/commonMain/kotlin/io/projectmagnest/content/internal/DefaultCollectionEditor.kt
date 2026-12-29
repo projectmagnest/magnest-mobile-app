@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.AddImagesResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -25,7 +26,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.time.Instant
 
 /** Changes collections on the server and tells [ContentChanges] once that is certain (PRJ-DATA-05, 06). */
 @Inject
@@ -137,7 +137,7 @@ class DefaultCollectionEditor internal constructor(
         )
     }
 
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>): EditFailure? = scope.finish {
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>): EditFailure? = scope.finish {
         // Once more after a lost answer: the server ignores what is in the collection already.
         when (val answer = calls.add(id, images).takeIf { it != EditAnswer.Lost } ?: calls.add(id, images)) {
             is EditAnswer.Done -> null.also { changes.onAdded(id, images.keys) }
@@ -146,7 +146,7 @@ class DefaultCollectionEditor internal constructor(
         }
     }
 
-    override suspend fun addImages(id: String, images: Map<String, Instant?>): AddImagesResult = scope.finish {
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>): AddImagesResult = scope.finish {
         val missing = mutableSetOf<String>()
         val added = mutableListOf<String>()
         val reason = addInParts(id, images.toList(), added, missing)
@@ -159,7 +159,7 @@ class DefaultCollectionEditor internal constructor(
     /** The server refuses all of them because of one that is deleted, and does not say which: halves find it. */
     private suspend fun addInParts(
         id: String,
-        images: List<Pair<String, Instant?>>,
+        images: List<Pair<String, PlaceInCollection?>>,
         added: MutableList<String>,
         missing: MutableSet<String>,
     ): EditFailure? {

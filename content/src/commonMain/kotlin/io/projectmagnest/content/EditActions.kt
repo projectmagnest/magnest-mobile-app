@@ -1,7 +1,6 @@
 package io.projectmagnest.content
 
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.time.Instant
 
 /** What can be tried again after it failed. */
 sealed interface EditAction {
@@ -26,8 +25,14 @@ sealed interface EditAction {
     data class AddImages(val ids: List<String>, val collections: List<NamedCollection>) : EditAction
     data class TakeOutImages(val ids: List<String>, val collection: NamedCollection) : EditAction
 
-    /** @param addedAt when each image had been added: it returns to its old place. */
-    data class PutBackImages(val collection: NamedCollection, val addedAt: Map<String, Instant?>) : EditAction
+    /** @param places where each image was: it returns there, also to its section. */
+    data class PutBackImages(val collection: NamedCollection, val places: Map<String, PlaceInCollection?>) : EditAction
+
+    /** @param to `null`: into no section. @param from see [SectionEditor.moveToSections]. */
+    data class MoveImages(val ids: List<String>, val collection: NamedCollection, val to: NamedSection?, val from: String?) : EditAction
+
+    /** @param places the section each image returns to, `null` for none. @param from where they are now. */
+    data class MoveImagesBack(val collection: NamedCollection, val places: Map<String, String?>, val from: String?) : EditAction
 
     /** @param done and [asked]: see [TrashImages]. */
     data class DeleteImages(val ids: List<String>, val done: Int = 0, val asked: Int = ids.size) : EditAction
@@ -91,15 +96,33 @@ sealed interface EditNotice {
         val missing: Int = 0,
     ) : EditNotice
 
-    /** Offers "Undo". @param addedAt only those that were still in it. */
+    /** Offers "Undo". @param places only those that were still in it. */
     data class ImagesTakenOut(
         val collection: NamedCollection,
         val count: Int,
-        val addedAt: Map<String, Instant?>,
+        val places: Map<String, PlaceInCollection?>,
         val asked: Int = count,
     ) : EditNotice
 
     data class ImagesPutBack(val collection: NamedCollection, val count: Int) : EditNotice
+
+    /**
+     * Offers "Undo".
+     *
+     * @param to `null`: into no section.
+     * @param before the section each image was in, `null` for none.
+     * @param missing how many of the [asked] ones are not in the collection any more.
+     */
+    data class ImagesMoved(
+        val collection: NamedCollection,
+        val to: NamedSection?,
+        val before: Map<String, String?>,
+        val asked: Int = before.size,
+        val missing: Int = 0,
+    ) : EditNotice
+
+    /** @param isSectionGone the section they were in was deleted meanwhile: they are in none now. */
+    data class ImagesMovedBack(val ids: List<String>, val isSectionGone: Boolean = false) : EditNotice
 
     /** While [EditFailure.isKnown] is `false`, the app finds out by itself. */
     data class NotDone(val action: EditAction, val reason: EditFailure) : EditNotice {
@@ -132,6 +155,15 @@ interface EditActions {
     /** Into every one of [collections]. It never takes them out of others. */
     suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit = {}): Set<String>
     suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit = {}): Set<String>
+
+    /** Within the collection. @param to `null`: into no section. @param from the section they are in, as far as the app knows. */
+    suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit = {},
+    ): Set<String>
 
     /** "Undo" or "Try again" of this notice. */
     fun onNoticeAction(number: Long)

@@ -1,5 +1,6 @@
 package io.projectmagnest.content.internal
 
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.libcommon.lifecycle.AppForegroundWatch
 import io.projectmagnest.content.NotCompressed
 import io.projectmagnest.content.TrashSummary
@@ -78,8 +79,10 @@ class DefaultEditActionsTest {
         override suspend fun details(id: String, grid: ImageGrid?): ImageDetailsResult {
             if (!server.canRead) return ImageDetailsResult.Failed(ListFailure.Unavailable)
             val image = ServerImage(id, 4, 3, Instant.fromEpochSeconds(0))
-            val collections = server.images.filterValues { id in it }.mapValues { it.key }
-            return ImageDetailsResult.Loaded(ImageDetails(image, StoredFile("jpeg", 9), collections = collections))
+            val collections =
+                server.images.filterValues { id in it }.mapValues { it.key } + if (id in sections.places) mapOf("m" to "m") else emptyMap()
+            val section = sections.places[id]?.let { mapOf("m" to NamedSection(it, it)) }.orEmpty()
+            return ImageDetailsResult.Loaded(ImageDetails(image, StoredFile("jpeg", 9), collections = collections, sections = section))
         }
     }
 
@@ -280,12 +283,12 @@ class DefaultEditActionsTest {
     fun `images that were taken out return to their old places`() = runTest {
         actions.addImages(ids(2), listOf(mountains))
         assertEquals(ids(2).toSet(), actions.takeOutImages(ids(2), mountains))
-        val addedAt = ids(2).associateWith { FakeCollections.Added }
-        assertEquals(EditNotice.ImagesTakenOut(mountains, 2, addedAt), notice)
+        val places = ids(2).associateWith { FakeCollections.Added }
+        assertEquals(EditNotice.ImagesTakenOut(mountains, 2, places), notice)
 
         press()
         assertEquals(EditNotice.ImagesPutBack(mountains, 2), notice)
-        assertEquals<Map<String, Instant?>>(addedAt, server.images.getValue("m"))
+        assertEquals<Map<String, PlaceInCollection?>>(places, server.images.getValue("m"))
     }
 
     @Test
@@ -303,6 +306,117 @@ class DefaultEditActionsTest {
 
         assertEquals(EditNotice.ImagesTakenOut(mountains, 2, ids(2).associateWith { null }), notice)
     }
+
+    // region CORE-SEC-5 and 6
+
+    private val lakes = NamedSection("l", "Lakes")
+
+    private fun inPeaks(count: Int) {
+        sections.put("l", "Lakes")
+        sections.places += ids(count).associateWith { "p" }
+    }
+
+    @Test
+    fun `an image goes to a section and Undo puts it back where it was`() = runTest {
+        inPeaks(1)
+        assertEquals(setOf("i0"), actions.moveToSection(ids(1), mountains, lakes, from = "p"))
+        assertEquals(EditNotice.ImagesMoved(mountains, lakes, mapOf("i0" to "p")), notice)
+        assertEquals(mapOf<String, String?>("i0" to "l"), changes.state.value.placed["m"])
+
+        press()
+        assertEquals("p", sections.places["i0"])
+        assertEquals(EditNotice.ImagesMovedBack(ids(1)), notice)
+    }
+
+    @Test
+    fun `any number of images is moved in groups and Undo returns each to its own section`() = runTest {
+        inPeaks(1200)
+        sections.places["i700"] = null
+        val progress = mutableListOf<Int>()
+        assertEquals(1200, actions.moveToSection(ids(1200), mountains, lakes, from = null) { progress += it }.size)
+        assertEquals(listOf(500, 500, 200), sections.moves)
+        assertEquals(listOf(500, 1000, 1200), progress)
+
+        press()
+        assertEquals(null, sections.places["i700"])
+        assertEquals(1199, sections.places.values.count { it == "p" })
+    }
+
+    @Test
+    fun `what is moved stays moved when a group fails and Undo is about that part`() = runTest {
+        inPeaks(700)
+        sections.afterChange = { sections.refusal = "server.unavailable" }
+        assertEquals(ids(500).toSet(), actions.moveToSection(ids(700), mountains, null, from = "p"))
+        assertEquals(EditNotice.ImagesMoved(mountains, null, ids(500).associateWith { "p" }, asked = 700), notice)
+
+        sections.afterChange = {}
+        sections.refusal = null
+        press()
+        assertEquals(700, sections.places.values.count { it == "p" })
+    }
+
+    @Test
+    fun `images that left the collection are counted and never put back`() = runTest {
+        inPeaks(1)
+        actions.moveToSection(ids(3), mountains, lakes, from = "p")
+        assertEquals(EditNotice.ImagesMoved(mountains, lakes, mapOf("i0" to "p"), asked = 3, missing = 2), notice)
+        press()
+        assertEquals(setOf("i0"), sections.places.keys)
+    }
+
+    @Test
+    fun `a section that was deleted meanwhile takes no image`() = runTest {
+        inPeaks(1)
+        sections.sections -= "l"
+        assertEquals(emptySet(), actions.moveToSection(ids(1), mountains, lakes, from = "p"))
+        val failed = notice as EditNotice.NotDone
+        assertEquals(ListFailure.SectionGone, failed.reason.failure)
+        assertFalse(failed.canRetry)
+        assertEquals("p", sections.places["i0"])
+    }
+
+    @Test
+    fun `Undo leaves the images in no section when theirs was deleted meanwhile`() = runTest {
+        inPeaks(2)
+        sections.put("s", "Snow")
+        sections.places["i1"] = "s"
+        actions.moveToSection(ids(2), mountains, lakes, from = null)
+        sections.sections -= "p"
+        press()
+        assertEquals(mapOf("i0" to null, "i1" to "s"), sections.places.toMap())
+        assertEquals(EditNotice.ImagesMovedBack(ids(2), isSectionGone = true), notice)
+    }
+
+    @Test
+    fun `a move that is only found out later can be taken back too`() = runTest {
+        inPeaks(2)
+        sections.loses = true
+        server.canRead = false
+        session.contact.value = ServerContact(1, isLost = true)
+        assertEquals(emptySet(), actions.moveToSection(ids(2), mountains, lakes, from = "p"))
+        assertEquals(false, (notice as EditNotice.NotDone).reason.isKnown)
+
+        sections.loses = false
+        server.canRead = true
+        session.contact.value = ServerContact(2)
+        assertEquals(EditNotice.ImagesMoved(mountains, lakes, ids(2).associateWith { "p" }), notice)
+    }
+
+    @Test
+    fun `an unknown move that did not happen can be tried again`() = runTest {
+        inPeaks(1)
+        sections.loses = true
+        sections.doesIt = false
+        server.canRead = false
+        session.contact.value = ServerContact(1, isLost = true)
+        actions.moveToSection(ids(1), mountains, lakes, from = "p")
+        server.canRead = true
+        session.contact.value = ServerContact(2)
+        assertTrue((notice as EditNotice.NotDone).canRetry)
+        assertEquals("p", sections.places["i0"], "never later by itself")
+    }
+
+    // endregion
 
     /** CORE-TRASH-3: one image says where it is now. */
     @Test

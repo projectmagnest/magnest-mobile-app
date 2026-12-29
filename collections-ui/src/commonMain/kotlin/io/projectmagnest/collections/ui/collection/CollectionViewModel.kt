@@ -2,7 +2,11 @@ package io.projectmagnest.collections.ui.collection
 
 import io.projectmagnest.content.NamedCollection
 import io.projectmagnest.content.NamedSection
+import io.projectmagnest.editing.SectionChooser
+import io.projectmagnest.editing.SectionChooserIntents
+import io.projectmagnest.editing.SectionChoosing
 import io.projectmagnest.editing.SelectionContract
+import io.projectmagnest.editing.SelectionWork
 import io.projectmagnest.editing.ImageSelecting
 import io.projectmagnest.content.texts
 import io.projectmagnest.content.CollectionField
@@ -142,6 +146,19 @@ class CollectionViewModel(
     )
     override val selection: SelectionContract = selecting
 
+    private val choosing = SectionChoosing(viewModelScope, savedState, interactor, interactor::sections) { collection, to, from ->
+        selecting.work(SelectionWork.Move) { ids, onProgress -> interactor.moveToSection(ids, collection, to, from, onProgress) }
+    }
+    override val sectionChooser: StateFlow<SectionChooser?> = choosing.state
+    override val sectionChooserIntents: SectionChooserIntents = choosing
+
+    override fun onMoveSelectedToSection() {
+        val collection = mState.value.entry as? CollectionEntry.Collection ?: return
+        val selected = selecting.state.value.takeIf { it.canAct } ?: return
+        // All of them are from the same grid.
+        choosing.open(NamedCollection(collection.id, collection.name), selected.ids.size, sectionId)
+    }
+
     override val uiState: StateFlow<CollectionUxState> = combine(
         mState,
         list.state,
@@ -171,6 +188,7 @@ class CollectionViewModel(
             interactor.canEdit.collect {
                 mState.upd { copy(canEdit = it) }
                 selecting.onCanEdit(it)
+                choosing.onCanEdit(it)
             }
         }
         viewModelScope.launch { interactor.changes.collect { selecting.onContentChanged(it, mState.value.grid) } }
@@ -327,12 +345,24 @@ class CollectionViewModel(
     override fun onOpen() {
         val state = mState.value
         val name = if (sectionId != null) state.section?.name else (state.entry as? CollectionEntry.Collection)?.name
-        interactor.onOpen(state.grid, name, interactor.changes.value.applyTo(list.state.value.paging.items, state.grid))
+        interactor.onOpen(
+            state.grid,
+            name,
+            state.hasSections(interactor.changes.value),
+            interactor.changes.value.applyTo(list.state.value.paging.items, state.grid),
+        )
     }
 
     override fun onLastVisibleIndex(index: Int) {
         savedState[PLACE] = index
         list.onLastVisibleIndex(index)
+    }
+
+    /** Also of the collection this section belongs to. */
+    private fun State.hasSections(changes: ChangedContent) = when (grid) {
+        is ImageGrid.Section -> true
+        is ImageGrid.OutsideSections -> sections.orEmpty().any { it.id !in changes.gone }
+        else -> false
     }
 
     private fun toUxState(
@@ -368,6 +398,7 @@ class CollectionViewModel(
             form = form,
             sectionForm = sectionForm,
             isTrashed = state.isTrashed,
+            canMoveToSection = state.hasSections(changes),
             section = sectionId?.let { SectionHeader(it, state.section?.name, state.section?.imageCount?.toCount()) },
             grid = state.grid,
         )

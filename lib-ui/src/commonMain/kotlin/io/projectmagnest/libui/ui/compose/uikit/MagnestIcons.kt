@@ -129,6 +129,13 @@ object MagnestIcons {
         moveTo(9f, 13.2f); lineTo(15f, 13.2f)
     }
 
+    /** One part of a collection: two shelves, the lower one with things on it. */
+    val Section: ImageVector = strokeIcon("Section") {
+        roundedSquare(3.5f, 3.5f, size = 17f, r = 2.5f)
+        moveTo(3.5f, 10f); lineTo(20.5f, 10f)
+        moveTo(12f, 10f); lineTo(12f, 20.5f)
+    }
+
     val Check: ImageVector = strokeIcon("Check") {
         moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
     }

@@ -25,9 +25,17 @@ import io.projectmagnest.libui.ui.theme.MagnestTheme
  * One choice of a list in which exactly one is taken. The whole row reacts. Put the rows into a `selectableGroup()`.
  *
  * @param description what the choice means, below [text].
+ * @param note one word at the end, such as "now".
  */
 @Composable
-fun MagnestRadioRow(text: String, isSelected: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier, description: String? = null) {
+fun MagnestRadioRow(
+    text: String,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    note: String? = null,
+) {
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     Row(
@@ -46,7 +54,7 @@ fun MagnestRadioRow(text: String, isSelected: Boolean, onSelect: () -> Unit, mod
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.outlineStrong),
         )
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
                 text = text,
                 style = MagnestTheme.typography.bodyLarge,
@@ -56,6 +64,7 @@ fun MagnestRadioRow(text: String, isSelected: Boolean, onSelect: () -> Unit, mod
             )
             if (description != null) Text(description, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)
         }
+        if (note != null) Text(note, style = MagnestTheme.typography.bodySmall, color = colors.textSecondary)
     }
 }
 

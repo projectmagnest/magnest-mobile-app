@@ -24,9 +24,12 @@ sealed interface RestoreCollectionResult {
     data class Failed(val reason: EditFailure) : RestoreCollectionResult
 }
 
+/** Where an image is in a collection. @param sectionId `null` for no section. */
+data class PlaceInCollection(val addedAt: Instant?, val sectionId: String? = null)
+
 sealed interface RemoveImagesResult {
-    /** @param addedAt when each image had been added; for "Undo". An image that was not in the collection is missing. */
-    data class Removed(val addedAt: Map<String, Instant?>) : RemoveImagesResult
+    /** @param places where each image was; for "Undo". An image that was not in the collection is missing. */
+    data class Removed(val places: Map<String, PlaceInCollection?>) : RemoveImagesResult
     data class Failed(val reason: EditFailure) : RemoveImagesResult
 }
 
@@ -59,9 +62,9 @@ interface CollectionEditor {
     suspend fun restoreCollection(id: String): RestoreCollectionResult
 
     /** @param images with the time they had been added before, for "Undo"; otherwise `null`. */
-    suspend fun addToCollection(id: String, images: Map<String, Instant?>): EditFailure?
+    suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>): EditFailure?
 
     /** Like [addToCollection], for several: one that was deleted meanwhile does not hold up the others. */
-    suspend fun addImages(id: String, images: Map<String, Instant?>): AddImagesResult
+    suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>): AddImagesResult
     suspend fun removeFromCollection(id: String, images: List<String>): RemoveImagesResult
 }

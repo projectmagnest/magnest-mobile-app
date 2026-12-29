@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.content.PlaceInCollection
 import io.projectmagnest.content.RunningCompression
 import io.projectmagnest.content.ShownNotice
 import io.projectmagnest.content.CollectionTexts
@@ -71,15 +72,22 @@ internal class FakeLibraryInteractor : LibraryInteractor {
         CompletableDeferred<Set<String>>().also { trashed += ids to it }.await()
     override suspend fun addImages(ids: List<String>, collections: List<NamedCollection>, onProgress: (Int) -> Unit) = error("not used")
     override suspend fun takeOutImages(ids: List<String>, collection: NamedCollection, onProgress: (Int) -> Unit) = error("not used")
-    override suspend fun addImages(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addImages(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun collectionNames() = error("not used")
     override suspend fun createCollection(texts: CollectionTexts) = error("not used")
     override suspend fun saveCollection(id: String, base: CollectionTexts, mine: CollectionTexts) = error("not used")
     override suspend fun checkCollection(id: String?, mine: CollectionTexts) = error("not used")
     override suspend fun trashCollection(id: String) = error("not used")
     override suspend fun restoreCollection(id: String) = error("not used")
-    override suspend fun addToCollection(id: String, images: Map<String, Instant?>) = error("not used")
+    override suspend fun addToCollection(id: String, images: Map<String, PlaceInCollection?>) = error("not used")
     override suspend fun removeFromCollection(id: String, images: List<String>) = error("not used")
+    override suspend fun moveToSection(
+        ids: List<String>,
+        collection: NamedCollection,
+        to: NamedSection?,
+        from: String?,
+        onProgress: (Int) -> Unit,
+    ) = error("not used")
     override suspend fun removeSection(collectionId: String, section: NamedSection) = error("not used")
     override suspend fun moveCollectionToTrash(id: String, name: String) = error("not used")
     override val editNotice = MutableStateFlow<ShownNotice?>(null)

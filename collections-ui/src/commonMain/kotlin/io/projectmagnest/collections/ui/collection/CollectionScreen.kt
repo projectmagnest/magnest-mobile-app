@@ -3,8 +3,10 @@ package io.projectmagnest.collections.ui.collection
 import io.projectmagnest.editing.compressSelectedMenuItem
 import io.projectmagnest.images.ui.GridSelection
 import io.projectmagnest.editing.selectionStatusBar
+import io.projectmagnest.editing.takeOutSelectedMenuItem
 import io.projectmagnest.editing.selectImagesMenuItem
 import io.projectmagnest.editing.selectImageLabel
+import io.projectmagnest.editing.SectionChooserSheet
 import io.projectmagnest.editing.SelectionOverlay
 import io.projectmagnest.collectionsui.resources.collections_menu_offline
 import io.projectmagnest.collectionsui.resources.collections_menu_trash
@@ -121,7 +123,13 @@ fun CollectionScreen(
         val menu = StatusBarAction(MagnestIcons.More, more) { isMenuOpen = true }
         AppStatusBarConfig(title, onBack = { currentOnBack() }, actions = if (hasMenu) listOf(menu) else emptyList())
     }
-    SetAppStatusBar(selectionStatusBar(selection, viewModel.selection, isInCollection = uiState.id != null) { isMenuOpen = true } ?: ownBar)
+    val moveSelected = if (uiState.canMoveToSection) viewModel::onMoveSelectedToSection else null
+    SetAppStatusBar(
+        selectionStatusBar(selection, viewModel.selection, isInCollection = uiState.id != null, moveSelected) { isMenuOpen = true }
+            ?: ownBar,
+    )
+    val sectionChooser by viewModel.sectionChooser.collectAsStateWithLifecycle()
+    if (selection.isActive) sectionChooser?.let { SectionChooserSheet(it, viewModel.sectionChooserIntents) }
     LaunchedEffect(uiState.isTrashed) { if (uiState.isTrashed) currentOnBack() }
     SetAppSnackbar(
         data = if ((body as? CollectionBody.Content)?.hasRefreshFailed == true) refreshFailedNotice() else null,
@@ -178,7 +186,10 @@ fun CollectionScreen(
         uiState.menu?.let { menu ->
             Box(Modifier.align(Alignment.TopEnd).padding(end = MagnestTheme.dimens.spaceSmall)) {
                 if (selection.isActive) {
-                    val items = listOf(compressSelectedMenuItem(selection, viewModel.selection))
+                    val items = listOfNotNull(
+                        takeOutSelectedMenuItem(selection, viewModel.selection).takeIf { uiState.canMoveToSection },
+                        compressSelectedMenuItem(selection, viewModel.selection),
+                    )
                     MagnestMenu(isMenuOpen, items, onDismiss = { isMenuOpen = false })
                 } else {
                     Menu(menu, isMenuOpen, viewModel, viewModel.selection::onStarted) { isMenuOpen = false }

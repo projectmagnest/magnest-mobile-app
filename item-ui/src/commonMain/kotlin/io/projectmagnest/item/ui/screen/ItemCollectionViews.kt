@@ -36,6 +36,8 @@ import io.projectmagnest.itemui.resources.item_collections_signed_out
 import io.projectmagnest.itemui.resources.item_collections_unknown
 import io.projectmagnest.itemui.resources.item_retry
 import io.projectmagnest.itemui.resources.item_unsorted
+import io.projectmagnest.editing.moveToSectionLabel
+import io.projectmagnest.libui.ui.compose.uikit.ChipAction
 import io.projectmagnest.libui.ui.compose.uikit.ChipRemoval
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerAction
 import io.projectmagnest.libui.ui.compose.uikit.InlineBannerData
@@ -53,7 +55,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The collections of the image, each with a way out, and "Add". */
 @Composable
-internal fun ItemCollectionChips(collections: ItemCollections, onRemove: (id: String) -> Unit, onAdd: () -> Unit) {
+internal fun ItemCollectionChips(
+    collections: ItemCollections,
+    onRemove: (id: String) -> Unit,
+    onSections: (id: String) -> Unit,
+    onAdd: () -> Unit,
+) {
     val dimens = MagnestTheme.dimens
     Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall)) {
         FlowRow(
@@ -70,7 +77,12 @@ internal fun ItemCollectionChips(collections: ItemCollections, onRemove: (id: St
             }
             collections.chips.forEach { chip ->
                 val remove = stringResource(Res.string.item_collections_remove, chip.name)
-                MagnestChip(chip.name, removal = ChipRemoval(remove, chip.isBusy, collections.isEnabled) { onRemove(chip.id) })
+                val move = ChipAction(moveToSectionLabel(), collections.isEnabled && !chip.isBusy) { onSections(chip.id) }
+                MagnestChip(
+                    listOfNotNull(chip.name, chip.section).joinToString(SECTION_SEPARATOR),
+                    action = move.takeIf { collections.canMoveToSection },
+                    removal = ChipRemoval(remove, chip.isBusy, collections.isEnabled) { onRemove(chip.id) },
+                )
             }
             MagnestButton(
                 stringResource(Res.string.item_collections_add),

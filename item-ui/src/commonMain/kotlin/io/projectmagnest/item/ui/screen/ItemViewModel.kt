@@ -1,12 +1,16 @@
 package io.projectmagnest.item.ui.screen
 
 import io.projectmagnest.editing.CompressQuestion
+import io.projectmagnest.editing.SectionChooser
+import io.projectmagnest.editing.SectionChooserIntents
+import io.projectmagnest.editing.SectionChoosing
 import io.projectmagnest.editing.CompressAsking
 import kotlinx.coroutines.flow.drop
 import io.projectmagnest.content.EditNotice
 import io.projectmagnest.editing.CollectionRow
 import io.projectmagnest.editing.CollectionPicker
 import io.projectmagnest.content.NamedCollection
+import io.projectmagnest.content.NamedSection
 import io.projectmagnest.content.ChangedContent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
@@ -76,6 +80,8 @@ class ItemViewModel(
      * @param ids in the order of the grid, the deleted ones included.
      * @param images what the grid knew.
      * @param details what the server said, for the images the user came near.
+     * @param hasSections the collection the user came from has some.
+     * @param knowsSections the server does.
      * @param isDetailWanted the user zoomed into the current image.
      * @param file the current image's own file.
      * @param saveFormat the choice in the open sheet "Save to phone"; `null` while it is closed.
@@ -91,6 +97,8 @@ class ItemViewModel(
         val images: Map<String, ServerImage> = emptyMap(),
         val details: Map<String, ImageDetails> = emptyMap(),
         val collectionName: String? = null,
+        val hasSections: Boolean = false,
+        val knowsSections: Boolean = false,
         val failure: ListFailure? = null,
         val contactTimes: Int = 0,
         val address: String? = null,
@@ -135,6 +143,10 @@ class ItemViewModel(
 
     private val asking = CompressAsking(viewModelScope, interactor)
 
+    private val moving = SectionChoosing(viewModelScope, savedState, interactor, interactor::sections, onMove = ::moveToSection)
+    override val sectionChooser: StateFlow<SectionChooser?> = moving.state
+    override val sectionChooserIntents: SectionChooserIntents = moving
+
     override val uiState: StateFlow<ItemUxState> =
         combine(mState, interactor.changes, editing.state, choosing.state, asking.question, ::toUxState).stateIn(
             viewModelScope,
@@ -145,7 +157,9 @@ class ItemViewModel(
     private fun startState(): State {
         val id = savedState.get<String>(CURRENT) ?: savedState.get<String>(ItemRoutes.ARG_ID).orEmpty()
         val areOpen = savedState.get<Boolean>(DETAILS) == true
-        val opened = grid?.let { interactor.takeOpened(it, id) } ?: return State(listOf(id), id, areDetailsOpen = areOpen)
+        val opened = grid?.let { interactor.takeOpened(it, id) }
+            ?: return State(listOf(id), id, areDetailsOpen = areOpen, hasSections = savedState[HAS_SECTIONS] ?: false)
+        savedState[HAS_SECTIONS] = opened.hasSections
         return State(
             opened.images.map {
                 it.id
@@ -153,6 +167,7 @@ class ItemViewModel(
             id,
             opened.images.associateBy { it.id },
             collectionName = opened.name,
+            hasSections = opened.hasSections,
             areDetailsOpen = areOpen,
         )
     }
@@ -164,7 +179,13 @@ class ItemViewModel(
         // Not the one that was there before this screen.
         viewModelScope.launch { interactor.editNotice.drop(1).collect { onEditNotice(it?.notice) } }
         viewModelScope.launch { interactor.changes.map { it.compressed }.distinctUntilChanged().drop(1).collect(::onCompressed) }
-        viewModelScope.launch { interactor.canEdit.collect { mState.upd { copy(canEdit = it) } } }
+        viewModelScope.launch {
+            interactor.canEdit.collect {
+                mState.upd { copy(canEdit = it) }
+                moving.onCanEdit(it)
+            }
+        }
+        viewModelScope.launch { interactor.knowsSections.collect { mState.upd { copy(knowsSections = it) } } }
         viewModelScope.launch {
             interactor.contact.collect {
                 mState.upd { copy(contactTimes = it.times) }
@@ -270,6 +291,7 @@ class ItemViewModel(
         // What the user asked for was about the other image.
         sharing?.cancel()
         choosing.onImageShown(id)
+        moving.close()
         asking.onDismissed()
         mState.upd {
             copy(
@@ -329,6 +351,35 @@ class ItemViewModel(
     override fun onRemovedFrom(collectionId: String) {
         val name = mState.value.run { details[currentId]?.collections?.get(collectionId) } ?: return
         choosing.onRemoved(NamedCollection(collectionId, name))
+    }
+
+    override fun onMoveToSection() {
+        grid?.collectionId?.let(::openSections)
+    }
+
+    override fun onSectionsOpened(collectionId: String) {
+        // What the app says afterwards would lie below the details.
+        onDetailsClosed()
+        openSections(collectionId)
+    }
+
+    private fun openSections(collectionId: String) {
+        val state = mState.value
+        val details = state.details[state.currentId]?.takeIf { state.canEdit && state.knowsSections } ?: return
+        val name = details.collections[collectionId] ?: return
+        moving.open(NamedCollection(collectionId, name), images = 1, details.sections[collectionId]?.id)
+    }
+
+    private fun moveToSection(collection: NamedCollection, to: NamedSection?, from: String?) {
+        val id = mState.value.currentId
+        viewModelScope.launch {
+            if (interactor.moveToSection(listOf(id), collection, to, from).isEmpty()) return@launch
+            mState.upd {
+                val known = details[id] ?: return@upd this
+                val sections = if (to == null) known.sections - collection.id else known.sections + (collection.id to to)
+                copy(details = details + (id to known.copy(sections = sections)))
+            }
+        }
     }
 
     override fun onRemovalUndone() = choosing.onUndo()
@@ -440,6 +491,8 @@ class ItemViewModel(
                 show(id)
                 mState.upd { copy(jumps = jumps + 1) }
             }
+            // The section may have another name or be gone: the server says.
+            is EditNotice.ImagesMovedBack -> if (mState.value.currentId in notice.ids) mState.upd { copy(attempt = attempt + 1) }
             else -> Unit
         }
     }
@@ -544,6 +597,7 @@ class ItemViewModel(
             chooser = if (isGone || !state.areDetailsOpen || !choosing.isOpen) null else state.chooser(choosing).takeIf { it.isReady },
             leaving = edited.draft?.toLeaving(),
             hint = state.hint(),
+            canMoveToSection = !isGone && state.canMoveToSection(),
             saveChoice = if (isGone) null else state.saveChoice(),
             isPreparingShare = state.isPreparingShare,
             isMovingToTrash = state.trashing == state.currentId,
@@ -555,6 +609,12 @@ class ItemViewModel(
             toShare = state.toShare,
             areDetailsOpen = state.areDetailsOpen && !isGone,
         )
+    }
+
+    /** Not once it was taken out of that collection. */
+    private fun State.canMoveToSection(): Boolean {
+        val collectionId = grid?.collectionId ?: return false
+        return hasSections && knowsSections && details[currentId]?.collections.orEmpty().containsKey(collectionId)
     }
 
     private fun State.hint(): ItemHint? = when {
@@ -598,13 +658,15 @@ class ItemViewModel(
 
     private fun State.collections(choosing: ChoosingState): ItemCollections? {
         val known = details[currentId]?.collections ?: return null
+        val sections = details[currentId]?.sections.orEmpty()
         val pending = choosing.pending.mapKeys { it.key.id }
         val coming = choosing.pending.filterValues {
             it
         }.keys.filter { it.id !in known }.map { CollectionChip(it.id, it.name, isBusy = true) }
         return ItemCollections(
-            chips = known.map { (id, name) -> CollectionChip(id, name, isBusy = id in pending) } + coming,
+            chips = known.map { (id, name) -> CollectionChip(id, name, isBusy = id in pending, sections[id]?.name) } + coming,
             isEnabled = canEdit,
+            canMoveToSection = knowsSections,
             isOpening = choosing.isOpen && !chooser(choosing).isReady,
             problem = choosing.problem,
             removedFrom = choosing.takenOut?.let { RemovedFrom(it.number, it.collection.name) },
@@ -650,7 +712,9 @@ class ItemViewModel(
             height = image.height,
             title = image.title?.takeIf { it.isNotBlank() },
             description = details?.description,
-            collections = details?.collections?.values?.toList(),
+            collections = details?.collections?.map { (id, name) ->
+                listOfNotNull(name, details.sections[id]?.name).joinToString(SECTION_SEPARATOR)
+            },
             format = details?.file?.format?.let { if (it == "webp") "WebP" else it.uppercase() },
             isCompressed = details?.isCompressed == true,
             compression = details?.compression,
@@ -691,6 +755,7 @@ class ItemViewModel(
         const val CURRENT = "current"
 
         const val DETAILS = "details"
+        const val HAS_SECTIONS = "has-sections"
 
         /** So many images are known in both directions before the user gets there. */
         const val AHEAD = 3

@@ -8,6 +8,7 @@ import io.projectmagnest.content.ContentChanges
 import io.projectmagnest.content.DeleteSectionResult
 import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.MoveImagesResult
 import io.projectmagnest.content.NameProblem
 import io.projectmagnest.content.RestoreSectionResult
 import io.projectmagnest.content.SaveSectionResult
@@ -139,6 +140,44 @@ class DefaultSectionEditor internal constructor(
     private fun restored(section: Section): RestoreSectionResult {
         changes.onSectionRestored(section.collectionId, section.id)
         return RestoreSectionResult.Restored(section)
+    }
+
+    override suspend fun moveToSections(
+        collectionId: String,
+        places: Map<String, String?>,
+        from: String?,
+        wasDone: Boolean,
+    ): MoveImagesResult = scope.finish {
+        val first = calls.place(collectionId, places)
+        // Once more after a lost answer: moving an image to where it is changes nothing.
+        when (val answer = if (first == EditAnswer.Lost) calls.place(collectionId, places) else first) {
+            is EditAnswer.Done -> {
+                val moved = answer.value.keys
+                val isBeforeUnsure = wasDone || first == EditAnswer.Lost
+                val before = if (isBeforeUnsure) {
+                    answer.value.mapValues { (id, now) ->
+                        if (now ==
+                            places[id]
+                        ) {
+                            from
+                        } else {
+                            now
+                        }
+                    }
+                } else {
+                    answer.value
+                }
+                changes.onPlaced(collectionId, places.filterKeys { it in moved })
+                val missing = places.keys - moved
+                if (missing.isNotEmpty()) changes.onTakenOut(collectionId, missing)
+                MoveImagesResult.Moved(before)
+            }
+            is EditAnswer.Refused -> {
+                noticeGone(collectionId, places.values.distinct().singleOrNull(), answer.failure)
+                MoveImagesResult.Failed(EditFailure(answer.failure))
+            }
+            EditAnswer.Lost -> MoveImagesResult.Failed(EditFailure(ListFailure.Unavailable, isKnown = false))
+        }
     }
 
     private fun saved(section: Section): SaveSectionResult {
