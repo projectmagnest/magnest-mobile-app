@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import io.ktor.client.HttpClient
 import io.projectmagnest.apiclient.apis.CollectionsApi
 import io.projectmagnest.apiclient.apis.LibraryApi
+import io.projectmagnest.apiclient.apis.SectionsApi
 import io.projectmagnest.apiclient.infrastructure.HttpResponse
 import io.projectmagnest.apiclient.models.GridImage
 import io.projectmagnest.content.ContentChanges
@@ -20,7 +21,8 @@ import io.projectmagnest.network.HttpStatus
 import io.projectmagnest.network.apiErrorCode
 import kotlinx.serialization.json.Json
 
-/** `GET /api/v1/library/items`, `/library/unsorted/items` and `/collections/{id}/items`. Refusals: see [refusal]. */
+/** `GET /api/v1/library/items`, `/library/unsorted/items`, `/collections/{id}/items` and
+ * `/collections/{id}/sections/{id}/items`. Refusals: see [refusal]. */
 @Inject
 @ContributesBinding(AppScope::class)
 class ApiImageLists internal constructor(private val api: ApiClient, private val changes: ContentChanges) : ImageLists {
@@ -44,6 +46,9 @@ internal suspend fun HttpClient.page(
         ImageGrid.Library -> LibraryApi(baseUrl, this).listLibrary(limit = size, after = cursor)
         ImageGrid.Unsorted -> LibraryApi(baseUrl, this).listUnsorted(limit = size, after = cursor)
         is ImageGrid.Collection -> CollectionsApi(baseUrl, this).listCollectionItems(grid.id, limit = size, after = cursor)
+        is ImageGrid.OutsideSections ->
+            CollectionsApi(baseUrl, this).listCollectionItems(grid.collectionId, outsideSections = true, limit = size, after = cursor)
+        is ImageGrid.Section -> SectionsApi(baseUrl, this).listSectionItems(grid.collectionId, grid.id, limit = size, after = cursor)
     }
     if (!answer.success) return answer.refusal(cursor, json)
     return answer.body().let { page -> ListPageResult.Loaded(page.items.map { it.toDomain() }, page.nextCursor) }
@@ -51,7 +56,7 @@ internal suspend fun HttpClient.page(
 
 /**
  * 400 `paging.cursor-invalid` → CursorExpired · 401 → SessionExpired · 403 `auth.scope-missing` → NotAllowed ·
- * 404 `content.collection-not-found` → Gone · everything else → Unavailable.
+ * 404 `content.collection-not-found` → Gone · 404 `content.section-not-found` → SectionGone · everything else → Unavailable.
  */
 internal suspend fun HttpResponse<*>.refusal(cursor: String?, json: Json): ListPageResult<Nothing> {
     if (status == HttpStatus.UNAUTHORIZED) return ListPageResult.Failed(ListFailure.SessionExpired)
@@ -59,6 +64,7 @@ internal suspend fun HttpResponse<*>.refusal(cursor: String?, json: Json): ListP
     return when {
         cursor != null && code == CURSOR_INVALID -> ListPageResult.CursorExpired
         code == COLLECTION_NOT_FOUND -> ListPageResult.Failed(ListFailure.Gone)
+        code == SECTION_NOT_FOUND -> ListPageResult.Failed(ListFailure.SectionGone)
         code == SCOPE_MISSING -> ListPageResult.Failed(ListFailure.NotAllowed)
         else -> ListPageResult.Failed(ListFailure.Unavailable)
             .also { Reporter.error("GET a list → $status $code", where = "ContentLists") }
@@ -67,6 +73,7 @@ internal suspend fun HttpResponse<*>.refusal(cursor: String?, json: Json): ListP
 
 private const val CURSOR_INVALID = "paging.cursor-invalid"
 internal const val COLLECTION_NOT_FOUND = "content.collection-not-found"
+internal const val SECTION_NOT_FOUND = "content.section-not-found"
 internal const val SCOPE_MISSING = "auth.scope-missing"
 
 internal fun GridImage.toDomain() = ServerImage(

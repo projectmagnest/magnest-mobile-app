@@ -29,11 +29,15 @@ import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.LiveList
 import io.projectmagnest.content.LiveListState
+import io.projectmagnest.content.Section
+import io.projectmagnest.content.SectionResult
+import io.projectmagnest.content.SectionsResult
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.content.di.ImagePaging
 import io.projectmagnest.content.toOutcome
 import io.projectmagnest.images.ui.toTile
 import io.projectmagnest.libcommon.paging.PagingConfig
+import io.projectmagnest.libcommon.paging.PagingState
 import io.projectmagnest.libui.base.BaseViewModel
 import io.projectmagnest.libui.base.state.ViewModelState
 import io.projectmagnest.libui.base.state.upd
@@ -50,7 +54,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Inside a collection, or in Unsorted (MOB-LIB-6). The name and the number are there at once if the phone knows them from the list; the
- * images need the server.
+ * images need the server. In a collection with sections the images are those in none of them; a section has a page of its own, made by the
+ * same class (MOB-LIB-14).
  */
 @AssistedInject
 class CollectionViewModel(
@@ -74,6 +79,11 @@ class CollectionViewModel(
      */
     private data class State(
         val source: ContentSource? = null,
+        val grid: ImageGrid,
+        val sections: List<Section>? = null,
+        val haveSectionsFailed: Boolean = false,
+        val areSectionsOpen: Boolean = false,
+        val section: Section? = null,
         val entry: CollectionEntry? = null,
         val isEntryNew: Boolean = false,
         val canEdit: Boolean = false,
@@ -84,18 +94,19 @@ class CollectionViewModel(
     /** `null`: the route without an id is that of Unsorted. */
     private val id: String? = savedState[CollectionsRoutes.ARG_ID]
 
-    private val grid: ImageGrid = if (id == null) ImageGrid.Unsorted else ImageGrid.Collection(id)
+    /** `null`: the page of the whole collection. */
+    private val sectionId: String? = savedState[CollectionsRoutes.ARG_SECTION]
 
-    private val mState = MutableStateFlow(State())
+    private val mState = MutableStateFlow(startState())
     private var entryJob: Job? = null
 
-    private val list = LiveList<SessionOwner, ServerImage, ListFailure>(
+    private val list = LiveList<Pair<SessionOwner, ImageGrid>, ServerImage, ListFailure>(
         scope = viewModelScope,
         config = pagingConfig,
-        source = { _, cursor, size ->
-            // Whenever the list starts again, its number may have changed too.
-            if (cursor == null) loadEntry()
-            interactor.loadImages(id, cursor, size).toOutcome()
+        source = { (_, grid), cursor, size ->
+            // Whenever the list starts again, its number and its sections may have changed too.
+            if (cursor == null) loadEntry(grid)
+            interactor.loadImages(grid, cursor, size).toOutcome()
         },
         itemKey = { it.id },
     )
@@ -139,29 +150,65 @@ class CollectionViewModel(
                 selecting.onCanEdit(it)
             }
         }
-        viewModelScope.launch { interactor.changes.collect { selecting.onContentChanged(it, grid) } }
+        viewModelScope.launch { interactor.changes.collect { selecting.onContentChanged(it, mState.value.grid) } }
         viewModelScope.launch { interactor.source.collect { mState.upd { copy(source = it) } } }
         viewModelScope.launch {
-            interactor.source.map { it?.owner }.distinctUntilChanged().collectLatest { owner ->
-                entryJob?.cancel()
-                mState.upd { State(source = source, canEdit = canEdit) }
-                list.leave()
-                if (owner == null) return@collectLatest
-                list.show(owner)
-                interactor.kept(owner).collect { entries ->
-                    val kept = entries.find { (it as? CollectionEntry.Collection)?.id == id }
-                    mState.upd { copy(entry = entry ?: kept) }
+            combine(interactor.source.map { it?.owner }, interactor.knowsSections, ::Pair).distinctUntilChanged()
+                .collectLatest { (owner, knowsSections) ->
+                    entryJob?.cancel()
+                    mState.upd { startState().copy(source = source, canEdit = canEdit, grid = gridOf(knowsSections)) }
+                    list.leave()
+                    if (owner == null) return@collectLatest
+                    list.show(owner to mState.value.grid)
+                    interactor.kept(owner).collect { entries ->
+                        val kept = entries.find { (it as? CollectionEntry.Collection)?.id == id }
+                        mState.upd { copy(entry = entry ?: kept) }
+                    }
                 }
+        }
+    }
+
+    private fun startState() = State(grid = gridOf(knowsSections = false), areSectionsOpen = savedState[SECTIONS_OPEN] ?: false)
+
+    private fun gridOf(knowsSections: Boolean): ImageGrid = when {
+        id == null -> ImageGrid.Unsorted
+        sectionId != null -> ImageGrid.Section(id, sectionId)
+        // The same images as long as there are no sections.
+        knowsSections -> ImageGrid.OutsideSections(id)
+        else -> ImageGrid.Collection(id)
+    }
+
+    private fun loadEntry(grid: ImageGrid) {
+        entryJob?.cancel()
+        entryJob = viewModelScope.launch {
+            when (grid) {
+                is ImageGrid.OutsideSections -> launch { loadSections(grid.collectionId) }
+                is ImageGrid.Section -> launch { loadSection(grid) }
+                else -> Unit
+            }
+            val result = interactor.entry(id)
+            if (result is CollectionEntryResult.Loaded) mState.upd { copy(entry = result.entry, isEntryNew = true) }
+        }
+    }
+
+    private suspend fun loadSections(collectionId: String) {
+        val result = interactor.sections(collectionId)
+        mState.upd {
+            when (result) {
+                is SectionsResult.Loaded -> copy(sections = result.sections, haveSectionsFailed = false)
+                is SectionsResult.Failed -> copy(haveSectionsFailed = true)
             }
         }
     }
 
-    private fun loadEntry() {
-        entryJob?.cancel()
-        entryJob = viewModelScope.launch {
-            val result = interactor.entry(id)
-            if (result is CollectionEntryResult.Loaded) mState.upd { copy(entry = result.entry, isEntryNew = true) }
-        }
+    private suspend fun loadSection(grid: ImageGrid.Section) {
+        val result = interactor.section(grid.collectionId, grid.id)
+        if (result is SectionResult.Loaded) mState.upd { copy(section = result.section) }
+    }
+
+    override fun onSectionsToggled() {
+        mState.upd { copy(areSectionsOpen = !areSectionsOpen) }
+        savedState[SECTIONS_OPEN] = mState.value.areSectionsOpen
     }
 
     override fun onRefresh() {
@@ -201,11 +248,11 @@ class CollectionViewModel(
 
     private val State.canChange get() = canEdit && isEntryNew && !isMovingToTrash
 
-    override fun onOpen() = interactor.onOpen(
-        id,
-        (mState.value.entry as? CollectionEntry.Collection)?.name,
-        interactor.changes.value.applyTo(list.state.value.paging.items, grid),
-    )
+    override fun onOpen() {
+        val state = mState.value
+        val name = if (sectionId != null) state.section?.name else (state.entry as? CollectionEntry.Collection)?.name
+        interactor.onOpen(state.grid, name, interactor.changes.value.applyTo(list.state.value.paging.items, state.grid))
+    }
 
     override fun onLastVisibleIndex(index: Int) {
         savedState[PLACE] = index
@@ -218,7 +265,7 @@ class CollectionViewModel(
         changes: ChangedContent,
         form: CollectionForm?,
     ): CollectionUxState {
-        val body = if (state.source == null) CollectionBody.Loading else body(live, changes)
+        val body = if (state.source == null) CollectionBody.Loading else body(state, live, changes)
         return CollectionUxState(
             id = id,
             header = state.entry?.toHeader(),
@@ -226,27 +273,38 @@ class CollectionViewModel(
             body = if (state.isTrashed || (state.isMovingToTrash && body == CollectionBody.Gone)) CollectionBody.Loading else body,
             menu = when {
                 id == null -> CollectionMenu(canChange = false, body is CollectionBody.Content, isCollection = false)
+                sectionId != null -> CollectionMenu(canChange = false, body is CollectionBody.Content, isCollection = false)
+                    .takeIf { id !in changes.gone && sectionId !in changes.gone }
                 id in changes.gone || state.entry == null -> null
-                else -> CollectionMenu(state.canChange, body is CollectionBody.Content)
+                else -> CollectionMenu(state.canChange, (body as? CollectionBody.Content)?.tiles?.isNotEmpty() == true)
             },
             form = form,
             isTrashed = state.isTrashed,
+            section = sectionId?.let { SectionHeader(it, state.section?.name, state.section?.imageCount?.toCount()) },
+            grid = state.grid,
         )
     }
 
-    private fun body(live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent): CollectionBody {
+    private fun body(state: State, live: LiveListState<ServerImage, ListFailure>, changes: ChangedContent): CollectionBody {
         val paging = live.paging
-        val images = changes.applyTo(paging.items, grid)
+        val images = changes.applyTo(paging.items, state.grid)
+        val sections = state.sectionGrid(changes, images.isEmpty(), live)
+        // The cards go above the images: images that came first would jump down.
+        val isWaiting = state.grid is ImageGrid.OutsideSections && state.sections == null && !state.haveSectionsFailed
         return when {
             id in changes.gone -> CollectionBody.Gone
-            images.isNotEmpty() && live.isRestoring -> CollectionBody.Loading
-            images.isNotEmpty() -> CollectionBody.Content(
+            sectionId in changes.gone -> CollectionBody.SectionGone
+            images.isNotEmpty() && (live.isRestoring || isWaiting) -> CollectionBody.Loading
+            images.isNotEmpty() || sections != null -> CollectionBody.Content(
                 tiles = images.map { it.toTile(interactor.previewUrl(it.id)) },
-                paging = paging,
+                paging = if (images.isEmpty()) PagingState<Nothing, Nothing>() else paging,
                 isRefreshing = live.isRefreshing,
-                hasRefreshFailed = live.unseenFailure.let { it != null && it != ListFailure.SessionExpired },
+                // Without images the place below the cards says it.
+                hasRefreshFailed = images.isNotEmpty() && live.unseenFailure.let { it != null && it != ListFailure.SessionExpired },
                 contactTimes = live.contactTimes,
+                sections = sections,
             )
+            isWaiting && paging.refreshFailure == null && !live.isRefreshing -> CollectionBody.Loading
             paging.endReached || live.isRefreshing -> CollectionBody.Empty(live.isRefreshing)
             // The host leads away from an ended session.
             paging.refreshFailure == ListFailure.SessionExpired || paging.refreshFailure == null -> CollectionBody.Loading
@@ -254,14 +312,52 @@ class CollectionViewModel(
         }
     }
 
+    /** `null` when there is nothing to show above the images. */
+    private fun State.sectionGrid(
+        changes: ChangedContent,
+        isEmpty: Boolean,
+        live: LiveListState<ServerImage, ListFailure>,
+    ): SectionGrid? {
+        if (grid !is ImageGrid.OutsideSections) return null
+        val collection = entry as? CollectionEntry.Collection
+        val cards = sections.orEmpty().filter { it.id !in changes.gone }
+        val hasFailed = sections == null && haveSectionsFailed && (collection?.sectionCount ?: 0) > 0
+        if (cards.isEmpty() && !hasFailed) return null
+        return SectionGrid(
+            cards = cards.map { section ->
+                SectionCard(
+                    section.id,
+                    section.name,
+                    section.imageCount.toCount(),
+                    section.newestImage?.takeIf { it !in changes.gone }?.let(interactor::previewUrl),
+                )
+            },
+            isOpen = areSectionsOpen,
+            hasFailed = hasFailed,
+            outside = when {
+                !isEmpty -> OutsideSections.Images
+                live.paging.refreshFailure == ListFailure.NotAllowed -> OutsideSections.NotAllowed
+                live.paging.refreshFailure != null -> OutsideSections.Failed
+                !live.paging.endReached -> OutsideSections.Loading
+                collection?.imageCount == 0L -> OutsideSections.Empty
+                else -> OutsideSections.AllSorted
+            },
+            imagesOutside = collection?.imagesOutsideSections?.toCount(),
+        )
+    }
+
+    private fun Long.toCount() = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
     private fun CollectionEntry.toHeader() = CollectionHeader(
         name = (this as? CollectionEntry.Collection)?.name.orEmpty(),
-        imageCount = imageCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        imageCount = imageCount.toCount(),
         description = (this as? CollectionEntry.Collection)?.description,
+        sectionCount = (this as? CollectionEntry.Collection)?.sectionCount ?: 0,
     )
 
     private companion object {
         /** The last row the user saw: Android may close the app. */
         const val PLACE = "place"
+        const val SECTIONS_OPEN = "sections-open"
     }
 }

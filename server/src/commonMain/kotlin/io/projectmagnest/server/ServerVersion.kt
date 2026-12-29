@@ -1,6 +1,6 @@
 package io.projectmagnest.server
 
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 
 /** The version of the API that a server speaks. */
 data class ApiVersion(val major: Int, val minor: Int) : Comparable<ApiVersion> {
@@ -21,7 +21,7 @@ interface ServerVersion {
 
     /**
      * The version the server said last, also from before this start of the app. `null` as long as it is not known: then offer only what every
-     * server has that this app connects to. A later major version stays compatible for the app, by the server's own promise.
+     * server has that this app connects to. The first value comes when what is stored has been read. A later major version stays compatible for the app, by the server's own promise.
      */
-    val api: StateFlow<ApiVersion?>
+    val api: Flow<ApiVersion?>
 }

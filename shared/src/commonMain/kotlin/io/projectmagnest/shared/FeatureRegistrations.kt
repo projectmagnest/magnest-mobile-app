@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.item.ui.api.ItemRoutes
 import io.projectmagnest.connect.ui.api.ConnectRoutes
 import io.projectmagnest.saving.ui.SaveInto
@@ -33,9 +34,18 @@ internal fun registerFeatures() {
     io.projectmagnest.saving.ui.SavingFeatureImpl(imageRoute = ItemRoutes::single).addToRegistry()
     io.projectmagnest.collections.ui.CollectionsFeatureImpl(
         rememberAddImages = { id, name -> rememberAddImages(SaveInto(id, name)) },
-        imageRoute = ItemRoutes::inCollection,
+        imageRoute = ::imageRoute,
     ).addToRegistry()
     io.projectmagnest.item.ui.ItemFeatureImpl().addToRegistry()
     io.projectmagnest.trash.ui.TrashFeatureImpl().addToRegistry()
     // </arch-spec:feature-registrations>
+}
+
+/** The item view of an image, opened from [grid]: it goes through the images of that grid. */
+internal fun imageRoute(id: String, grid: ImageGrid): String = when (grid) {
+    ImageGrid.Library -> ItemRoutes.inLibrary(id)
+    ImageGrid.Unsorted -> ItemRoutes.inUnsorted(id)
+    is ImageGrid.Collection -> ItemRoutes.inCollection(id, grid.id)
+    is ImageGrid.OutsideSections -> ItemRoutes.inOutsideSections(id, grid.collectionId)
+    is ImageGrid.Section -> ItemRoutes.inSection(id, grid.collectionId, grid.id)
 }

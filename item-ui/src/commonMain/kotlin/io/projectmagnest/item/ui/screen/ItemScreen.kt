@@ -294,7 +294,11 @@ private fun ItemContent(
             exit = fadeOut(),
         ) {
             if (about != null) {
-                val collection = (uiState.origin as? ItemOrigin.Collection)?.name
+                val collection = when (val origin = uiState.origin) {
+                    is ItemOrigin.Collection -> origin.name
+                    is ItemOrigin.Section -> origin.collection
+                    else -> null
+                }
                 ItemAboutBar(about, collection, actions.onDetails, Modifier.onSizeChanged { barHeight = it.height })
             }
         }
@@ -318,6 +322,7 @@ private fun title(uiState: ItemUxState): String {
         ItemOrigin.Library -> stringResource(Res.string.item_library)
         ItemOrigin.Unsorted -> stringResource(Res.string.item_unsorted)
         is ItemOrigin.Collection -> origin.name
+        is ItemOrigin.Section -> listOfNotNull(origin.collection, origin.name).joinToString(" › ")
         ItemOrigin.Nowhere -> null
     }
     val place = uiState.place?.let { stringResource(Res.string.item_place, it.number, it.count) }

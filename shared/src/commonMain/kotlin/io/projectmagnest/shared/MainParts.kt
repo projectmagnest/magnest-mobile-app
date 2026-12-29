@@ -36,7 +36,7 @@ internal enum class MainPart(
         CollectionsRoutes.MAIN,
         MagnestIcons.Folder,
         Res.string.app_part_collections,
-        inner = setOf(CollectionsRoutes.COLLECTION, CollectionsRoutes.UNSORTED),
+        inner = setOf(CollectionsRoutes.COLLECTION, CollectionsRoutes.SECTION, CollectionsRoutes.UNSORTED),
     ),
     Settings(SettingsRoutes.MAIN, MagnestIcons.Settings, Res.string.app_part_settings),
     ;

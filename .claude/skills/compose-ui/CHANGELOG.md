@@ -7,6 +7,9 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-29 — amend
+- images-ui: `MagnestImageGrid(above)` with `GridPart` replaces `header` (cards of sections, MOB-LIB-14)
+
 ## 2026-12-27 — amend
 - DS-14: project override, variant `QuietNegative` (the quiet red "Move to trash" in the details, MOB-LIB-12)
 

@@ -17,6 +17,11 @@ A tap on an image opens the [item view](item-view.md).
 "+" adds images from the phone, and the sheet opens with this collection chosen; in Unsorted, with Unsorted chosen. The bar at the bottom
 stays, and a tap on "Collections" leads back to the list.
 
+A collection can have **sections**: "Mountains" with "Peaks" and "Lakes". Its page shows them as cards with the newest image, the name and
+the number, in the order of the web app. The first two rows are there at once, "Show all 9 sections" opens the rest. Below them, under "Not in
+a section", are the images that are in none. A tap on a card opens the page of the section; its bar says "Mountains › Peaks · 14 images", and
+swiping through its images stays inside it. A server older than 0.1.0-alpha.4 knows no sections: a collection shows all its images, as before.
+
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
 trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
 
@@ -41,7 +46,6 @@ The images of a collection need the server. Without it, the name and the number 
 | 8 | The collection is deleted on the web while it is open | "This collection no longer exists" at the next load; it leaves the list, also without a server | `CollectionViewModelTest`, `CollectionsViewModelTest` |
 | 9 | "+" in a collection the phone does not know yet | It is chosen in the sheet nevertheless | `SaveSheetViewModelTest` |
 | 10 | Android closed the app far down in a collection | The grid is loaded up to that place, then shown there | `CollectionViewModelTest` |
-
 | 11 | A new name, or a changed one, that exists already, in any spelling of capitals | "You already have a collection with this name."; the text stays | `CollectionFormTest`, `DefaultCollectionEditorTest` |
 | 12 | Name empty or longer than 100 characters, description longer than 2000 | The field says so, nothing is sent and nothing is cut off | `CollectionFormTest` |
 | 13 | The collection was changed on the web while it is edited | The same text on both sides: "Keep mine" or "Use the other". Different texts: both changes are kept | `DefaultCollectionEditorTest`, `CollectionFormTest` |
@@ -51,6 +55,11 @@ The images of a collection need the server. Without it, the name and the number 
 | 17 | "Undo", and the name was taken meanwhile | It comes back with a number: "Restored as …" | `DefaultEditActionsTest` |
 | 18 | The answer to a change is lost | The app finds out what the server did before it says anything; "create" pressed again does not create a second one | `DefaultCollectionEditorTest`, `DefaultEditActionsTest` |
 | 19 | No connection | "+" and the menu's entries are grey; the bar and the menu say that changes need the server | `CollectionsViewModelTest`, by hand |
+| 20 | A collection with 200 sections | Two rows of cards, then "Show all 200 sections"; it scrolls smoothly and stays open after Android closed the app | `ApiSectionListsTest`, `CollectionSectionsTest` |
+| 21 | Every image is in a section | The cards, and "Every image of this collection is in a section." | `CollectionSectionsTest` |
+| 22 | The sections do not load, but the images do | The images, and "The sections could not be loaded." with "Try again" | `CollectionSectionsTest` |
+| 23 | The section is deleted on the web while it is open | "This section no longer exists", its images are still in the collection, with the way there | `CollectionSectionsTest`, `ApiImageListsTest` |
+| 24 | An older server | All images, no cards. After its update they appear, without a new start of the app | `CollectionSectionsTest` |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.
@@ -62,13 +71,16 @@ their column after a change, because the grid places them by itself.
 2. `CollectionsViewModel` shows `kept(owner)` first; the server's first page replaces it.
 3. `CollectionEditor` (`:content`) creates, changes, trashes and restores; `CollectionFormEditing` holds what was typed in the `SavedStateHandle`.
 4. `EditActions` (`:content`) trashes and undoes in the scope of the app, so the message outlives the screen; the host shows it (`EditMessages`).
-5. `CollectionsKeeper` writes every first page and deletes what belongs to another owner, from app start.
+5. The page of a section is a `CollectionViewModel` with a `sectionId`. `ImageGrid` says which images a page shows: `Collection`,
+   `OutsideSections` or `Section`; `SectionLists` (`:content`) reads all sections of a collection.
+6. `CollectionsKeeper` writes every first page and deletes what belongs to another owner, from app start.
 
 | Area | Test class |
 |---|---|
 | Requests and refusals | `ApiCollectionListsTest` |
 | Screen states | `CollectionsViewModelTest` |
 | Inside a collection | `CollectionViewModelTest` |
+| Sections | `CollectionSectionsTest`, `ApiSectionListsTest`, `ImageRouteTest` |
 | Creating and changing | `CollectionFormTest`, `DefaultCollectionEditorTest` |
 | Trash and "Undo" | `DefaultEditActionsTest` |
 | What stays and what is deleted | `DefaultCollectionsInteractorTest` |

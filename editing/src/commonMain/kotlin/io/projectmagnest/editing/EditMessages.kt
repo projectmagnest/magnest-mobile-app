@@ -305,5 +305,5 @@ private fun EditFailure.why(): String? = failure.why()
 internal fun ListFailure.why(): String? = when (this) {
     ListFailure.NotAllowed -> stringResource(Res.string.editing_not_allowed)
     ListFailure.SessionExpired -> stringResource(Res.string.editing_signed_out)
-    ListFailure.Unavailable, ListFailure.Gone -> null
+    ListFailure.Unavailable, ListFailure.Gone, ListFailure.SectionGone -> null
 }

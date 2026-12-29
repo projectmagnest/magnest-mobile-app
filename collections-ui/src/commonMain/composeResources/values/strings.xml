@@ -51,4 +51,24 @@
     <string name="collections_form_deleted">Not saved: this collection was deleted for good. You can still copy your text.</string>
     <string name="collections_form_failed">Not saved. Try again.</string>
     <string name="collections_form_restore">Restore and save</string>
+    <plurals name="collections_section_count">
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
+    </plurals>
+    <string name="collections_sections">Sections</string>
+    <string name="collections_sections_all">Show all %1$d sections</string>
+    <string name="collections_sections_fewer">Show fewer</string>
+    <string name="collections_sections_failed">The sections could not be loaded.</string>
+    <string name="collections_outside">Not in a section</string>
+    <plurals name="collections_outside_count">
+        <item quantity="one">Not in a section · %1$d image</item>
+        <item quantity="other">Not in a section · %1$d images</item>
+    </plurals>
+    <string name="collections_outside_none">Every image of this collection is in a section.</string>
+    <string name="collections_section_empty_title">Nothing here yet</string>
+    <string name="collections_section_empty_message">Move images here from the collection, or add images.</string>
+    <string name="collections_section_gone_title">This section no longer exists</string>
+    <string name="collections_section_gone_message">It was deleted, for example in the web app. Its images are still in “%1$s”.</string>
+    <string name="collections_section_gone_message_unnamed">It was deleted, for example in the web app. Its images are still in the collection.</string>
+    <string name="collections_section_gone_action">Back to the collection</string>
 </resources>

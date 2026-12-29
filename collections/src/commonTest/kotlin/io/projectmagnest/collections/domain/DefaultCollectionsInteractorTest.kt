@@ -24,6 +24,9 @@ import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.SectionLists
+import io.projectmagnest.content.SectionResult
+import io.projectmagnest.content.SectionsResult
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.files.FileUrlResolver
@@ -72,6 +75,10 @@ class DefaultCollectionsInteractorTest {
                 return ListPageResult.Failed(ListFailure.Gone)
             }
         }
+        val sections = object : SectionLists {
+            override suspend fun sections(collectionId: String) = SectionsResult.Failed(ListFailure.Gone)
+            override suspend fun section(collectionId: String, id: String) = SectionResult.Failed(ListFailure.SectionGone)
+        }
         val session = object : ContentSession {
             override val source = MutableStateFlow<ContentSource?>(null)
             override val contact = MutableStateFlow(ServerContact())
@@ -85,6 +92,7 @@ class DefaultCollectionsInteractorTest {
         runCurrent()
         return DefaultCollectionsInteractor(
             lists,
+            sections,
             images,
             kept,
             keeper,
@@ -193,15 +201,27 @@ class DefaultCollectionsInteractorTest {
     @Test
     fun `a deleted collection is noticed by its images or its entry and Unsorted cannot be deleted`() = runTest {
         val interactor = interactor()
-        interactor.loadImages(null, null, 50)
+        interactor.loadImages(ImageGrid.Unsorted, null, 50)
         interactor.entry(null)
         assertEquals(emptySet(), interactor.changes.value.gone)
 
-        interactor.loadImages("a", null, 50)
+        interactor.loadImages(ImageGrid.Collection("a"), null, 50)
         interactor.entry("b")
 
         assertEquals(setOf("a", "b"), interactor.changes.value.gone)
         assertEquals(listOf(ImageGrid.Unsorted, ImageGrid.Collection("a")), grids)
+    }
+
+    /** MOB-LIB-14. */
+    @Test
+    fun `a deleted section does not take its collection with it`() = runTest {
+        val interactor = interactor()
+
+        interactor.section("c", "s")
+        assertEquals(setOf("s"), interactor.changes.value.gone)
+
+        interactor.sections("c")
+        assertEquals(setOf("s", "c"), interactor.changes.value.gone)
     }
 }
 

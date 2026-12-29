@@ -8,6 +8,10 @@ import io.projectmagnest.libui.nav.ConsumeNavResult
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.MutableState
@@ -39,6 +43,9 @@ import io.projectmagnest.libui.ui.compose.paging.PagingScrollTrigger
 import io.projectmagnest.libui.ui.compose.paging.pagingFooter
 import io.projectmagnest.libui.ui.preview.ReferenceDevicePreview
 import io.projectmagnest.libui.ui.theme.MagnestTheme
+
+/** What an image is among the things in the grid. */
+internal const val IMAGE = "image"
 
 /** The narrowest column when there are more than two, from the web app's grid. */
 private val MinColumnWidth = 200.dp
@@ -82,6 +89,14 @@ fun NavBackStackEntry.rememberReturn(): GridReturn {
     return remember { GridReturn(wanted) }
 }
 
+/**
+ * One thing above the images that scrolls with them. Many small ones instead of a tall one: only what is on screen is drawn.
+ *
+ * @param key unlike the id of any image.
+ * @param isWide across all columns; otherwise in one column, like an image.
+ */
+class GridPart(val key: String, val contentType: String = key, val isWide: Boolean = true, val content: @Composable () -> Unit)
+
 /** The feature's own words. @param untitled is read out for an image without a title. */
 data class ImageGridTexts(val untitled: String, val loadingMore: String, val loadMoreFailed: String, val retry: String)
 
@@ -90,7 +105,7 @@ data class ImageGridTexts(val untitled: String, val loadingMore: String, val loa
  * proportions, each new one in the column that is shorter so far.
  *
  * @param paging for the footer only.
- * @param header above the images, scrolls with them.
+ * @param above what comes before the images, for the number of columns that fit.
  * @param onOpen a tap on an image.
  * @param gridReturn the user comes back from the item view: the image they saw last is brought into view, loaded first if needed.
  * @param contactTimes changes when the server is reached again: previews that are missing are tried once more.
@@ -109,11 +124,13 @@ fun MagnestImageGrid(
     gridReturn: GridReturn,
     modifier: Modifier = Modifier,
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
-    header: (@Composable () -> Unit)? = null,
+    above: (columns: Int) -> List<GridPart> = { emptyList() },
     selection: GridSelection? = null,
     note: (@Composable (id: String) -> TileNote?)? = null,
 ) {
     val dimens = MagnestTheme.dimens
+    var columns by rememberSaveable { mutableIntStateOf(MIN_COLUMNS) }
+    val parts = above(columns)
     // The grid holds on to the image it shows first. At the top that would hide what is new above it.
     // Before it was measured it holds on to nothing, and a request then loses a header in a grid that the user comes back to.
     Snapshot.withoutReadObservation {
@@ -122,7 +139,7 @@ fun MagnestImageGrid(
     }
     // Each image goes into the column that is shorter so far: that is what this grid does by itself.
     LazyVerticalStaggeredGrid(
-        columns = ImageColumns(MinColumnWidth),
+        columns = ImageColumns(MinColumnWidth) { columns = it },
         state = state,
         contentPadding = PaddingValues(
             start = dimens.spaceRegular,
@@ -135,14 +152,19 @@ fun MagnestImageGrid(
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
         modifier = modifier.fillMaxSize().then(if (selection == null) Modifier else Modifier.selectByDragging(tiles, state, selection)),
     ) {
-        if (header != null) item(key = "header", contentType = "header", span = StaggeredGridItemSpan.FullLine) { header() }
+        parts.forEach { part ->
+            val span = if (part.isWide) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
+            item(key = part.key, contentType = part.contentType, span = span) { part.content() }
+        }
         items(tiles, key = {
             it.id
-        }, contentType = { "image" }) { Tile(it, contactTimes, texts.untitled, onOpen, selection, note?.invoke(it.id)) }
+        }, contentType = { IMAGE }) { Tile(it, contactTimes, texts.untitled, onOpen, selection, note?.invoke(it.id)) }
         pagingFooter(paging, texts.loadingMore, texts.loadMoreFailed, texts.retry, onRetry)
     }
-    PagingScrollTrigger(state, onLastVisibleIndex)
-    ReturnTo(gridReturn, tiles, paging, state, rowsAbove = if (header == null) 0 else 1, onLastVisibleIndex)
+    val partsNow by rememberUpdatedState(parts.size)
+    // Only images count: many parts above them must not load page after page.
+    PagingScrollTrigger(state) { onLastVisibleIndex((it - partsNow).coerceAtLeast(0)) }
+    ReturnTo(gridReturn, tiles, paging, state, rowsAbove = parts.size, onLastVisibleIndex)
 }
 
 @Composable

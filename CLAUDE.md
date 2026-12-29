@@ -49,7 +49,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature
 - `:library-ui-api` / `:library-ui` / `:library` `io.projectmagnest.library.ui.api` / `.ui` / `.domain` — the start destination: the grid of the user's images, and the newest 300 kept on the phone
 - `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the server's addresses, signing out and changing the server
-- `:collections-ui-api` / `:collections-ui` / `:collections` `io.projectmagnest.collections.ui.api` / `.ui` / `.domain` — the list of collections with Unsorted, its first 100 entries kept on the phone, and the page of one collection; creating, changing and trashing collections
+- `:collections-ui-api` / `:collections-ui` / `:collections` `io.projectmagnest.collections.ui.api` / `.ui` / `.domain` — the list of collections with Unsorted, its first 100 entries kept on the phone, and the page of one collection with its sections; creating, changing and trashing collections
 - `:item-ui-api` / `:item-ui` / `:item` `io.projectmagnest.item.ui.api` / `.ui` / `.domain` — the item view: one image full screen with zoom and its details, swiping through the grid it was opened from, changing its texts and collections, compressing it, moving it to the trash, sharing and saving to the phone
 - `:trash-ui-api` / `:trash-ui` / `:trash` `io.projectmagnest.trash.ui.api` / `.ui` / `.domain` — the trash: images and collections with the days they have left, looking at an image, restoring, deleting for good, emptying
 - `:connect-ui-api` `io.projectmagnest.connect.ui.api` — routes of the connect screens

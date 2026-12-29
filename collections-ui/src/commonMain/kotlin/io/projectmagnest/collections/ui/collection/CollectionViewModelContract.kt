@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.editing.SelectionContract
 import io.projectmagnest.images.ui.ImageTile
 import io.projectmagnest.libcommon.paging.PagingState
@@ -8,7 +9,45 @@ import io.projectmagnest.collections.ui.form.CollectionFormIntents
 import kotlinx.coroutines.flow.StateFlow
 
 /** What is known about the collection itself. For Unsorted only the number counts. */
-data class CollectionHeader(val name: String, val imageCount: Int, val description: String?)
+data class CollectionHeader(val name: String, val imageCount: Int, val description: String?, val sectionCount: Int = 0)
+
+/** The page shows one section of the collection. Name and number are `null` until they are known. */
+data class SectionHeader(val id: String, val name: String? = null, val imageCount: Int? = null)
+
+data class SectionCard(val id: String, val name: String, val imageCount: Int, val previewUrl: String?)
+
+/** Where the images are that are in no section: below the cards. */
+enum class OutsideSections {
+    Images,
+
+    /** Every image is in a section. */
+    AllSorted,
+
+    /** The whole collection has no images. */
+    Empty,
+    Loading,
+
+    /** They need the server, and it does not answer. */
+    Failed,
+
+    /** This phone was connected without the permission. */
+    NotAllowed,
+}
+
+/**
+ * The sections of the collection, above its other images (CORE-SEC-1, 2).
+ *
+ * @param isOpen all of them are shown, not only the first rows.
+ * @param hasFailed there are sections, but they could not be loaded.
+ * @param imagesOutside `null` until it is known.
+ */
+data class SectionGrid(
+    val cards: List<SectionCard>,
+    val isOpen: Boolean = false,
+    val hasFailed: Boolean = false,
+    val outside: OutsideSections = OutsideSections.Images,
+    val imagesOutside: Int? = null,
+)
 
 sealed interface CollectionBody {
     data object Loading : CollectionBody
@@ -19,9 +58,14 @@ sealed interface CollectionBody {
     /** The collection was deleted meanwhile. */
     data object Gone : CollectionBody
 
+    /** The section was deleted meanwhile. Its images are still in the collection. */
+    data object SectionGone : CollectionBody
+
     data class Empty(val isRefreshing: Boolean = false) : CollectionBody
 
     /**
+     * @param tiles the images; with [sections] only those in none of them.
+     * @param sections `null`: the collection has none, or this is not the page of a collection.
      * @param paging for the footer only.
      * @param isRefreshing the user pulled the list down.
      * @param hasRefreshFailed what is shown may be out of date, although the server is reached.
@@ -33,12 +77,15 @@ sealed interface CollectionBody {
         val isRefreshing: Boolean = false,
         val hasRefreshFailed: Boolean = false,
         val contactTimes: Int = 0,
+        val sections: SectionGrid? = null,
     ) : CollectionBody
 }
 
 /**
  * @param id `null` for Unsorted.
- * @param header `null` until something is known, from the phone or the server.
+ * @param section `null`: the page is that of the whole collection.
+ * @param grid the images that are shown.
+ * @param header of the collection. `null` until something is known, from the phone or the server.
  * @param menu what can be done here; `null` while there is nothing to do it with.
  * @param form for its name and description, while it is open.
  * @param isTrashed this phone just moved it to the trash: the screen closes.
@@ -50,6 +97,8 @@ data class CollectionUxState(
     val menu: CollectionMenu? = null,
     val form: CollectionForm? = null,
     val isTrashed: Boolean = false,
+    val section: SectionHeader? = null,
+    val grid: ImageGrid = ImageGrid.Unsorted,
 )
 
 /**
@@ -70,6 +119,9 @@ interface CollectionViewModelContract : CollectionFormIntents {
     /** From the full failure, the footer and the message about a failed refresh. */
     fun onRetry()
     fun onNoticeDismissed()
+
+    /** All sections, or only the first rows. */
+    fun onSectionsToggled()
 
     fun onEdit()
 

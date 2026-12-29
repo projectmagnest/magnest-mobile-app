@@ -61,6 +61,19 @@ class ApiCollectionListsTest {
         assertEquals(listOf("http://nas/api/v1/collections?limit=100&after=n"), urls)
     }
 
+    /** MOB-LIB-14: also for a server that knows no sections, as in the other tests. */
+    @Test
+    fun `a collection says how many sections it has`() = runTest {
+        answers["/api/v1/collections"] = answers.getValue("/api/v1/collections").let { (status, body) ->
+            status to body.replace(""""name":"Hills",""", """"name":"Hills","sectionCount":9,"imagesOutsideSections":4,"hidden":false,""")
+        }
+
+        assertEquals(
+            ListPageResult.Loaded(listOf<CollectionEntry>(hills.copy(sectionCount = 9, imagesOutsideSections = 4)), "n"),
+            page("n"),
+        )
+    }
+
     @Test
     fun `the first page is complete or fails`() = runTest {
         answers["/api/v1/library/counts"] = 503 to ""

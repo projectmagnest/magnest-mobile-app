@@ -101,4 +101,36 @@ class ContentChangesTest {
         changes.onRemoved(listOf("b"))
         assertEquals(emptySet(), now.outOfTrash)
     }
+
+    /** MOB-LIB-14. */
+    @Test
+    fun `an image that was moved is shown in its new place only`() {
+        val peaks = ImageGrid.Section("hills", "peaks")
+        val lakes = ImageGrid.Section("hills", "lakes")
+        val outside = ImageGrid.OutsideSections("hills")
+        fun places() = listOf(peaks, lakes, outside).map { shown(it, "a") }
+
+        changes.onPlaced("hills", mapOf("a" to "lakes"))
+        assertEquals(listOf(emptyList(), listOf("a"), emptyList()), places())
+        assertEquals(listOf("a"), shown(ImageGrid.Collection("hills"), "a"))
+        assertEquals(listOf("a"), shown(ImageGrid.Section("other", "x"), "a"))
+
+        changes.onPlaced("hills", mapOf("a" to null))
+        assertEquals(listOf(emptyList(), emptyList(), listOf("a")), places())
+
+        // Moved on the web since.
+        changes.onListed(listOf(image("a")), peaks, changes.mark())
+        assertEquals(listOf("a"), shown(peaks, "a"))
+    }
+
+    @Test
+    fun `whoever leaves the collection leaves its sections`() {
+        val peaks = ImageGrid.Section("hills", "peaks")
+        changes.onTakenOut("hills", listOf("a"))
+        assertEquals(emptyList(), shown(peaks, "a"))
+        assertEquals(setOf("a"), now.missing(setOf("a", "b"), peaks))
+
+        changes.onAdded("hills", listOf("a"))
+        assertEquals(listOf("a"), shown(peaks, "a"))
+    }
 }

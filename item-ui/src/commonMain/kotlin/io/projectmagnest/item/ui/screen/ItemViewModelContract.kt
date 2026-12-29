@@ -19,6 +19,9 @@ sealed interface ItemOrigin {
     /** @param name `null` until it is known. */
     data class Collection(val name: String?) : ItemOrigin
 
+    /** One section of a collection. Both names are `null` until they are known. */
+    data class Section(val collection: String?, val name: String?) : ItemOrigin
+
     /** One image on its own, such as from the upload queue. */
     data object Nowhere : ItemOrigin
 }

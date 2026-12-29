@@ -35,6 +35,7 @@ import io.projectmagnest.content.TrashSummary
 import io.projectmagnest.editing.SelectionBackHandler
 import io.projectmagnest.editing.selectImageLabel
 import io.projectmagnest.editing.selectionStatusBar
+import io.projectmagnest.images.ui.GridPart
 import io.projectmagnest.images.ui.GridReturn
 import io.projectmagnest.images.ui.GridSelection
 import io.projectmagnest.images.ui.ImageGridTexts
@@ -219,7 +220,7 @@ private fun TrashContent(
                     onLastVisibleIndex = intents::onLastVisibleIndex,
                     onOpen = onOpenImage,
                     gridReturn = remember { GridReturn() },
-                    header = { Header(uiState, intents::onTab) },
+                    above = { listOf(GridPart("header") { Header(uiState, intents::onTab) }) },
                     selection = selection,
                     note = { id -> rows.daysLeft[id]?.let { TileNote(daysLeftText(it), isUrgent = it <= SOON_DAYS) } },
                 )

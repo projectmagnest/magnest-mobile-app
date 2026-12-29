@@ -16,10 +16,12 @@ import kotlinx.coroutines.flow.update
  * What is different from the lists that were loaded before. Every screen lays it over its list, so all of them show the same at once.
  *
  * @param times how often this phone changed something. Every new time, all lists are loaded again (see [ContentSession.contact]).
- * @param gone images and collections that are in the trash or deleted.
+ * @param gone images, collections and sections that are in the trash or deleted.
  * @param outOfTrash images and collections that were restored or deleted for good: a list of the trash leaves them out.
  * @param compressed images whose original does not exist any more.
  * @param left images that are no longer in one grid, but still in others.
+ * @param placed the section each image was moved to, by its collection; `null` for none. An image is in one place of a collection only, so every
+ *   other grid of that collection leaves it out.
  * @param titles new titles of images; `null` when it was taken away.
  * @param outdated when the files of images on the phone became outdated; [allOutdated] is about every image.
  * @param clock counts everything that was learned, and [learned] says when it was, by the id it is about.
@@ -30,6 +32,7 @@ data class ChangedContent(
     val outOfTrash: Set<String> = emptySet(),
     val compressed: Set<String> = emptySet(),
     val left: Map<ImageGrid, Set<String>> = emptyMap(),
+    val placed: Map<String, Map<String, String?>> = emptyMap(),
     val titles: Map<String, String?> = emptyMap(),
     internal val outdated: Map<String, Long> = emptyMap(),
     internal val allOutdated: Long = 0,
@@ -38,8 +41,20 @@ data class ChangedContent(
 ) {
     /** The images of a list of [grid] as they are now. */
     fun applyTo(images: List<ServerImage>, grid: ImageGrid): List<ServerImage> {
+        val isIn = membership(grid)
+        return images.filter { isIn(it.id) }.map(::applyTo)
+    }
+
+    /** Those of [ids] that are no longer in [grid]. */
+    fun missing(ids: Set<String>, grid: ImageGrid): Set<String> = ids.filterNotTo(mutableSetOf(), membership(grid))
+
+    private fun membership(grid: ImageGrid): (String) -> Boolean {
         val missing = left[grid].orEmpty()
-        return images.filter { it.id !in gone && it.id !in missing }.map(::applyTo)
+        // Whoever left the collection is in none of its sections either.
+        val missingInAll = grid.collectionId?.let { left[ImageGrid.Collection(it)] }.orEmpty()
+        val places = if (grid.isPartOfCollection) placed[grid.collectionId].orEmpty() else emptyMap()
+        val here = (grid as? ImageGrid.Section)?.id
+        return { id -> id !in gone && id !in missing && id !in missingInAll && (id !in places || places[id] == here) }
     }
 
     fun applyTo(image: ServerImage): ServerImage = if (image.id in titles) image.copy(title = titles[image.id]) else image
@@ -114,6 +129,17 @@ class ContentChanges {
     fun onAdded(collectionId: String, ids: Collection<String>) = change(ids) {
         val grid = ImageGrid.Collection(collectionId)
         copy(left = left + (grid to left[grid].orEmpty() - ids.toSet()) + (ImageGrid.Unsorted to left[ImageGrid.Unsorted].orEmpty() + ids))
+            // Where in the collection, the server will list.
+            .forgetPlaces(collectionId, ids)
+    }
+
+    /** They are in these sections of the collection now; `null`: in none. */
+    fun onPlaced(collectionId: String, sections: Map<String, String?>) =
+        change(sections.keys) { copy(placed = placed + (collectionId to placed[collectionId].orEmpty() + sections)) }
+
+    private fun ChangedContent.forgetPlaces(collectionId: String, ids: Collection<String>): ChangedContent {
+        val places = placed[collectionId] ?: return this
+        return copy(placed = placed + (collectionId to places - ids.toSet()))
     }
 
     /** They were taken out of the collection. Whether they are in Unsorted now, only the server knows. */
@@ -137,15 +163,18 @@ class ContentChanges {
     fun onListed(images: List<ServerImage>, grid: ImageGrid?, since: Long) = mState.update { state ->
         val current = images.filter { state.isOlder(it.id, since) }
         val ids = current.mapTo(HashSet()) { it.id }
+        val grids = listOfNotNull(grid, grid?.collectionId?.let(ImageGrid::Collection)).filter { it in state.left }
+        val inCollection = grid?.takeIf { it.isPartOfCollection }?.collectionId
         state.copy(
             gone = state.gone - ids,
-            left = if (grid != null && grid in state.left) state.left + (grid to state.left.getValue(grid) - ids) else state.left,
+            left = state.left + grids.associateWith { state.left.getValue(it) - ids },
+            placed = if (inCollection == null) state.placed else state.forgetPlaces(inCollection, ids).placed,
             // Not dropped: another list on the phone may still have the old title.
             titles = state.titles + current.filter { it.id in state.titles }.associate { it.id to it.title },
         )
     }
 
-    /** The server listed these collections. @param since the [mark] from before the request. */
+    /** The server listed these collections or sections. @param since the [mark] from before the request. */
     fun onListed(collections: Collection<String>, since: Long) =
         mState.update { state -> state.copy(gone = state.gone - collections.filter { state.isOlder(it, since) }.toSet()) }
 
@@ -156,3 +185,6 @@ class ContentChanges {
 
     private fun ChangedContent.isOlder(id: String, mark: Long) = (learned[id] ?: 0) <= mark
 }
+
+/** Not the whole collection. */
+private val ImageGrid.isPartOfCollection get() = this is ImageGrid.Section || this is ImageGrid.OutsideSections

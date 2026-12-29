@@ -22,6 +22,9 @@ import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ImageLists
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
+import io.projectmagnest.content.SectionLists
+import io.projectmagnest.content.SectionResult
+import io.projectmagnest.content.SectionsResult
 import io.projectmagnest.content.ServerImage
 import io.projectmagnest.content.smallPreviewUrl
 import io.projectmagnest.files.FileUrlResolver
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 @ContributesBinding(AppScope::class, binding = binding<CollectionsInteractor>())
 class DefaultCollectionsInteractor internal constructor(
     private val lists: CollectionLists,
+    private val sectionLists: SectionLists,
     private val images: ImageLists,
     private val keptCollections: KeptCollections,
     private val keeper: CollectionsKeeper,
@@ -58,15 +62,27 @@ class DefaultCollectionsInteractor internal constructor(
         if (id != null && result == CollectionEntryResult.Failed(ListFailure.Gone)) contentChanges.onGone(id)
     }
 
-    override suspend fun loadImages(id: String?, cursor: String?, size: Int): ListPageResult<ServerImage> {
-        val result = images.page(gridOf(id), cursor, size)
-        if (id != null && result == ListPageResult.Failed(ListFailure.Gone)) contentChanges.onGone(id)
+    override suspend fun sections(collectionId: String): SectionsResult = sectionLists.sections(collectionId).also { result ->
+        if (result is SectionsResult.Failed) notice(result.failure, collectionId)
+    }
+
+    override suspend fun section(collectionId: String, id: String): SectionResult =
+        sectionLists.section(collectionId, id).also { result ->
+            if (result is SectionResult.Failed) notice(result.failure, collectionId, id)
+        }
+
+    override suspend fun loadImages(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> {
+        val result = images.page(grid, cursor, size)
+        if (result is ListPageResult.Failed) notice(result.failure, grid.collectionId, (grid as? ImageGrid.Section)?.id)
         return result
+    }
+
+    private fun notice(failure: ListFailure, collectionId: String?, sectionId: String? = null) {
+        if (failure == ListFailure.Gone) collectionId?.let(contentChanges::onGone)
+        if (failure == ListFailure.SectionGone) sectionId?.let(contentChanges::onGone)
     }
 
     override fun previewUrl(imageId: String): String? = files.smallPreviewUrl(imageId)
 
-    override fun onOpen(id: String?, name: String?, images: List<ServerImage>) = opened.open(OpenedGrid(gridOf(id), images, name))
-
-    private fun gridOf(id: String?) = if (id == null) ImageGrid.Unsorted else ImageGrid.Collection(id)
+    override fun onOpen(grid: ImageGrid, name: String?, images: List<ServerImage>) = opened.open(OpenedGrid(grid, images, name))
 }

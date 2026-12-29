@@ -115,12 +115,7 @@ class ItemViewModel(
 
     private data class FileNeed(val id: String, val file: StoredFile?, val isAnimated: Boolean, val contactTimes: Int, val attempt: Int)
 
-    private val grid: ImageGrid? = when (savedState.get<String>(ItemRoutes.ARG_IN)) {
-        ItemRoutes.IN_LIBRARY -> ImageGrid.Library
-        ItemRoutes.IN_UNSORTED -> ImageGrid.Unsorted
-        ItemRoutes.IN_COLLECTION -> savedState.get<String>(ItemRoutes.ARG_COLLECTION)?.let(ImageGrid::Collection)
-        else -> null
-    }
+    private val grid: ImageGrid? = savedState.openedGrid()
 
     private var sharing: Job? = null
 
@@ -671,9 +666,15 @@ class ItemViewModel(
         null -> ItemOrigin.Nowhere
         ImageGrid.Library -> ItemOrigin.Library
         ImageGrid.Unsorted -> ItemOrigin.Unsorted
-        is ImageGrid.Collection ->
-            ItemOrigin.Collection(state.collectionName ?: state.details.values.firstNotNullOfOrNull { it.collections[grid.id] })
+        is ImageGrid.Collection, is ImageGrid.OutsideSections -> ItemOrigin.Collection(state.collectionName ?: state.nameOf(grid))
+        is ImageGrid.Section -> ItemOrigin.Section(
+            state.nameOf(grid),
+            state.collectionName
+                ?: state.details.values.firstNotNullOfOrNull { it.sections[grid.collectionId]?.takeIf { of -> of.id == grid.id } }?.name,
+        )
     }
+
+    private fun State.nameOf(grid: ImageGrid) = details.values.firstNotNullOfOrNull { it.collections[grid.collectionId] }
 
     /** What the server said about this image, or counted from the closest one it said something about: a swipe does not wait. */
     private fun place(state: State, ids: List<String>): GridPlace? {
@@ -693,5 +694,18 @@ class ItemViewModel(
 
         /** So many images are known in both directions before the user gets there. */
         const val AHEAD = 3
+    }
+}
+
+/** The grid the user came from, as the route says. */
+private fun SavedStateHandle.openedGrid(): ImageGrid? {
+    val collectionId = get<String>(ItemRoutes.ARG_COLLECTION)
+    return when (get<String>(ItemRoutes.ARG_IN)) {
+        ItemRoutes.IN_LIBRARY -> ImageGrid.Library
+        ItemRoutes.IN_UNSORTED -> ImageGrid.Unsorted
+        ItemRoutes.IN_COLLECTION -> collectionId?.let(ImageGrid::Collection)
+        ItemRoutes.IN_OUTSIDE_SECTIONS -> collectionId?.let(ImageGrid::OutsideSections)
+        ItemRoutes.IN_SECTION -> get<String>(ItemRoutes.ARG_SECTION)?.let { ImageGrid.Section(collectionId ?: return null, it) }
+        else -> null
     }
 }

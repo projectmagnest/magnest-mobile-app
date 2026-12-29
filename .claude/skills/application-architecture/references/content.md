@@ -3,11 +3,18 @@
 What `:content` offers to every feature that shows or changes images, and the rules for lists, changes and texts. How it is kept on the phone:
 PRJ-DATA-01 in the data-and-errors reference.
 
-**PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection),
-`CollectionLists`, both with a `ListPageResult`,
+**PRJ-DATA-02** — The user's images on the server are read through `:content` only: `ImageLists` (library, Unsorted, a collection, a section),
+`CollectionLists`, `SectionLists`, both with a `ListPageResult`,
 `ContentSession` (whose they are, and when the server is worth asking again) and `LiveList`, the paged list that loads itself again. A
 feature's interactor extends `ContentSession` by delegation and adds what is its own. *Why:* three grids and the item view show the same
 images; features may not depend on each other (MOD-11), and a second copy of "when to reload" would behave differently.
+<!-- origin: project -->
+
+**PRJ-DATA-12** — An `ImageGrid` names which images a grid shows; a collection with sections is shown as `OutsideSections` below its cards, a
+section as `Section`. Which of them is right is decided by `ContentSession.knowsSections`: never ask a server for sections that does not know
+them. Where an image went is published with `ContentChanges.onPlaced(collectionId, itemId → sectionId or null)`; `applyTo` then leaves it out of
+every other section grid of that collection. An image is in at most one section per collection, so the old section need not be known. *Why:* a
+grid that is not told keeps the image until its next reload, and the caller often knows only the new place (MOB-LIB-14, CORE-SEC-5).
 <!-- origin: project -->
 
 **PRJ-DATA-03** — A screen that gets 404 for an image or a collection reports the id to `ContentChanges` (`:content`, `onGone`); every list leaves these ids

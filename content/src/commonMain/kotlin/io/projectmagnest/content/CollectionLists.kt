@@ -16,6 +16,10 @@ sealed interface CollectionEntry {
         val description: String?,
         override val imageCount: Long,
         override val newestImages: List<String>,
+        /** 0 also when the server knows no sections. */
+        val sectionCount: Int = 0,
+        /** All of them when the server knows no sections. */
+        val imagesOutsideSections: Long = imageCount,
     ) : CollectionEntry
 
     companion object {

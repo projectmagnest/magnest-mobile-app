@@ -9,10 +9,12 @@ import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
@@ -50,8 +52,10 @@ class DefaultServerVersion internal constructor(
     @Serializable
     private data class Entry(val identityKey: String, val apiVersion: String)
 
-    private val mApi = MutableStateFlow<ApiVersion?>(null)
-    override val api: StateFlow<ApiVersion?> = mApi.asStateFlow()
+    private class Known(val version: ApiVersion?)
+
+    private val mApi = MutableStateFlow<Known?>(null)
+    override val api: Flow<ApiVersion?> = mApi.filterNotNull().map { it.version }.distinctUntilChanged()
 
     private var known: Entry? = null
 
@@ -71,7 +75,7 @@ class DefaultServerVersion internal constructor(
             store.delete(KEY)
         }
         if (connection == ServerConnection.Starting) return
-        mApi.value = known?.takeIf { it.identityKey == servers.current.value?.id }?.let { ApiVersion.parse(it.apiVersion) }
+        mApi.value = Known(known?.takeIf { it.identityKey == servers.current.value?.id }?.let { ApiVersion.parse(it.apiVersion) })
     }
 
     private suspend fun ask(connection: ServerConnection.Connected) {
@@ -86,7 +90,7 @@ class DefaultServerVersion internal constructor(
                 store.write(KEY, json.encodeToString(entry))
                 known = entry
             }
-            mApi.value = ApiVersion.parse(entry.apiVersion)
+            mApi.value = Known(ApiVersion.parse(entry.apiVersion))
             return
         }
     }

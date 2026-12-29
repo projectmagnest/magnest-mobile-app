@@ -77,4 +77,17 @@ class ApiImageListsTest {
         assertEquals(ListPageResult.Failed(ListFailure.Gone), page(null, 404, """{"code":"content.collection-not-found"}""", collection))
         assertEquals(ListPageResult.Failed(ListFailure.Unavailable), page(null, 404, "", collection))
     }
+
+    /** MOB-LIB-14. */
+    @Test
+    fun `a section and what is in none of them are grids of their own`() = runTest {
+        val empty = """{"items":[]}"""
+
+        page(null, 200, empty, ImageGrid.Section("c", "s"))
+        assertEquals("http://nas/api/v1/collections/c/sections/s/items?limit=50", url)
+        page(null, 200, empty, ImageGrid.OutsideSections("c"))
+        assertEquals("http://nas/api/v1/collections/c/items?outsideSections=true&limit=50", url)
+        val gone = page(null, 404, """{"code":"content.section-not-found"}""", ImageGrid.Section("c", "s"))
+        assertEquals(ListPageResult.Failed(ListFailure.SectionGone), gone)
+    }
 }

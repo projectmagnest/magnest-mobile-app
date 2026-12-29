@@ -91,4 +91,6 @@ internal fun Collection.toDomain() = CollectionEntry.Collection(
     description = description?.takeIf { it.isNotBlank() },
     imageCount = imageCount,
     newestImages = newestImages.take(CollectionEntry.PREVIEWS).map { it.id },
+    sectionCount = sectionCount?.toInt() ?: 0,
+    imagesOutsideSections = imagesOutsideSections ?: imageCount,
 )

@@ -10,6 +10,7 @@ import io.projectmagnest.collections.ui.screen.Unsorted
 import io.projectmagnest.collections.ui.screen.collection
 import io.projectmagnest.collections.ui.screen.image
 import io.projectmagnest.content.CollectionEntryResult
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerContact
@@ -47,7 +48,7 @@ class CollectionViewModelTest {
         vm.onRefresh()
 
         assertEquals(CollectionHeader("Hills", 3, "Ridges"), vm.uiState.value.header)
-        assertEquals(listOf<String?>("c1", "c1"), interactor.imageLoads.map { it.first })
+        assertEquals(List(2) { ImageGrid.OutsideSections("c1") }, interactor.imageLoads.map { it.first })
     }
 
     @Test
@@ -60,7 +61,7 @@ class CollectionViewModelTest {
             CollectionUxState(null, CollectionHeader("", 2, null), vm.body, CollectionMenu(canChange = false, isCollection = false)),
             vm.uiState.value,
         )
-        assertEquals(listOf<String?>(null), interactor.imageLoads.map { it.first })
+        assertEquals(listOf<ImageGrid>(ImageGrid.Unsorted), interactor.imageLoads.map { it.first })
     }
 
     @Test
@@ -131,7 +132,7 @@ class CollectionViewModelTest {
 
         vm.onOpen()
 
-        assertEquals(Triple("c1", "Name 1", listOf(0, 1, 3).map(::image)), interactor.opened)
+        assertEquals(Triple(ImageGrid.OutsideSections("c1"), "Name 1", listOf(0, 1, 3).map(::image)), interactor.opened)
     }
 
     /** MOB-LIB-4. */

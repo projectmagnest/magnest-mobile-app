@@ -8,7 +8,7 @@ updated with the code.
 | Always true | |
 |---|---|
 | The whole image | As large as the screen allows, on black, never cropped |
-| Swiping | Goes through the grid the user came from: the library, a collection or Unsorted. The top bar says where, such as "12 of 48 · Mountains" |
+| Swiping | Goes through the grid the user came from: the library, a collection, one of its sections, the images in no section, or Unsorted. The top bar says where, such as "12 of 48 · Mountains" or "3 of 14 · Mountains › Peaks" |
 | A closer look | Two fingers or a double tap zoom in, and the image itself takes the place of its preview. At the edge of a zoomed image, swiping goes on to the next one |
 | Moving images move | GIF, WebP and other moving images play, only the one on screen |
 | What the image is about | A thin bar below shows the title and the start of the description, otherwise the collection and the day it was saved. A tap or pulling it up opens the details, and so does swiping up on the image: title, description, collections, size, format, whether it is the original or compressed, file size, what it was before compressing, day, source, and whether it is a screenshot |

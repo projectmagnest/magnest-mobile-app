@@ -132,7 +132,7 @@ class ImageSelecting(
     }
 
     /** What is no longer in the grid is no longer selected. */
-    fun onContentChanged(changes: ChangedContent, grid: ImageGrid) = drop(changes.gone + changes.left[grid].orEmpty())
+    fun onContentChanged(changes: ChangedContent, grid: ImageGrid) = drop(changes.missing(state.value.ids, grid))
 
     override fun onEnded() {
         loading?.cancel()

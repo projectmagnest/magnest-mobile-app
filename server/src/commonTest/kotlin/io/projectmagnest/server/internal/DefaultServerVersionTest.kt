@@ -1,6 +1,7 @@
 package io.projectmagnest.server.internal
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -41,13 +42,13 @@ class DefaultServerVersionTest {
 
     @Test
     fun `the version is known once the server is connected`() = runTest {
-        assertEquals(ApiVersion(1, 5), connectedTo("1.5.0").version.api.value)
+        assertEquals(ApiVersion(1, 5), connectedTo("1.5.0").version.api.first())
     }
 
     @Test
     fun `an updated server is noticed when the app comes back to the front`() = runTest {
         val env = connectedTo("1.4.0")
-        assertEquals(ApiVersion(1, 4), env.version.api.value)
+        assertEquals(ApiVersion(1, 4), env.version.api.first())
         env.network.hosts[host] = Host.Magnest(apiVersion = "1.5.0")
 
         env.isForeground.value = false
@@ -55,7 +56,7 @@ class DefaultServerVersionTest {
         env.isForeground.value = true
         settle()
 
-        assertEquals(ApiVersion(1, 5), env.version.api.value)
+        assertEquals(ApiVersion(1, 5), env.version.api.first())
     }
 
     @Test
@@ -66,7 +67,7 @@ class DefaultServerVersionTest {
         env.manager.tryAgain()
         settle()
 
-        assertEquals(ApiVersion(1, 5), env.version.api.value)
+        assertEquals(ApiVersion(1, 5), env.version.api.first())
     }
 
     @Test
@@ -77,7 +78,7 @@ class DefaultServerVersionTest {
         advanceTimeBy(1_000)
         runCurrent()
 
-        assertEquals(ApiVersion(1, 5), restarted.version.api.value)
+        assertEquals(ApiVersion(1, 5), restarted.version.api.first())
     }
 
     @Test
@@ -88,7 +89,7 @@ class DefaultServerVersionTest {
         env.manager.connect(address("https://other.example/"), OTHER_KEY)
         settle()
 
-        assertNull(env.version.api.value)
+        assertNull(env.version.api.first())
     }
 
     @Test
@@ -98,7 +99,7 @@ class DefaultServerVersionTest {
         env.manager.forget()
         settle()
 
-        assertNull(env.version.api.value)
+        assertNull(env.version.api.first())
         assertNull(env.disk.entries[DefaultServerVersion.KEY])
     }
 
@@ -108,7 +109,7 @@ class DefaultServerVersionTest {
         env.network.hosts += host to Host.Magnest(apiVersion = "from the future")
         env.manager.connect(home, MY_KEY)
         settle()
-        assertNull(env.version.api.value)
+        assertNull(env.version.api.first())
 
         env.network.hosts[host] = Host.Silent
         env.isForeground.value = false
@@ -119,6 +120,6 @@ class DefaultServerVersionTest {
         advanceTimeBy(12_000)
         runCurrent()
 
-        assertEquals(ApiVersion(1, 5), env.version.api.value)
+        assertEquals(ApiVersion(1, 5), env.version.api.first())
     }
 }

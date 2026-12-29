@@ -13,7 +13,11 @@ import io.projectmagnest.content.EditFailure
 import io.projectmagnest.content.RestoreCollectionResult
 import io.projectmagnest.content.SaveCollectionResult
 import io.projectmagnest.content.ShownNotice
+import io.projectmagnest.content.ImageGrid
 import io.projectmagnest.content.ListFailure
+import io.projectmagnest.content.Section
+import io.projectmagnest.content.SectionResult
+import io.projectmagnest.content.SectionsResult
 import io.projectmagnest.content.ListPageResult
 import io.projectmagnest.content.ServerContact
 import io.projectmagnest.content.ServerImage
@@ -26,6 +30,8 @@ internal val Alex = ContentSource(SessionOwner("s1", "alex"), "http://home/")
 internal val Unsorted = CollectionEntry.Unsorted(2, listOf("u1", "u2"))
 
 internal fun collection(number: Int) = CollectionEntry.Collection("c$number", "Name $number", null, 5, listOf("i$number"))
+
+internal fun section(number: Int, images: Long = 3) = Section("s$number", "c1", "Section $number", images, "i$number")
 
 internal fun image(number: Int) = ServerImage("i$number", 400, 300, Instant.fromEpochSeconds(1_000_000L - number))
 
@@ -57,11 +63,18 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     var entries = mutableMapOf<String?, CollectionEntryResult>()
     override suspend fun entry(id: String?) = entries[id] ?: CollectionEntryResult.Failed(ListFailure.Unavailable)
 
-    val imageLoads = mutableListOf<Triple<String?, String?, CompletableDeferred<ListPageResult<ServerImage>>>>()
+    /** Of the collection `c1`, unless a test says otherwise. */
+    var sections: SectionsResult = SectionsResult.Loaded(emptyList())
+    override suspend fun sections(collectionId: String) = sections
+    override suspend fun section(collectionId: String, id: String) =
+        (sections as? SectionsResult.Loaded)?.sections?.find { it.id == id }?.let(SectionResult::Loaded)
+            ?: SectionResult.Failed(ListFailure.Unavailable)
 
-    override suspend fun loadImages(id: String?, cursor: String?, size: Int): ListPageResult<ServerImage> {
+    val imageLoads = mutableListOf<Triple<ImageGrid, String?, CompletableDeferred<ListPageResult<ServerImage>>>>()
+
+    override suspend fun loadImages(grid: ImageGrid, cursor: String?, size: Int): ListPageResult<ServerImage> {
         val answer = CompletableDeferred<ListPageResult<ServerImage>>()
-        imageLoads += Triple(id, cursor, answer)
+        imageLoads += Triple(grid, cursor, answer)
         return answer.await()
     }
 
@@ -71,9 +84,9 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
 
     override fun previewUrl(imageId: String) = source.value?.let { "${it.address}$imageId" }
 
-    var opened: Triple<String?, String?, List<ServerImage>>? = null
-    override fun onOpen(id: String?, name: String?, images: List<ServerImage>) {
-        opened = Triple(id, name, images)
+    var opened: Triple<ImageGrid, String?, List<ServerImage>>? = null
+    override fun onOpen(grid: ImageGrid, name: String?, images: List<ServerImage>) {
+        opened = Triple(grid, name, images)
     }
 
     /** Changes, answered by the test. */
