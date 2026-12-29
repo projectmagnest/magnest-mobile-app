@@ -38,7 +38,8 @@ library: they can go to the trash with it, and come back with it. Unsorted canno
 The "+" in the bar of the list creates a collection. The "…" menu of a collection changes its name and description, or moves it to the
 trash; Unsorted has neither. Both have "Select images" there, see [the library](library.md#selecting-several-images). A change is shown when the server has confirmed it, and then on every screen.
 
-The images of a collection need the server. Without it, the name and the number are shown, and the images appear as soon as it answers.
+The images of a collection need the server. Without it, the name, the number, "Hidden" and the cards of its sections are shown as they were last
+time, and the images appear as soon as it answers. The sections are known for the 100 collections that were opened or chosen for saving last.
 
 ## Part 2 — for QA
 
@@ -92,6 +93,8 @@ The images of a collection need the server. Without it, the name and the number 
 | 41 | All its images are also in other collections, or it has none | It asks nevertheless, without that choice | `CollectionViewModelTest`, by hand |
 | 42 | Afterwards | "“Memes” and 14 images moved to the trash." or "“Memes” moved to the trash. 14 images are now in Unsorted and your library." with "Undo": it is hidden again, with the images that went with it | `DefaultEditActionsTest` |
 | 43 | The connection is lost while the question is open | "Changes need your server.", and the button is grey | `CollectionViewModelTest`, by hand |
+| 44 | A collection with sections without a connection, also after a new start | The cards from last time. Below them, that the images need the server; the same on the page of a section. Everything in the menus is grey, "+" works | `CollectionSectionsTest`, `KeptSectionsTest` |
+| 45 | The server answers again | Its sections replace the kept ones, and the images appear | `CollectionSectionsTest` |
 
 Deliberately invisible — do not file as bugs: images may change
 their column after a change, because the grid places them by itself.

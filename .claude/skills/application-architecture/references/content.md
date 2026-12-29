@@ -14,7 +14,8 @@ images; features may not depend on each other (MOD-11), and a second copy of "wh
 section as `Section`. Which of them is right is decided by `ContentSession.knowsSections`: never ask a server for sections that does not know
 them. Where an image went is published with `ContentChanges.onPlaced(collectionId, itemId → sectionId or null)`; `applyTo` then leaves it out of
 every other section grid of that collection. An image is in at most one section per collection, so the old section need not be known. `ApiSectionLists` keeps what it reads (`KeptSections`, the 100 collections read last), so every
-screen gets the sections without a connection from `SectionLists.kept`; `null` there means "not known", not "none". *Why:* a
+screen gets the sections without a connection from `SectionLists.kept`; `null` there means "not known", not "none". A page shows them until the server has
+answered once, and never again afterwards. *Why:* a
 grid that is not told keeps the image until its next reload, and the caller often knows only the new place (MOB-LIB-14, CORE-SEC-5).
 <!-- origin: project -->
 

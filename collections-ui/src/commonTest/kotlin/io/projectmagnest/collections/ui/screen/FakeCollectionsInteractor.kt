@@ -71,6 +71,8 @@ internal class FakeCollectionsInteractor : CollectionsInteractor {
     /** Of the collection `c1`, unless a test says otherwise. */
     var sections: SectionsResult = SectionsResult.Loaded(emptyList())
     override suspend fun sections(collectionId: String) = sections
+    val keptSections = MutableStateFlow<List<Section>?>(null)
+    override fun keptSections(collectionId: String) = keptSections
     override suspend fun section(collectionId: String, id: String) =
         (sections as? SectionsResult.Loaded)?.sections?.find { it.id == id }?.let(SectionResult::Loaded)
             ?: SectionResult.Failed(ListFailure.Unavailable)

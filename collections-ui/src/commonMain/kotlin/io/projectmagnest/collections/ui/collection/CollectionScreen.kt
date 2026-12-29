@@ -295,13 +295,26 @@ private fun CollectionContent(
         CollectionBody.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             MagnestLoader(color = MagnestTheme.colors.primary)
         }
-        is CollectionBody.Failure -> MagnestBlockingMessageScreen(
-            title = stringResource(Res.string.collections_images_failure_title),
-            message = stringResource(
-                if (body.isAllowed) Res.string.collections_images_failure_message else Res.string.collections_not_allowed,
-            ),
-            actions = listOf(BlockingAction(stringResource(Res.string.collections_retry), onRetry, icon = MagnestIcons.Refresh)),
-        )
+        is CollectionBody.Failure -> Column(Modifier.fillMaxSize()) {
+            // What is known about the place does not need the server (MOB-LIB-13).
+            if (header != null && uiState.id != null) {
+                Header(
+                    header,
+                    section,
+                    canShow,
+                    onShow,
+                    Modifier.padding(horizontal = MagnestTheme.dimens.spaceRegular).padding(top = MagnestTheme.dimens.spaceRegular),
+                )
+            }
+            MagnestBlockingMessageScreen(
+                title = stringResource(Res.string.collections_images_failure_title),
+                message = stringResource(
+                    if (body.isAllowed) Res.string.collections_images_failure_message else Res.string.collections_not_allowed,
+                ),
+                actions = listOf(BlockingAction(stringResource(Res.string.collections_retry), onRetry, icon = MagnestIcons.Refresh)),
+                modifier = Modifier.weight(1f),
+            )
+        }
         CollectionBody.Gone -> MagnestBlockingMessageScreen(
             title = stringResource(Res.string.collections_gone_title),
             message = stringResource(Res.string.collections_gone_message),
@@ -479,6 +492,14 @@ private fun CollectionHiddenPreview() = MagnestTheme {
     val body = CollectionBody.Content(listOf(0.8f, 0.6f, 1f).mapIndexed { index, ratio -> ImageTile("$index", null, ratio) })
     val header = CollectionHeader("Memes", 23, null, isHidden = true)
     CollectionContent(CollectionUxState("a", header, body, CollectionMenu(canChange = true)), {}, {}, {}, {}, {}, GridReturn())
+}
+
+@ReferenceDevicePreview
+@Composable
+private fun CollectionHiddenOfflinePreview() = MagnestTheme {
+    val header = CollectionHeader("Memes", 23, null, isHidden = true)
+    val menu = CollectionMenu(canChange = false)
+    CollectionContent(CollectionUxState("a", header, CollectionBody.Failure(), menu), {}, {}, {}, {}, {}, GridReturn())
 }
 
 @ReferenceDevicePreview

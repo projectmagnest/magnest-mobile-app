@@ -121,6 +121,74 @@ class CollectionSectionsTest {
         assertEquals(OutsideSections.Failed, vm.grid.outside)
     }
 
+    // region without a connection (MOB-LIB-13)
+
+    private fun offline(isHidden: Boolean = false) {
+        interactor.contact.value = ServerContact(1, isLost = true)
+        interactor.canEdit.value = false
+        interactor.entries.clear()
+        interactor.sections = SectionsResult.Failed(ListFailure.Unavailable)
+        interactor.keptEntries.value = listOf(collection(1).copy(sectionCount = 2, imagesOutsideSections = 3, isHidden = isHidden))
+        interactor.keptSections.value = listOf(section(1, images = 14), section(2))
+    }
+
+    @Test
+    fun `without a connection the kept cards are there and the images say what they need`() = runMainTest {
+        offline(isHidden = true)
+        val vm = vm()
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+
+        assertEquals(listOf("Section 1" to 14, "Section 2" to 3), vm.grid.cards.map { it.name to it.imageCount })
+        assertFalse(vm.grid.hasFailed)
+        assertFalse(vm.grid.canChange)
+        assertEquals(OutsideSections.Failed, vm.grid.outside)
+        assertEquals(3, vm.grid.imagesOutside)
+        assertEquals(true, vm.uiState.value.header?.isHidden)
+        assertEquals(false, vm.uiState.value.menu?.canChange)
+    }
+
+    @Test
+    fun `the server's sections replace the kept ones and stay`() = runMainTest {
+        offline()
+        val vm = vm()
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+
+        interactor.sections = SectionsResult.Loaded(listOf(section(3)))
+        interactor.contact.value = ServerContact(2)
+        interactor.answerImages(1..3)
+        assertEquals(listOf("s3"), vm.grid.cards.map { it.id })
+        interactor.keptSections.value = listOf(section(1))
+        assertEquals(listOf("s3"), vm.grid.cards.map { it.id })
+    }
+
+    @Test
+    fun `a kept section names its page and one that is gone has no card`() = runMainTest {
+        offline()
+        interactor.changes.value = ChangedContent(gone = setOf("s2"))
+        val page = sectionVm()
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+        assertEquals(SectionHeader("s1", "Section 1", 14), page.uiState.value.section)
+        assertEquals(CollectionBody.Failure(), page.body)
+
+        val vm = vm()
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+        assertEquals(listOf("s1"), vm.grid.cards.map { it.id })
+    }
+
+    @Test
+    fun `a collection that was kept without sections waits for the server's answer`() = runMainTest {
+        offline()
+        interactor.keptSections.value = emptyList()
+        val vm = vm()
+        interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable))
+        assertTrue(vm.grid.hasFailed, "the list says there are two by now")
+
+        interactor.keptEntries.value = listOf(collection(1))
+        assertEquals(CollectionBody.Failure(), vm().also { interactor.answerImages(ListPageResult.Failed(ListFailure.Unavailable)) }.body)
+    }
+
+    // endregion
+
     @Test
     fun `all sections stay open after Android closed the app`() = runMainTest {
         vm().onSectionsToggled()

@@ -84,12 +84,14 @@ class CollectionViewModel(
 
     /**
      * @param entry the server's answer, otherwise what the phone remembers.
+     * @param sections like [entry]; [areSectionsNew]: they are the server's.
      * @param isEntryNew it is the server's: what the phone remembers must not become a new text by accident.
      */
     private data class State(
         val source: ContentSource? = null,
         val grid: ImageGrid,
         val sections: List<Section>? = null,
+        val areSectionsNew: Boolean = false,
         val haveSectionsFailed: Boolean = false,
         val areSectionsOpen: Boolean = false,
         val section: Section? = null,
@@ -212,6 +214,8 @@ class CollectionViewModel(
                     list.leave()
                     if (owner == null) return@collectLatest
                     list.show(owner to mState.value.grid)
+                    // Without a connection the page still shows what is known (MOB-LIB-13).
+                    if (id != null && knowsSections) launch { interactor.keptSections(id).collect { mState.upd { withKept(it) } } }
                     interactor.kept(owner).collect { entries ->
                         val kept = entries.find { (it as? CollectionEntry.Collection)?.id == id }
                         mState.upd { copy(entry = entry ?: kept) }
@@ -219,6 +223,11 @@ class CollectionViewModel(
                 }
         }
     }
+
+    private fun State.withKept(kept: List<Section>?) = copy(
+        sections = if (areSectionsNew) sections else kept,
+        section = section ?: kept?.find { it.id == sectionId },
+    )
 
     private fun startState() = State(grid = gridOf(knowsSections = false), areSectionsOpen = savedState[SECTIONS_OPEN] ?: false)
 
@@ -247,7 +256,7 @@ class CollectionViewModel(
         val result = interactor.sections(collectionId)
         mState.upd {
             when (result) {
-                is SectionsResult.Loaded -> copy(sections = result.sections, haveSectionsFailed = false)
+                is SectionsResult.Loaded -> copy(sections = result.sections, areSectionsNew = true, haveSectionsFailed = false)
                 is SectionsResult.Failed -> copy(haveSectionsFailed = true)
             }
         }
@@ -439,7 +448,8 @@ class CollectionViewModel(
         val images = changes.applyTo(paging.items, state.grid)
         val sections = state.sectionGrid(changes, images.isEmpty(), live)
         // The cards go above the images: images that came first would jump down.
-        val isWaiting = state.grid is ImageGrid.OutsideSections && state.sections == null && !state.haveSectionsFailed
+        val isWaiting = state.grid is ImageGrid.OutsideSections && state.sections.isNullOrEmpty() &&
+            !state.areSectionsNew && !state.haveSectionsFailed
         return when {
             id in changes.gone -> CollectionBody.Gone
             sectionId in changes.gone -> CollectionBody.SectionGone
@@ -470,7 +480,7 @@ class CollectionViewModel(
         if (grid !is ImageGrid.OutsideSections) return null
         val collection = entry as? CollectionEntry.Collection
         val cards = sections.orEmpty().filter { it.id !in changes.gone }
-        val hasFailed = sections == null && haveSectionsFailed && (collection?.sectionCount ?: 0) > 0
+        val hasFailed = sections.isNullOrEmpty() && !areSectionsNew && haveSectionsFailed && (collection?.sectionCount ?: 0) > 0
         if (cards.isEmpty() && !hasFailed) return null
         return SectionGrid(
             cards = cards.map { section ->

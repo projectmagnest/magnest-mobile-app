@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.Section
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.auth.SessionOwner
@@ -31,6 +32,9 @@ interface CollectionsInteractor : ContentSession, CollectionEditor, SectionEdito
 
     /** The sections of a collection, in the server's order. */
     suspend fun sections(collectionId: String): SectionsResult
+
+    /** Those the phone remembers from the last time they were read; `null`: nothing is known. */
+    fun keptSections(collectionId: String): Flow<List<Section>?>
 
     /** One section as it is now. */
     suspend fun section(collectionId: String, id: String): SectionResult

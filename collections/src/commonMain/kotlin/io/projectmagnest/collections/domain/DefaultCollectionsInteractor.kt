@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.domain
 
+import io.projectmagnest.content.Section
 import io.projectmagnest.content.CompressActions
 import io.projectmagnest.content.ChangedContent
 import io.projectmagnest.content.OpenedGridHolder
@@ -72,6 +73,8 @@ class DefaultCollectionsInteractor internal constructor(
     override suspend fun sections(collectionId: String): SectionsResult = sectionLists.sections(collectionId).also { result ->
         if (result is SectionsResult.Failed) notice(result.failure, collectionId)
     }
+
+    override fun keptSections(collectionId: String): Flow<List<Section>?> = sectionLists.kept(collectionId)
 
     override suspend fun section(collectionId: String, id: String): SectionResult =
         sectionLists.section(collectionId, id).also { result ->
