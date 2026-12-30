@@ -1,5 +1,7 @@
 package io.projectmagnest.shared
 
+import io.projectmagnest.libui.ui.compose.uikit.LocalBottomOverlap
+import io.projectmagnest.libui.ui.compose.uikit.overlapAbove
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.asPaddingValues
 import io.projectmagnest.item.ui.api.ItemRoutes
@@ -70,7 +72,8 @@ private val FullWindowRoutes = setOf(ItemRoutes.VIEW)
  *   the app bar (`SetAppStatusBar`), the screen banner (`SetAppSnackbar`) and the app menu
  *   (`SetAppMenuOptions`). Banners are layered by nesting `TopSnackbarHost`s — outermost = highest
  *   priority — so a host-level notice (session, connectivity) is added as an outer host around this one.
- * - **The bar with the main parts** ([MainPartsBar]) is the host's own: it leads from one feature to another.
+ * - **The bar with the main parts** ([MainPartsBar]) is the host's own: it leads from one feature to another. It lies
+ *   over the last bit of the content, which shows behind its rounded corners; screens learn how much from [LocalBottomOverlap].
  * - **Messages about the server and the session** ([HostBanner]) lie between the app bar and the content of the main parts.
  * - **How a change went, with "Undo"** ([EditMessages]), lies above the content and leaves the bar with the main parts free.
  * - **Optional modules extend the host without the host knowing them**: [hostExtensions] (a set
@@ -148,42 +151,45 @@ internal fun AppNavHost(
                         .let { if (isMainPart) it.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else it }
                         .let { if (barConfig != null) it.consumeWindowInsets(WindowInsets.statusBars) else it }
                     val systemBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val overlap = if (isMainPart) MagnestTheme.dimens.radiusPanel else 0.dp
                     val isBehindSystemBar = statusBarController.isFullBleed || fillsWindow
                     editMessages.Host(
                         onOpenImage = { navController.navigate(ItemRoutes.single(it)) { launchSingleTop = true } },
                         modifier = contentModifier,
-                        bottomPadding = if (isBehindSystemBar) systemBar else 0.dp,
+                        bottomPadding = if (isBehindSystemBar) systemBar else overlap,
                         isHeld = statusBarController.isFullBleed,
                     ) {
-                        NavHost(
-                            navController = navController,
-                            startDestination = startRoute,
-                            modifier = Modifier.fillMaxSize(),
-                            enterTransition = {
-                                when {
-                                    isLaunch() -> EnterTransition.None
-                                    isBetweenParts() -> AppTransitions.partEnter
-                                    else -> AppTransitions.enter(this)
+                        CompositionLocalProvider(LocalBottomOverlap provides overlap) {
+                            NavHost(
+                                navController = navController,
+                                startDestination = startRoute,
+                                modifier = Modifier.fillMaxSize(),
+                                enterTransition = {
+                                    when {
+                                        isLaunch() -> EnterTransition.None
+                                        isBetweenParts() -> AppTransitions.partEnter
+                                        else -> AppTransitions.enter(this)
+                                    }
+                                },
+                                exitTransition = {
+                                    when {
+                                        isLaunch() -> ExitTransition.None
+                                        isBetweenParts() -> AppTransitions.partExit
+                                        else -> AppTransitions.exit(this)
+                                    }
+                                },
+                                popEnterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.popEnter(this) },
+                                popExitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.popExit(this) },
+                                predictivePopEnterTransition = AppTransitions.predictivePopEnter,
+                                predictivePopExitTransition = AppTransitions.predictivePopExit,
+                            ) {
+                                FeaturesHolder.features().forEach { feature ->
+                                    feature.registerGraph(navGraphBuilder = this, navController = navController)
                                 }
-                            },
-                            exitTransition = {
-                                when {
-                                    isLaunch() -> ExitTransition.None
-                                    isBetweenParts() -> AppTransitions.partExit
-                                    else -> AppTransitions.exit(this)
-                                }
-                            },
-                            popEnterTransition = { if (isBetweenParts()) AppTransitions.partEnter else AppTransitions.popEnter(this) },
-                            popExitTransition = { if (isBetweenParts()) AppTransitions.partExit else AppTransitions.popExit(this) },
-                            predictivePopEnterTransition = AppTransitions.predictivePopEnter,
-                            predictivePopExitTransition = AppTransitions.predictivePopExit,
-                        ) {
-                            FeaturesHolder.features().forEach { feature ->
-                                feature.registerGraph(navGraphBuilder = this, navController = navController)
                             }
                         }
                     }
-                    if (isMainPart) MainPartsBar(navController)
+                    if (isMainPart) MainPartsBar(navController, Modifier.overlapAbove(overlap))
                 }
 
                 if (menuController.isOpen) {

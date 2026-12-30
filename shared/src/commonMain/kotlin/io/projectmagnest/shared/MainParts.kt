@@ -1,5 +1,6 @@
 package io.projectmagnest.shared
 
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,7 +51,7 @@ internal enum class MainPart(
 internal val NavDestination.mainPart: MainPart? get() = MainPart.of(route)
 
 @Composable
-internal fun MainPartsBar(navController: NavHostController) {
+internal fun MainPartsBar(navController: NavHostController, modifier: Modifier = Modifier) {
     val entry by navController.currentBackStackEntryAsState()
     val current = entry?.destination?.mainPart ?: return
     MagnestBottomBar(
@@ -60,6 +61,7 @@ internal fun MainPartsBar(navController: NavHostController) {
                 if (part == current) navController.popBackStack(part.route, inclusive = false) else navController.open(part)
             }
         },
+        modifier,
     )
 }
 

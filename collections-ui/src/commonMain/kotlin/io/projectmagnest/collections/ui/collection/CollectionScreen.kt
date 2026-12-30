@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.collection
 
+import io.projectmagnest.libui.ui.compose.uikit.LocalBottomOverlap
 import io.projectmagnest.collectionsui.resources.collections_hidden_show
 import io.projectmagnest.collectionsui.resources.collections_hidden_notice
 import io.projectmagnest.collectionsui.resources.collections_menu_hide
@@ -292,7 +293,10 @@ private fun CollectionContent(
     val header = uiState.header
     val section = uiState.section
     when (val body = uiState.body) {
-        CollectionBody.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CollectionBody.Loading -> Box(
+            Modifier.fillMaxSize().padding(bottom = LocalBottomOverlap.current),
+            contentAlignment = Alignment.Center,
+        ) {
             MagnestLoader(color = MagnestTheme.colors.primary)
         }
         is CollectionBody.Failure -> Column(Modifier.fillMaxSize()) {

@@ -1,5 +1,6 @@
 package io.projectmagnest.images.ui
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,11 +115,14 @@ private data class Drag(val from: String, val before: Set<String>, val at: Offse
 /**
  * One gesture for the whole grid: it goes on over many images and while the grid scrolls. After the long press nothing below gets the
  * finger's movements any more, so neither a tap nor scrolling follows.
+ *
+ * @param overlap what lies behind the bottom bar: the grid's edge for the finger is above it.
  */
 internal fun Modifier.selectByDragging(
     tiles: List<ImageTile>,
     state: LazyStaggeredGridState,
     selection: GridSelection,
+    overlap: Dp,
 ): Modifier = composed {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -133,15 +137,16 @@ internal fun Modifier.selectByDragging(
         if (ids != currentSelection.ids || !currentSelection.isActive) currentSelection.onSelect(ids)
     }
 
-    LaunchedEffect(drag != null) {
+    LaunchedEffect(drag != null, overlap) {
         if (drag == null) return@LaunchedEffect
+        val covered = with(density) { overlap.toPx() }
         val edge = with(density) { ScrollEdge.toPx() }
         val speed = with(density) { ScrollSpeed.toPx() }
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
             val current = drag ?: break
-            val pull = edgePull(current.at.y, state.layoutInfo.viewportSize.height.toFloat(), edge)
+            val pull = edgePull(current.at.y, state.layoutInfo.viewportSize.height - covered, edge)
             if (pull != 0f) {
                 state.scrollBy(pull * speed * (now - last) / NANOS)
                 select(current)
