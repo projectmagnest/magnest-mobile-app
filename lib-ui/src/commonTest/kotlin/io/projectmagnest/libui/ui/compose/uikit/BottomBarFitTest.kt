@@ -30,7 +30,7 @@ class BottomBarFitTest {
         assertTrue(slots.all { it.width >= sizes.circle }, "$slots")
         assertTrue(slots.first().x >= sizes.minEdge, "$slots")
         assertTrue(slots.last().let { it.x + it.width } <= width - sizes.minEdge, "$slots")
-        slots.zipWithNext { a, b -> assertTrue(b.x - (a.x + a.width) >= sizes.minGap - 1, "$slots") }
+        assertTrue(slots.zipWithNext { a, b -> b.x - (a.x + a.width) }.all { it >= sizes.minGap - 1 }, "$slots")
     }
 
     @Test

@@ -1,5 +1,8 @@
 package io.projectmagnest.libui.ui.compose.uikit
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,6 +55,9 @@ import io.projectmagnest.libui.ui.preview.ReferenceWidthPreview
 import io.projectmagnest.libui.ui.theme.MagnestDimens
 import io.projectmagnest.libui.ui.theme.MagnestTheme
 
+/** Short and calm, and a little longer than the screens take to fade. */
+private const val CHANGE_MILLIS = 200
+
 /** One main part of the app. [label] is its name: seen on the selected part, and read out by screen readers on every one. */
 @Immutable
 data class BottomBarItem(val label: String, val icon: ImageVector, val isSelected: Boolean, val onClick: () -> Unit)
@@ -89,12 +95,15 @@ fun MagnestBottomBar(items: List<BottomBarItem>, modifier: Modifier = Modifier) 
         }
         val sizes = remember(density, dimens) { density.bottomBarSizes(dimens) }
         val fit = remember(constraints.maxWidth, labels, sizes) { BottomBarFit.of(constraints.maxWidth, labels, sizes) }
-        val progress = items.map { if (it.isSelected) 1f else 0f }
+        // Read only while measuring and in the part itself. A tap in between goes on from where the parts are.
+        val progress = items.map { item ->
+            key(item.label) { animateFloatAsState(if (item.isSelected) 1f else 0f, tween(CHANGE_MILLIS), label = "part") }
+        }
         Layout(
-            content = { items.forEachIndexed { index, item -> Part(item, progress[index], fit, fit.labels[index]) } },
+            content = { items.forEachIndexed { index, item -> Part(item, progress[index]::value, fit, fit.labels[index]) } },
             modifier = Modifier.fillMaxWidth().selectableGroup(),
         ) { measurables, constraints ->
-            val slots = fit.slots(progress)
+            val slots = fit.slots(progress.map { it.value })
             val parts = measurables.mapIndexed { index, part -> part.measure(Constraints.fixed(slots[index].width, sizes.circle)) }
             layout(constraints.maxWidth, sizes.circle) {
                 parts.forEachIndexed { index, part -> part.placeRelative(slots[index].x, 0) }
@@ -103,9 +112,10 @@ fun MagnestBottomBar(items: List<BottomBarItem>, modifier: Modifier = Modifier) 
     }
 }
 
-/** @param progress from 0, a circle, to 1, the pill. */
+/** @param currentProgress from 0, a circle, to 1, the pill. */
 @Composable
-private fun Part(item: BottomBarItem, progress: Float, fit: BottomBarFit, labelWidth: Int) {
+private fun Part(item: BottomBarItem, currentProgress: () -> Float, fit: BottomBarFit, labelWidth: Int) {
+    val progress = currentProgress()
     val dimens = MagnestTheme.dimens
     val colors = MagnestTheme.colors
     val contentColor = lerp(colors.textSecondaryStrong, colors.onPrimary, progress)
