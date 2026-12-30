@@ -44,7 +44,7 @@ internal fun magnestFontFamilies(): MagnestFontFamilies {
  * The design's styles map to these slots: `display` → [displaySmall], `h1` → [headlineLarge], `h2` → [headlineSmall],
  * `h3` → [titleMedium], `body` → [bodyLarge], `body-sm` → [bodySmall], `label` → [labelMedium], `caption` → [labelSmall],
  * `mono` → [mono]. The mobile mockups add a screen heading ([headlineMedium]), the app bar title ([titleLarge]), button text
- * ([labelLarge], small buttons [titleSmall]) and message text ([bodyMedium]).
+ * ([labelLarge], small buttons [titleSmall]), the bottom bar ([labelNavigation]) and message text ([bodyMedium]).
  * Styles carry no colour — text inherits the ambient content colour.
  */
 @Immutable
@@ -64,6 +64,8 @@ data class MagnestTypography(
     val labelLarge: TextStyle,
     val labelMedium: TextStyle,
     val labelSmall: TextStyle,
+    /** The name of the selected part in the bottom bar. */
+    val labelNavigation: TextStyle,
     /** Addresses and other technical text. */
     val mono: TextStyle,
 )
@@ -88,6 +90,7 @@ fun magnestTypography(fonts: MagnestFontFamilies): MagnestTypography {
         labelLarge = style(15, 22, FontWeight.SemiBold),
         labelMedium = style(13, 18, FontWeight.SemiBold),
         labelSmall = style(12, 16, FontWeight.Normal),
+        labelNavigation = style(15, 20, FontWeight.SemiBold),
         mono = style(13, 20, FontWeight.Normal, fonts.mono),
     )
 }
