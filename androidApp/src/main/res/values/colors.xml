@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself draws: the tokens of MagnestTheme with the same names. -->
+<resources>
+    <color name="background">#0B0F1A</color>
+    <color name="surface">#121827</color>
+    <color name="brand_mark">#FFFFFF</color>
+</resources>

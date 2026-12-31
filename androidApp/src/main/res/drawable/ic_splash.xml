@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The provisional mark of MagnestLogo for Android's own splash. Android shows the middle two thirds, cut to a circle. -->
+<!-- Android's own splash: centred on the hexagon, 112 dp high. Android shows the middle two thirds, cut to a circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="288dp"
     android:height="288dp"
-    android:viewportWidth="84"
-    android:viewportHeight="84">
+    android:viewportWidth="288"
+    android:viewportHeight="288">
     <group
-        android:translateX="28"
-        android:translateY="28">
+        android:scaleX="0.392"
+        android:scaleY="0.392"
+        android:translateX="52.1544"
+        android:translateY="61.8368">
         <path
-            android:pathData="M9,1h10a8,8 0,0 1,8 8v10a8,8 0,0 1,-8 8h-10a8,8 0,0 1,-8 -8v-10a8,8 0,0 1,8 -8z"
-            android:strokeWidth="2"
-            android:strokeColor="#2BC4D4" />
-        <path
-            android:pathData="M8,19V9l6,6 6,-6v10"
-            android:strokeWidth="2"
-            android:strokeColor="#E9EDF5"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+            android:fillColor="@color/brand_mark"
+            android:pathData="@string/logo_mark" />
     </group>
 </vector>
