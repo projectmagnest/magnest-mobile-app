@@ -34,6 +34,8 @@ data class MagnestDimens(
     val radiusImage: Dp = 12.dp,
     val radiusLarge: Dp = 16.dp,
     val radiusXLarge: Dp = 16.dp,
+    /** The top corners of the bottom bar. Content lies behind them, see `LocalBottomOverlap`. */
+    val radiusPanel: Dp = 28.dp,
     // Component metrics
     val borderWidth: Dp = 1.dp,
     val borderWidthEmphasis: Dp = 2.dp,
@@ -43,9 +45,14 @@ data class MagnestDimens(
     val inputHeight: Dp = 48.dp,
     val appBarHeight: Dp = 56.dp,
     val iconSize: Dp = 24.dp,
+    val iconSizeMedium: Dp = 22.dp,
     val iconSizeSmall: Dp = 18.dp,
     val iconSizeTiny: Dp = 14.dp,
     val touchTarget: Dp = 48.dp,
+    /** Above the parts in the bottom bar. */
+    val bottomBarTop: Dp = 14.dp,
+    /** The parts in the bottom bar never lie further apart than this, however wide the screen is. */
+    val bottomBarMaxWidth: Dp = 480.dp,
     /** The round-cornered button that floats above a list. */
     val floatingButton: Dp = 56.dp,
     /** A small picture that stands for an image in a sheet or a list. */

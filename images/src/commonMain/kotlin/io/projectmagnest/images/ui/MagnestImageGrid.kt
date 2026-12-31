@@ -1,5 +1,7 @@
 package io.projectmagnest.images.ui
 
+import io.projectmagnest.libui.ui.compose.uikit.LocalBottomOverlap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.border
@@ -131,6 +133,7 @@ fun MagnestImageGrid(
     val dimens = MagnestTheme.dimens
     var columns by rememberSaveable { mutableIntStateOf(MIN_COLUMNS) }
     val parts = above(columns)
+    val overlap = LocalBottomOverlap.current
     // The grid holds on to the image it shows first. At the top that would hide what is new above it.
     // Before it was measured it holds on to nothing, and a request then loses a header in a grid that the user comes back to.
     Snapshot.withoutReadObservation {
@@ -146,11 +149,19 @@ fun MagnestImageGrid(
             top = dimens.spaceRegular,
             end = dimens.spaceRegular,
             // The "+" never covers the last image for good.
-            bottom = dimens.floatingButton + dimens.screenEdge * 2,
+            bottom = dimens.floatingButton + dimens.screenEdge * 2 + overlap,
         ),
         verticalItemSpacing = dimens.spaceRegular,
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceRegular),
-        modifier = modifier.fillMaxSize().then(if (selection == null) Modifier else Modifier.selectByDragging(tiles, state, selection)),
+        modifier = modifier.fillMaxSize().then(
+            if (selection ==
+                null
+            ) {
+                Modifier
+            } else {
+                Modifier.selectByDragging(tiles, state, selection, overlap)
+            },
+        ),
     ) {
         parts.forEach { part ->
             val span = if (part.isWide) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
@@ -177,11 +188,12 @@ private fun ReturnTo(
     onLastVisibleIndex: (Int) -> Unit,
 ) {
     val wanted = gridReturn.imageId ?: return
+    val covered = with(LocalDensity.current) { LocalBottomOverlap.current.roundToPx() }
     LaunchedEffect(wanted, tiles.size, paging) {
         val index = tiles.indexOfFirst { it.id == wanted }
         when {
             index >= 0 -> {
-                if (!state.showsWhole(index + rowsAbove)) state.scrollToItem(index + rowsAbove)
+                if (!state.showsWhole(index + rowsAbove, covered)) state.scrollToItem(index + rowsAbove)
                 gridReturn.onDone()
             }
             // The user swiped further than the grid was loaded.
@@ -191,9 +203,10 @@ private fun ReturnTo(
     }
 }
 
-private fun LazyStaggeredGridState.showsWhole(index: Int): Boolean {
+/** @param covered what lies behind the bottom bar. */
+private fun LazyStaggeredGridState.showsWhole(index: Int, covered: Int): Boolean {
     val item = layoutInfo.visibleItemsInfo.find { it.index == index } ?: return false
-    return item.offset.y >= layoutInfo.viewportStartOffset && item.offset.y + item.size.height <= layoutInfo.viewportEndOffset
+    return item.offset.y >= layoutInfo.viewportStartOffset && item.offset.y + item.size.height <= layoutInfo.viewportEndOffset - covered
 }
 
 /** Its place is known before the preview arrives, so nothing jumps. */

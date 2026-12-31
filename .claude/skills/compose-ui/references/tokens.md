@@ -39,7 +39,8 @@ Material 3 components follow the palette. Roles with no Material slot are read f
 **DS-07** — Colors are semantic, named by role, never by hue. The private Palette holds raw values;
 MagnestColors exposes roles: Material slots (`primary`, `onPrimary`, `primaryContainer`, `background`,
 `surface`, `onSurface`, `surfaceVariant`, `outline`, `error` …) plus roles Material lacks — `success`,
-`warning`, `info`, `neutral` with `on*` and soft `*Container` variants, `textSecondary`, `textTertiary`,
+`warning`, `info`, `neutral` with `on*` and soft `*Container` variants, `textSecondary`, `textSecondaryStrong` (icons
+that stand alone), `textTertiary`,
 `outlineStrong`, input roles (`inputFill`, `inputBorder`, `inputBorderFocus`, `errorBorder`, `errorText`),
 `scrim`. *Why:* a role survives a rebrand; a hue name in a call site does not.
 <!-- origin: arch-spec DS-07 -->
@@ -68,6 +69,8 @@ reviewable side by side; color in a style fights the ambient content color.~~
 > the KDoc of MagnestTypography.
 > Reason: the product's design uses three families.
 
+`labelNavigation` is the name in the bottom bar.
+
 ## 4. Dimens
 
 **DS-10** — MagnestDimens holds a spacing scale (`spaceTiny` … `spaceXLarge`), semantic aliases
@@ -76,6 +79,8 @@ metrics (`borderWidth`, `buttonHeight`, `inputHeight`, `appBarHeight`, `iconSize
 built from radius tokens (`RoundedCornerShape(dimens.radiusMedium)`). *Why:* one scale per concept; semantic
 aliases let a screen say "gutter" instead of a number.
 <!-- origin: arch-spec DS-10 -->
+
+Added since: `radiusPanel` (top corners of the bottom bar), `iconSizeMedium`, `bottomBarTop`, `bottomBarMaxWidth`.
 
 ## 5. Theme mode
 

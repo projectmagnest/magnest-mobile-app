@@ -38,6 +38,7 @@ private object Palette {
     val NightSurfaceVariant = hexColor("#1A2236") // surface-2
     val NightInk = hexColor("#E9EDF5") // text
     val NightInkSecondary = hexColor("#97A3BD") // text-muted
+    val NightInkSecondaryStrong = hexColor("#B4BED3") // text-secondary, so far only in the mockups
     val NightHairline = hexColor("#2A3550") // border
     val NightHairlineStrong = hexColor("#56658A") // border-control
 }
@@ -89,6 +90,8 @@ data class MagnestColors(
     val surfaceVariant: Color,
     val onSurfaceVariant: Color,
     val textSecondary: Color,
+    /** Between [textSecondary] and the text itself, for icons that stand alone, such as the parts in the bottom bar. */
+    val textSecondaryStrong: Color,
     val textTertiary: Color,
     val outline: Color,
     val outlineStrong: Color,
@@ -138,6 +141,7 @@ fun lightMagnestColors(): MagnestColors = statusColors(dark = false).copy(
     surfaceVariant = Palette.GreyLight,
     onSurfaceVariant = Palette.InkSecondary,
     textSecondary = Palette.InkSecondary,
+    textSecondaryStrong = Palette.InkSecondary,
     textTertiary = Palette.Grey,
     outline = Palette.Hairline,
     outlineStrong = Palette.HairlineStrong,
@@ -163,6 +167,7 @@ fun darkMagnestColors(): MagnestColors = statusColors(dark = true).copy(
     surfaceVariant = Palette.NightSurfaceVariant,
     onSurfaceVariant = Palette.NightInkSecondary,
     textSecondary = Palette.NightInkSecondary,
+    textSecondaryStrong = Palette.NightInkSecondaryStrong,
     textTertiary = Palette.NightInkSecondary,
     outline = Palette.NightHairline,
     outlineStrong = Palette.NightHairlineStrong,
@@ -184,7 +189,8 @@ private fun statusColors(dark: Boolean): MagnestColors {
         onNeutralContainer = placeholder,
         background = placeholder, onBackground = placeholder, surface = placeholder, onSurface = placeholder,
         surfaceVariant = placeholder, onSurfaceVariant = placeholder,
-        textSecondary = placeholder, textTertiary = placeholder, outline = placeholder, outlineStrong = placeholder,
+        textSecondary = placeholder, textSecondaryStrong = placeholder,
+        textTertiary = placeholder, outline = placeholder, outlineStrong = placeholder,
         inputFill = placeholder, inputBorder = placeholder, inputBorderFocus = placeholder,
         error = Palette.Error,
         onError = contentColorOn(Palette.Error),

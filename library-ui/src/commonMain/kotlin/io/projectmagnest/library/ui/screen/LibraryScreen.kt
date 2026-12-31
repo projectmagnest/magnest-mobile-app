@@ -1,5 +1,6 @@
 package io.projectmagnest.library.ui.screen
 
+import io.projectmagnest.libui.ui.compose.uikit.LocalBottomOverlap
 import io.projectmagnest.libraryui.resources.library_failure_hidden
 import io.projectmagnest.editing.compressingText
 import io.projectmagnest.editing.compressSelectedMenuItem
@@ -155,7 +156,10 @@ private fun LibraryContent(
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
-        LibraryUxState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        LibraryUxState.Loading -> Box(
+            modifier.fillMaxSize().padding(bottom = LocalBottomOverlap.current),
+            contentAlignment = Alignment.Center,
+        ) {
             MagnestLoader(color = MagnestTheme.colors.primary)
         }
         is LibraryUxState.Failure -> MagnestBlockingMessageScreen(

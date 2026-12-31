@@ -82,11 +82,23 @@ double the gap on some devices and vanish on others; a screen that declares noth
 screen's frame.
 <!-- origin: arch-spec UI-27 -->
 
-**PRJ-UI-01** — The main parts of the app (Library, Collections, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
+**PRJ-UI-01** — The main parts of the app (Home, Library, Collections, Settings) are the `MainPart` entries in `:shared` `MainParts.kt`. The host shows the bottom
 bar on their first screens and on those listed as `inner`, such as a collection, where a tap on the same part leads to its first screen. The bar, not the NavHost, keeps clear of the system's bar there. Switching saves and restores each
 part's state, with the library always below, and fades instead of sliding (`AppTransitions.partEnter`). A new part is one more entry; its
 feature does not know about the bar. *Why:* it leads from one feature to another, which only the host may do (MOD-11), and "back" from any
 part leads to the library (MOB-LIB-1).
+<!-- origin: project -->
+
+**PRJ-UI-06** — The bottom bar lies over the last `dimens.radiusPanel` of the content, which shows behind its rounded corners. The host provides
+this overlap as `LocalBottomOverlap` (0 without the bar). Whatever scrolls on a main part adds it below its last entry, and whatever lies
+at the bottom keeps above it; the image grid, `MagnestFloatingButton`, `MagnestEmptyMessage`, `MagnestBlockingMessageScreen` and the bottom
+messages do it themselves. *Why:* it is a constant, so nothing depends on the height of the bar, and the system's inset stays in one place, the
+bar.
+<!-- origin: project -->
+
+**PRJ-UI-07** — A tap in the bottom bar goes through `PartSwitch`, never straight to the `NavController`: the bar marks the part at once, and
+the host navigates when the running transition is over. *Why:* a `NavHost` that is sent back to the screen it is just
+leaving can stop half-way, and the content stays almost invisible.
 <!-- origin: project -->
 
 **PRJ-UI-03** — Messages about the server and the session are the cases of `HostMessage`; `HostMessages` decides which one is shown, at most one

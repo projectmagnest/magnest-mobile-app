@@ -58,7 +58,8 @@ fun MagnestBlockingMessageScreen(
             .fillMaxSize()
             .background(MagnestTheme.colors.surface)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimens.screenEdge, vertical = dimens.spaceLarge),
+            .padding(horizontal = dimens.screenEdge, vertical = dimens.spaceLarge)
+            .padding(bottom = LocalBottomOverlap.current),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (icon != null) {

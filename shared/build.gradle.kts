@@ -49,6 +49,8 @@ kotlin {
             implementation(project(":trash-ui-api")) // the library leads there
             implementation(project(":trash-ui")) // registered as a feature
             implementation(project(":trash")) // contributes to the graph
+            implementation(project(":home-ui-api")) // a main part of the app
+            implementation(project(":home-ui")) // registered as a feature
             // </arch-spec:shared-dependencies>
         }
     }

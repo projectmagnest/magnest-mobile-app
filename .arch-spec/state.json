@@ -1732,7 +1732,7 @@
       "source": "architecture/feature-template/{{FEATURE}}-ui/src/commonTest/kotlin/{{ROOT_PACKAGE_PATH}}/{{FEATURE_PKG}}/ui/screen/{{FEATURE_PASCAL}}ViewModelTest.kt"
     },
     "settings.gradle.kts": {
-      "sha": "0db3f35557e1e9cd5edd76f432cf2928479addebeecffd7d390a0cfa3ffa61f6",
+      "sha": "ff9954ac4d8487b7c75ea9e0de409a9e8f81e187ca54266d3a6001d7b08c9fb8",
       "source": "foundation/settings.gradle.kts"
     },
     "settings/.gitignore": {
@@ -1760,7 +1760,7 @@
       "source": "foundation/shared/.gitignore"
     },
     "shared/build.gradle.kts": {
-      "sha": "e0b9c51abeb92f41a93e549a53c87b318b0317d29cb6f8e8fa234ef2b5cb5c25",
+      "sha": "30b72d434cc68573705149d3aa2ab1bced3f20555b872bfcc7ee4e089fe33def",
       "source": "foundation/shared/build.gradle.kts"
     },
     "shared/src/androidHostTest/kotlin/io/projectmagnest/shared/AndroidAppGraphTest.kt": {
@@ -1796,7 +1796,7 @@
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/AppRoot.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/FeatureRegistrations.kt": {
-      "sha": "3a5aa29d163c70127f279b4aff3d4ff8d5e98ae08d726ac83d863312b229a2b5",
+      "sha": "25bb85af07a724869b9ea897e037613c250e4f821a3adb4e5073634b6b28167e",
       "source": "architecture/shared/src/commonMain/kotlin/{{ROOT_PACKAGE_PATH}}/shared/FeatureRegistrations.kt"
     },
     "shared/src/commonMain/kotlin/io/projectmagnest/shared/FilesBindings.kt": {

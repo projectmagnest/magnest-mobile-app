@@ -25,7 +25,8 @@ fun MagnestEmptyMessage(title: String, message: String, modifier: Modifier = Mod
             .fillMaxSize()
             // It must scroll, or it could not be pulled down.
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimens.spaceXLarge, vertical = dimens.spaceXXLarge),
+            .padding(horizontal = dimens.spaceXLarge, vertical = dimens.spaceXXLarge)
+            .padding(bottom = LocalBottomOverlap.current),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(dimens.spaceSmall, Alignment.CenterVertically),
     ) {

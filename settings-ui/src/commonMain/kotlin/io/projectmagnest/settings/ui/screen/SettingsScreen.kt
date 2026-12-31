@@ -1,5 +1,6 @@
 package io.projectmagnest.settings.ui.screen
 
+import io.projectmagnest.libui.ui.compose.uikit.LocalBottomOverlap
 import io.projectmagnest.settingsui.resources.settings_wifi_only_off
 import io.projectmagnest.settingsui.resources.settings_wifi_only_on
 import io.projectmagnest.settingsui.resources.settings_wifi_only
@@ -191,7 +192,8 @@ private fun SettingsContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimens.screenEdge, vertical = dimens.spaceLarge),
+            .padding(horizontal = dimens.screenEdge, vertical = dimens.spaceLarge)
+            .padding(bottom = LocalBottomOverlap.current),
         verticalArrangement = Arrangement.spacedBy(dimens.screenEdge),
     ) {
         Section(stringResource(Res.string.settings_server)) {

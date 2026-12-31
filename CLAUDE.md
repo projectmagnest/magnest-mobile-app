@@ -47,6 +47,7 @@ One line per module — `module` `package` — purpose (components and the add-f
 - `:lib-ui` `io.projectmagnest.libui` — MagnestTheme tokens, host chrome (AppStatusBar, TopSnackbar, app menu), base UI kit, BaseViewModel, nav helpers
 - `:core-testing` `io.projectmagnest.coretesting` — runMainTest, recordReports, TestDispatcherProvider, FakeTimeSource (commonTest only)
 - `:<feature>-ui-api` / `:<feature>-ui` / `:<feature>` `io.projectmagnest.<feature>.ui.api` / `.ui` / `.domain` — one trio per feature
+- `:home-ui-api` / `:home-ui` `io.projectmagnest.home.ui.api` / `.ui` — Home, so far only a notice that it is under construction; no domain module yet
 - `:library-ui-api` / `:library-ui` / `:library` `io.projectmagnest.library.ui.api` / `.ui` / `.domain` — the start destination: the grid of the user's images, and the newest 300 kept on the phone
 - `:settings-ui-api` / `:settings-ui` / `:settings` `io.projectmagnest.settings.ui.api` / `.ui` / `.domain` — the server's addresses, signing out and changing the server
 - `:collections-ui-api` / `:collections-ui` / `:collections` `io.projectmagnest.collections.ui.api` / `.ui` / `.domain` — the list of collections with Unsorted, its first 100 entries kept on the phone, and the page of one collection with its sections; creating, changing and trashing collections

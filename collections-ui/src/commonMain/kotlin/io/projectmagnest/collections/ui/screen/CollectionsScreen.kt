@@ -1,5 +1,6 @@
 package io.projectmagnest.collections.ui.screen
 
+import io.projectmagnest.libui.ui.compose.uikit.LocalBottomOverlap
 import io.projectmagnest.libui.ui.compose.uikit.MagnestTag
 import io.projectmagnest.editing.hiddenTag
 import androidx.compose.ui.draw.alpha
@@ -101,7 +102,10 @@ private fun CollectionsContent(
     modifier: Modifier = Modifier,
 ) {
     when (uiState) {
-        CollectionsBody.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CollectionsBody.Loading -> Box(
+            modifier.fillMaxSize().padding(bottom = LocalBottomOverlap.current),
+            contentAlignment = Alignment.Center,
+        ) {
             MagnestLoader(color = MagnestTheme.colors.primary)
         }
         is CollectionsBody.Failure -> MagnestBlockingMessageScreen(
@@ -136,7 +140,12 @@ private fun CollectionList(
     val retry = stringResource(Res.string.collections_retry)
     LazyColumn(
         state = state,
-        contentPadding = PaddingValues(dimens.spaceRegular),
+        contentPadding = PaddingValues(
+            start = dimens.spaceRegular,
+            top = dimens.spaceRegular,
+            end = dimens.spaceRegular,
+            bottom = dimens.spaceRegular + LocalBottomOverlap.current,
+        ),
         verticalArrangement = Arrangement.spacedBy(dimens.screenEdge),
         modifier = Modifier.fillMaxSize(),
     ) {
