@@ -13,6 +13,5 @@
 - [ ] `./gradlew :androidApp:assembleDebug compileKotlinIosArm64 compileKotlinIosSimulatorArm64` passes (iOS compile: no Xcode needed)
 - [ ] Skills updated in this PR if a convention, module, build rule or shared component changed (`.claude/skills/**`, `CLAUDE.md`)
 - [ ] `.docs/` updated if user-visible behaviour, a data/session lifecycle or a QA matrix changed
-- [ ] Server-response handling changed? A `.mitm_scripts/` scenario (`.py` + `.md`) covers the new branch (if mitm-testing is installed)
 - [ ] `version.properties` is **not** edited by hand (CI owns it), unless bot mode is `none` and this PR is the version bump
 - [ ] No secrets, keystores or `keystore.properties` committed

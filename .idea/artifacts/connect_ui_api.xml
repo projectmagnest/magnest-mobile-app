@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="connect-ui-api">
-    <output-path>$PROJECT_DIR$/connect-ui-api/build/libs</output-path>
-    <root id="archive" name="connect-ui-api.jar">
-      <element id="module-output" name="magnest.connect-ui-api.androidMain" />
-    </root>
-  </artifact>
-</component>

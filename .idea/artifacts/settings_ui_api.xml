@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="settings-ui-api">
-    <output-path>$PROJECT_DIR$/settings-ui-api/build/libs</output-path>
-    <root id="archive" name="settings-ui-api.jar">
-      <element id="module-output" name="magnest.settings-ui-api.androidMain" />
-    </root>
-  </artifact>
-</component>

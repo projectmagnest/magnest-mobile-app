@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="trash">
-    <output-path>$PROJECT_DIR$/trash/build/libs</output-path>
-    <root id="archive" name="trash.jar">
-      <element id="module-output" name="magnest.trash.androidMain" />
-    </root>
-  </artifact>
-</component>

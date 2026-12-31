@@ -82,7 +82,8 @@ The Release Build uses the built-in workflow token (`contents: write`) for `gh r
 
 Settings → Rules → Rulesets → **New branch ruleset**:
 - Name `main-protection`, enforcement **Active**, target the default branch.
-- Rules: **Require a pull request before merging**; **Require status checks to pass** → `Unit tests + debug build`.
+- Rules: **Require a pull request before merging**; **Require status checks to pass** → `Tests, debug build, code quality`
+  and `iOS compile` (the job names in `pr-build.yml`).
 - Mode `github-app`: **Bypass list → Add bypass → GitHub Apps → the release bot.** Humans still go through
   pull requests; only the App pushes the bump directly.
 - Optional second ruleset for `release/**`: in mode `github-app` add the App to its bypass list too (it
