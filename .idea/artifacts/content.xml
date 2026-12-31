@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="content">
-    <output-path>$PROJECT_DIR$/content/build/libs</output-path>
-    <root id="archive" name="content.jar">
-      <element id="module-output" name="magnest.content.androidMain" />
-    </root>
-  </artifact>
-</component>

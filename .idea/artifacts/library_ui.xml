@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="library-ui">
-    <output-path>$PROJECT_DIR$/library-ui/build/libs</output-path>
-    <root id="archive" name="library-ui.jar">
-      <element id="module-output" name="magnest.library-ui.androidMain" />
-    </root>
-  </artifact>
-</component>

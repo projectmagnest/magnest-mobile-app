@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="saving">
-    <output-path>$PROJECT_DIR$/saving/build/libs</output-path>
-    <root id="archive" name="saving.jar">
-      <element id="module-output" name="magnest.saving.androidMain" />
-    </root>
-  </artifact>
-</component>

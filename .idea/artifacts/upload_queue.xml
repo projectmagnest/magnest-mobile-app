@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="upload-queue">
-    <output-path>$PROJECT_DIR$/upload-queue/build/libs</output-path>
-    <root id="archive" name="upload-queue.jar">
-      <element id="module-output" name="magnest.upload-queue.androidMain" />
-    </root>
-  </artifact>
-</component>

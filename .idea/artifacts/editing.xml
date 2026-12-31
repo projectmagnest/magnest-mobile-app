@@ -1,8 +1,0 @@
-<component name="ArtifactManager">
-  <artifact type="jar" name="editing">
-    <output-path>$PROJECT_DIR$/editing/build/libs</output-path>
-    <root id="archive" name="editing.jar">
-      <element id="module-output" name="magnest.editing.androidMain" />
-    </root>
-  </artifact>
-</component>
