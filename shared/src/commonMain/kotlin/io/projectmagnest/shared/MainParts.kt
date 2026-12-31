@@ -2,7 +2,11 @@ package io.projectmagnest.shared
 
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination
 import androidx.navigation.NavHostController
@@ -53,13 +57,22 @@ internal val NavDestination.mainPart: MainPart? get() = MainPart.of(route)
 @Composable
 internal fun MainPartsBar(navController: NavHostController, modifier: Modifier = Modifier) {
     val entry by navController.currentBackStackEntryAsState()
-    val current = entry?.destination?.mainPart ?: return
+    val currentEntry = entry ?: return
+    val current = currentEntry.destination.mainPart ?: return
+    val switch = remember { PartSwitch() }
+    LaunchedEffect(currentEntry, switch.request) {
+        switch.onArrived(current)
+        if (switch.request == null) return@LaunchedEffect
+        // A screen is resumed when its transition is over.
+        currentEntry.lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+        val next = switch.next(current) ?: return@LaunchedEffect
+        if (next.part != current) navController.open(next.part)
+        if (next.toFirst) navController.popBackStack(next.part.route, inclusive = false)
+    }
+    val shown = switch.shown(current)
     MagnestBottomBar(
         MainPart.entries.map { part ->
-            BottomBarItem(stringResource(part.label), part.icon, isSelected = part == current) {
-                // A tap on the part the user is in leads to its first screen.
-                if (part == current) navController.popBackStack(part.route, inclusive = false) else navController.open(part)
-            }
+            BottomBarItem(stringResource(part.label), part.icon, isSelected = part == shown) { switch.onTap(part, current) }
         },
         modifier,
     )
