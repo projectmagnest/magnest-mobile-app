@@ -35,7 +35,7 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
 | MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only; takes any number of parts, `BottomBarFit` says what shrinks when they do not fit |
 | MagnestPullToRefresh | pull down to load what is new; its content must scroll, also an empty state |
-| MagnestLogo | the provisional mark and name |
+| MagnestLogo | the mark, white and without a frame, beside the name; the mark says nothing to a screen reader, because the name does |
 | MagnestIcons | project-local vector glyphs used by the kit |
 
 ## 2. Button and button row
@@ -114,7 +114,9 @@ lost on rotation and invisible to tests.
 dropped) in `<module>/src/commonMain/composeResources/drawable/`, loaded with `painterResource(Res.drawable.…)` /
 `vectorResource(Res.drawable.…)`; raster-only art goes there as-is. Kit glyphs are project-local
 (MagnestIcons); the Material icons artifact is not a dependency. A bundled font ships its licence file.
-The launcher icon stays in `:androidApp`. *Why:* vectors scale to any density at a fraction of the size, and one
+The launcher icon stays in `:androidApp`.
+The path of the logo exists twice, both unchanged from the design: `magnest_mark.xml` for `MagnestLogo`, and the string `logo_mark` in
+`:androidApp`, which the launcher icon, Android's splash and the notification icon share. A changed logo replaces both. *Why:* vectors scale to any density at a fraction of the size, and one
 copy serves both platforms; the extended icon set is large and rarely matches the design.
 <!-- origin: arch-spec DS-22 -->
 
