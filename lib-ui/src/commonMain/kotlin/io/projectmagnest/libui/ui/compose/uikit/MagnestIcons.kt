@@ -188,6 +188,12 @@ object MagnestIcons {
         moveTo(9f, 9f); lineTo(15f, 15f)
     }
 
+    val Home: ImageVector = strokeIcon("Home") {
+        moveTo(4f, 11f); lineTo(12f, 4f); lineTo(20f, 11f)
+        moveTo(6f, 9.5f); lineTo(6f, 20f); lineTo(18f, 20f); lineTo(18f, 9.5f)
+        moveTo(10f, 20f); lineTo(10f, 15f); lineTo(14f, 15f); lineTo(14f, 20f)
+    }
+
     val Grid: ImageVector = strokeIcon("Grid") {
         for (x in listOf(4f, 13f)) for (y in listOf(4f, 13f)) roundedSquare(x, y, size = 7f, r = 1.5f)
     }

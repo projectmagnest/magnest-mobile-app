@@ -14,6 +14,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import io.projectmagnest.collections.ui.api.CollectionsRoutes
+import io.projectmagnest.home.ui.api.HomeRoutes
 import io.projectmagnest.library.ui.api.LibraryRoutes
 import io.projectmagnest.libui.ui.compose.uikit.BottomBarItem
 import io.projectmagnest.libui.ui.compose.uikit.MagnestBottomBar
@@ -21,11 +22,15 @@ import io.projectmagnest.libui.ui.compose.uikit.MagnestIcons
 import io.projectmagnest.settings.ui.api.SettingsRoutes
 import io.projectmagnest.shared.resources.Res
 import io.projectmagnest.shared.resources.app_part_collections
+import io.projectmagnest.shared.resources.app_part_home
 import io.projectmagnest.shared.resources.app_part_library
 import io.projectmagnest.shared.resources.app_part_settings
 
 /**
- * The parts of the app that are one tap away (MOB-LIB-1). The first one is where the app opens and where "back" leads.
+ * The parts of the app that are one tap away (MOB-LIB-1). In the order of the bar.
+ *
+ * [Library] is where the app opens and where "back" leads, as long as [Home] is only a notice. With real content it takes over both
+ * (MOB-LIB-17): `CONTENT_ROUTE` and `NavHostController.open` change together then.
  *
  * @param route its first screen.
  * @param inner screens further inside that keep the bar.
@@ -36,6 +41,7 @@ internal enum class MainPart(
     val label: StringResource,
     private val inner: Set<String> = emptySet(),
 ) {
+    Home(HomeRoutes.MAIN, MagnestIcons.Home, Res.string.app_part_home),
     Library(LibraryRoutes.MAIN, MagnestIcons.Grid, Res.string.app_part_library),
     Collections(
         CollectionsRoutes.MAIN,

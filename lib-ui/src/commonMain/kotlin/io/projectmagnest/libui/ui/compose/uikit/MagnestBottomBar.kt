@@ -181,13 +181,17 @@ private fun Modifier.topLine(color: Color, width: Dp, radius: Dp): Modifier = dr
     drawPath(path, color, style = Stroke(line))
 }
 
-private val PreviewParts = listOf("Home" to MagnestIcons.Folder, "Library" to MagnestIcons.Grid, "Collections" to MagnestIcons.Folder) +
+private val PreviewParts = listOf("Home" to MagnestIcons.Home, "Library" to MagnestIcons.Grid, "Collections" to MagnestIcons.Folder) +
     ("Settings" to MagnestIcons.Settings)
 
 @Composable
-private fun PreviewBar(selected: String, parts: List<Pair<String, ImageVector>> = PreviewParts.drop(1)) = MagnestTheme {
-    MagnestBottomBar(parts.map { (label, icon) -> BottomBarItem(label, icon, isSelected = label == selected) {} })
+private fun PreviewBar(selected: String) = MagnestTheme {
+    MagnestBottomBar(PreviewParts.map { (label, icon) -> BottomBarItem(label, icon, isSelected = label == selected) {} })
 }
+
+@ReferenceWidthPreview
+@Composable
+private fun MagnestBottomBarHomePreview() = PreviewBar("Home")
 
 @ReferenceWidthPreview
 @Composable
@@ -201,10 +205,10 @@ private fun MagnestBottomBarCollectionsPreview() = PreviewBar("Collections")
 @Composable
 private fun MagnestBottomBarSettingsPreview() = PreviewBar("Settings")
 
-/** The bar as it will be with Home, on the narrowest screen: everything fits, and the name is not shortened. */
+/** All parts on the narrowest screen: everything fits, and the name is not shortened. */
 @Preview(name = "Four parts, 320 dp", showBackground = true, widthDp = 320)
 @Composable
-private fun MagnestBottomBarFourPartsPreview() = PreviewBar("Collections", PreviewParts)
+private fun MagnestBottomBarFourPartsPreview() = PreviewBar("Collections")
 
 @Preview(name = "Largest text", showBackground = true, widthDp = 320, fontScale = 2f)
 @Composable

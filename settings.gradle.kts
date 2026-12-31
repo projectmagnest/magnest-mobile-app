@@ -69,4 +69,6 @@ include(":item")
 include(":trash-ui-api")
 include(":trash-ui")
 include(":trash")
+include(":home-ui-api")
+include(":home-ui")
 // </arch-spec:includes>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys are prefixed with the feature package so modules never collide. -->
+<resources>
+    <string name="home_title">Home</string>
+    <string name="home_construction_title">Under construction</string>
+    <string name="home_construction_message">Your recent images and collections will be here. Until then, you find everything in Library and Collections.</string>
+</resources>
