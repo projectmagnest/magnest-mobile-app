@@ -4,7 +4,9 @@ Multi-module app for Android and iOS — Kotlin Multiplatform, Compose Multiplat
 plugins in an included `build-logic` build. Every module's package lives under `io.projectmagnest`; convention plugins are
 `projectmagnest.kmp.*` and, for feature modules, `projectmagnest.feature.*`; the design system
 is **MagnestTheme**. The architecture was rolled in from a spec whose copy, install state and pristine baseline live in `.arch-spec/` (committed; never edit
-`.arch-spec/baseline/` by hand).
+`.arch-spec/baseline/` by hand). There is no iOS app yet: only the shared code compiles for iOS.
+
+Codes such as `MOB-LIB-7` in comments and skills are the product's story numbers; their descriptions are not public.
 
 ## Architecture & conventions
 
