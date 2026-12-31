@@ -1,78 +1,80 @@
-# Magnest
+# Magnest for Android
 
-<One or two paragraphs: what the app does, for whom, on which devices. Fill this in.>
+Magnest is a self-hosted system for collecting, organizing and sharing media: your images live on a server that you run yourself. This is its
+Android app. It saves images from other apps' share menu to your server, and lets you look through, sort and edit your library on the phone.
 
-Multi-module app for Android and iOS — Kotlin Multiplatform, Compose Multiplatform, Metro DI, Gradle convention plugins.
+The app needs a running [Magnest server](https://github.com/projectmagnest/magnest-core), version **0.1.0-alpha.3 or newer**. Sections and
+hidden collections need 0.1.0-alpha.4.
 
-## Run it
+## Status
 
-Requirements: the JDK and Android SDK platform named in `.arch-spec/spec/specs/toolchain.md` (the compile SDK
-is set in `build-logic/convention/src/main/kotlin/ProjectConfig.kt`).
+Early and unfinished. The app is not on Google Play, and anything may still change. Builds are under [Releases](../../releases).
 
-```
-./gradlew assembleDebug          # build the debug APK
-./gradlew installDebug           # install it on a connected device / emulator
-./gradlew testAndroidHostTest    # all shared unit tests, on the JVM (the CI gate)
-./gradlew compileTestKotlinIosSimulatorArm64   # shared code compiles for iOS (no Xcode needed)
-```
+**Works today**
 
-Versions live only in `gradle/libs.versions.toml`. The version name lives in `version.properties`; the
-version code is derived from it.
+- Connecting to your server by its address, and signing in on the server's own page
+- Saving images from the share menu or the photo picker, with cropping of screenshots and an upload queue that waits for the server
+- The library, with the newest 300 images also there without a connection
+- Collections, with sections and hidden collections
+- One image full screen: zoom, details, editing its texts, compressing, sharing, saving to the phone
+- Acting on several images at once, and the trash
 
-Release signing: copy `keystore.properties.template` to `keystore.properties` (gitignored) and point it at the
-keystore. Without it, release builds fall back to the debug key — they build, but cannot be published.
+**Not there yet**
 
-## Modules
+- Home, which only shows a notice
+- Tags and search
+- An iOS app. The shared code compiles for iOS, but there is no app around it
 
-The module table (module · package · purpose) and the dependency direction are kept in one place:
-[`CLAUDE.md`](CLAUDE.md), section "Modules". In short: the shared host `:shared` aggregates features and
-`:androidApp` is a thin entry point; every UI feature
-is three modules (contract `x-ui-api`, UI `x-ui`, domain `x`); features never depend on each other; the kernel
-(`:lib-common`, `:lib-ui`, `:feature-api`) never depends on a feature.
+How each part behaves is described in [`.docs/`](.docs/README.md).
 
-## Architecture
+## Build and run
 
-The rules and their reasons live in the project's skills (read by people and AI agents alike):
+You need:
 
-| Topic | Where |
-|---|---|
-| modules, build system, toolchain, DI, kernel, ViewModels and navigation, data and errors, testing | `.claude/skills/application-architecture/` (SKILL.md + references) |
-| design system, UI kit, host chrome, screen layout | `.claude/skills/compose-ui/` |
-| adding a feature | `.claude/skills/add-feature/` |
-| how the skills themselves change | `.claude/skills/skills-maintenance/` |
-| shipped behaviour explained for product, QA and developers | [`.docs/`](.docs/README.md) |
-| decisions and their reasons | `.docs/decisions/` |
+- JDK 17 or newer to start Gradle, which downloads the JDK 21 it builds with
+- The Android SDK with platform 37. Gradle finds it through `ANDROID_HOME`, or through `local.properties`, which Android Studio writes when it
+  opens the project
+- A phone or emulator with Android 10 or newer
 
-The architecture was installed from a spec kept in `.arch-spec/spec/`; `.arch-spec/` also holds the install
-state and the pristine baseline used for upgrades (committed; never edit the baseline by hand).
+No signing key is needed.
 
-**Keep it true:** a change that alters a convention updates the owning skill (and the `.docs` page, if one
-describes the behaviour) in the same commit.
-
-## Testing
-
-- Shared unit tests (`commonTest`) for every non-trivial class, with hand-written fakes (no mocking library); shared kernel test
-  doubles in `:core-testing`.
-- `./gradlew :<module>:testAndroidHostTest` while iterating; `./gradlew testAndroidHostTest` before pushing.
-
-## CI/CD
-
-GitHub Actions pipelines live in `.github/workflows/`, the one-time setup is in [`ci_runbook.md`](ci_runbook.md), and
-[`docs/qa-installing-builds.md`](docs/qa-installing-builds.md) explains how testers install builds.
-
-## Working with AI agents
-
-`CLAUDE.md` is the entry point for coding agents: it indexes the skills and the build commands. Tasks follow
-`.claude/workflow/general.md` (analyse → ask → plan → approval → implement → update skills); per-task working
-folders under `.claude/no-commit-files/` are excluded from git locally. Skill health:
-`bash tools/skills/lint.sh && bash tools/skills/check-refs.sh`.
-
-## Deferred setup
-
-Items skipped at install time (design palette and font, backend URLs, signing, …) are listed with hints by:
-
-```
-python3 .arch-spec/spec/installer/render.py --target . status
+```bash
+./gradlew assembleDebug         # build androidApp/build/outputs/apk/debug/androidApp-debug.apk
+./gradlew installDebug          # build it and install it on the connected phone or emulator
+./gradlew testAndroidHostTest   # the shared unit tests, without a device
 ```
 
-Complete them as described in `.arch-spec/spec/INSTALL.md`, "Complete deferred items".
+Before a pull request, also run what CI checks:
+
+```bash
+./gradlew spotlessApply         # format the code
+./gradlew spotlessCheck checkModuleGraph :androidApp:lintDebug
+./gradlew compileTestKotlinIosSimulatorArm64   # the shared code compiles for iOS, no Xcode needed
+```
+
+Release builds without a key are signed with the debug key. To use your own, copy `keystore.properties.template` to `keystore.properties`.
+The pipelines are described in [`ci_runbook.md`](ci_runbook.md).
+
+## How it is built
+
+Kotlin Multiplatform and Compose Multiplatform, with Metro for dependency injection. `:androidApp` is a thin entry point, and `:shared` puts
+the features together. Each feature has up to three modules: `x-ui-api` (its routes), `x-ui` (its screens) and `x` (its logic). Features never
+depend on each other.
+
+[`CLAUDE.md`](CLAUDE.md) lists all modules, and the [architecture](.claude/skills/application-architecture/SKILL.md) and
+[UI](.claude/skills/compose-ui/SKILL.md) rules explain the conventions. They are written for people and for coding agents, which help build
+this app. The architecture comes from a template, kept in `.arch-spec/`.
+
+## Security
+
+Please report security problems privately, with "Report a vulnerability" in this repository's Security tab, not in a public issue.
+
+## License
+
+The code is under the [MIT License](LICENSE).
+
+The Magnest name, logo (including the app icon) and release artwork are not covered by it. The fonts have their own license, the SIL Open Font
+License: [Inter](lib-ui/src/commonMain/composeResources/files/inter_OFL.txt),
+[Space Grotesk](lib-ui/src/commonMain/composeResources/files/space_grotesk_OFL.txt) and
+[JetBrains Mono](lib-ui/src/commonMain/composeResources/files/jetbrains_mono_OFL.txt). The template in `.arch-spec/spec` has its own
+[MIT License](.arch-spec/spec/LICENSE).
