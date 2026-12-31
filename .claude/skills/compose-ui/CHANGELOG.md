@@ -8,6 +8,7 @@ The skill was installed from the architecture spec; the installed spec version i
 `.arch-spec/state.json`.
 
 ## 2026-12-31 — amend, capture
+- uikit: `MagnestLogo` shows the real mark; DS-22: where the two copies of its path are; DS-07: token `brandMark`, colors of `:androidApp`
 - PRJ-UI-01: Home is a main part; PRJ-UI-06: content behind the corners of the bottom bar; PRJ-UI-07: quick taps in the bar (MOB-LIB-1)
 - uikit: new `MagnestBottomBar`, icon `Home`; tokens `textSecondaryStrong`, `labelNavigation`, `radiusPanel`, `iconSizeMedium`, `bottomBarTop`, `bottomBarMaxWidth`
 

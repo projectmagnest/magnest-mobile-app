@@ -42,7 +42,8 @@ MagnestColors exposes roles: Material slots (`primary`, `onPrimary`, `primaryCon
 `warning`, `info`, `neutral` with `on*` and soft `*Container` variants, `textSecondary`, `textSecondaryStrong` (icons
 that stand alone), `textTertiary`,
 `outlineStrong`, input roles (`inputFill`, `inputBorder`, `inputBorderFocus`, `errorBorder`, `errorText`),
-`scrim`. *Why:* a role survives a rebrand; a hue name in a call site does not.
+`scrim`, `brandMark` (the mark of the logo, not its name). The few colors Android draws itself repeat tokens under the
+same names in `colors.xml` of `:androidApp`. *Why:* a role survives a rebrand; a hue name in a call site does not.
 <!-- origin: arch-spec DS-07 -->
 
 **DS-08** — Two roles with the same value today are still two tokens; imperceptibly different design values

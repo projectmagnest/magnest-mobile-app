@@ -123,6 +123,8 @@ data class MagnestColors(
     val inverseSurface: Color,
     val onInverseSurface: Color,
     val inversePrimary: Color,
+    /** The mark of the logo. The name beside it has the colour of text. */
+    val brandMark: Color,
     val isLight: Boolean,
 )
 
@@ -149,6 +151,7 @@ fun lightMagnestColors(): MagnestColors = statusColors(dark = false).copy(
     inputBorder = Palette.HairlineStrong,
     inputBorderFocus = Palette.Brand,
     scrim = Palette.Ink.copy(alpha = 0.4f),
+    brandMark = Palette.Ink,
     isLight = true,
 )
 
@@ -175,6 +178,7 @@ fun darkMagnestColors(): MagnestColors = statusColors(dark = true).copy(
     inputBorder = Palette.NightHairlineStrong,
     inputBorderFocus = Palette.Brand,
     scrim = Color.Black.copy(alpha = 0.6f),
+    brandMark = Palette.White,
     isLight = false,
 )
 
@@ -217,6 +221,7 @@ private fun statusColors(dark: Boolean): MagnestColors {
         inverseSurface = Palette.NightInk,
         onInverseSurface = Palette.NightSurface,
         inversePrimary = Palette.BrandOnLight,
+        brandMark = placeholder,
         isLight = !dark,
     )
 }

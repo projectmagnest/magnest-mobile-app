@@ -58,6 +58,7 @@ class ColorsTest {
         assertEquals(hexColor("#E9EDF5"), dark.onSurface)
         assertEquals(hexColor("#2BC4D4"), dark.primary)
         assertEquals(hexColor("#04232A"), dark.onPrimary)
+        assertEquals(hexColor("#FFFFFF"), dark.brandMark)
         assertEquals(Color(0x26F5B544), dark.warningContainer)
         assertEquals(hexColor("#FF7A7A"), dark.errorText)
     }
