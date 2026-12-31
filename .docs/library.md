@@ -18,8 +18,11 @@ updated with the code.
 
 The "…" menu has "Select images" and "Trash", see [the trash](trash.md).
 
-The bar at the bottom has Library, [Collections](collections.md) and Settings. Each keeps its place while the user is in another one. "Back"
-leads to the Library, and from there out of the app.
+The bar at the bottom has Home, Library, [Collections](collections.md) and Settings. The selected one is a pill with its name, the others are
+round buttons. Each keeps its place while the user is in another one. The app opens in the Library; "Back" leads there, and from there out of
+the app. Home only says that it is under construction.
+
+On a phone the app stays upright. On screens from 600 dp, such as tablets, Android lets it turn.
 
 ## Part 2 — for QA
 
@@ -47,6 +50,9 @@ leads to the Library, and from there out of the app.
 | 12 | The server is reached again | The list is loaded again as far as the user has scrolled, replaced in one go, and missing previews appear. Beyond 1000 images the reload waits until the user scrolls up | `LibraryViewModelTest` |
 | 13 | Android closed the app far down in the grid | The grid is loaded up to that place, then shown there | `LibraryViewModelTest`, `LiveListTest` |
 | 14 | "+" | The photo picker, then the sheet. "Cancel" in either leads back to the library | by hand |
+| 36 | Quick taps between the parts | The last one counts, and its content is fully visible | `PartSwitchTest`, by hand |
+| 37 | Narrow screen or large text | The sides of the bar shrink, then the pill, then the name ends with "…". Nothing leaves the screen | `BottomBarFitTest`, by hand |
+| 38 | Android's animations are off | The parts change at once | by hand |
 | 34 | A collection was hidden or shown again | The images leave or come back, and the user keeps their place, also beyond 1000 images. If the server does not answer then, the old list goes | `LiveListTest`, `LibraryViewModelTest`, by hand |
 | 35 | The connection is lost, or the app is closed, right after hiding | The library is empty and says why: some of the kept images may be hidden by now. They appear as soon as the server has answered | `LibraryDoubtTest`, `LibraryKeeperTest`, `LibraryViewModelTest` |
 

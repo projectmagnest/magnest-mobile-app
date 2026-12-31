@@ -7,6 +7,10 @@ rule: `- <ID>: <what changed> (<why>)`.
 The skill was installed from the architecture spec; the installed spec version is recorded in
 `.arch-spec/state.json`.
 
+## 2026-12-31 — amend, capture
+- PRJ-UI-01: Home is a main part; PRJ-UI-06: content behind the corners of the bottom bar; PRJ-UI-07: quick taps in the bar (MOB-LIB-1)
+- uikit: new `MagnestBottomBar`, icon `Home`; tokens `textSecondaryStrong`, `labelNavigation`, `radiusPanel`, `iconSizeMedium`, `bottomBarTop`, `bottomBarMaxWidth`
+
 ## 2026-12-29 — amend
 - images-ui: `MagnestImageGrid(above)` with `GridPart` replaces `header` (cards of sections, MOB-LIB-14)
 - uikit: `MagnestBottomSheet` grows while it opens; `MagnestCheckRow(description, maxLines)` (CORE-HID-6)

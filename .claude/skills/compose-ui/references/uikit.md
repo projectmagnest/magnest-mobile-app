@@ -33,7 +33,7 @@ Contents: 1. Inventory · 2. Button and button row · 3. Text field · 4. Banner
 | MagnestLoader, MagnestLoadingFrame | progress indicator; full-body loading state |
 | MagnestBottomMessage (+ MagnestBottomMessageHost, BottomMessageData) | what was just done, with one action such as "Undo"; at the bottom for 8 seconds, longer when the accessibility settings ask for it; placed by the host. A screen with a bar of its own at the bottom calls `KeepBottomMessagesAbove(height)` |
 | MagnestInlineBanner (+ InlineBannerData, InlineBannerAction, InlineBannerStyle) | a message that is part of the page and pushes the content down; `icon = null` shows a loader; `asCard` between other content |
-| MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only |
+| MagnestBottomBar (+ BottomBarItem) | the main parts of the app; drawn by the host only; takes any number of parts, `BottomBarFit` says what shrinks when they do not fit |
 | MagnestPullToRefresh | pull down to load what is new; its content must scroll, also an empty state |
 | MagnestLogo | the provisional mark and name |
 | MagnestIcons | project-local vector glyphs used by the kit |
